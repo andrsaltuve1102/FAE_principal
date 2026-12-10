@@ -103,7 +103,7 @@
         </button>
       </div>
 
-      <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 mb-5 text-xs text-fae-silver space-y-1.5">
+      <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 mb-4 text-xs text-fae-silver space-y-1.5">
         <div class="flex justify-between">
           <span>Obra:</span>
           <span id="modal-summary-obra" class="text-white font-semibold truncate max-w-[200px]">Sin especificar</span>
@@ -124,6 +124,18 @@
           <span>Peso Total Compra (12m):</span>
           <span id="modal-summary-peso" class="text-white font-mono font-bold">- kg</span>
         </div>
+      </div>
+
+      <!-- Opciones incluidas en el PDF -->
+      <div class="bg-fae-dark/70 border border-fae-border rounded-xl p-3 mb-5 space-y-2 text-xs">
+        <label class="flex items-center justify-between cursor-pointer select-none">
+          <span class="text-white font-medium">Incluir esquema geométrico acotado</span>
+          <input type="checkbox" id="chk-pdf-esquema" checked class="w-4 h-4 accent-[#F36F13] rounded cursor-pointer" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer select-none">
+          <span class="text-white font-medium">Incluir despiece de corte por barra (12 m)</span>
+          <input type="checkbox" id="chk-pdf-despiece" checked class="w-4 h-4 accent-[#F36F13] rounded cursor-pointer" />
+        </label>
       </div>
 
       <div class="space-y-2.5">
@@ -372,7 +384,7 @@
       <div>
         <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 03 · Referencia Técnica</span>
         <h2 class="text-lg font-extrabold text-white">Esquema Geométrico del Tensor en Viga</h2>
-        <p class="text-xs text-fae-silver">Representación de cotas de planilla base: distancia entre ejes, alas, cartabón y roscado</p>
+        <p class="text-xs text-fae-silver">Representación de cotas de planilla base (se incluye también en el reporte PDF)</p>
       </div>
 
       <div class="bg-fae-card border border-fae-border rounded-2xl p-4 shadow-md space-y-4">
@@ -651,7 +663,6 @@
       const clean = String(inputStr).trim().replace(/["”'’mm\s]/gi, '');
       if (!clean) return 0;
 
-      // Detectar fracción en pulgadas (ej: 5/8, 3/4, 1/2)
       if (clean.includes('/')) {
         const parts = clean.split('/');
         if (parts.length === 2) {
@@ -668,7 +679,6 @@
 
     function getLinearWeightKgPerM(diamMm) {
       if (diamMm <= 0) return 0;
-      // Área en m² * 7850 kg/m³
       const radiusM = (diamMm / 1000) / 2;
       return Math.PI * radiusM * radiusM * 7850;
     }
@@ -677,7 +687,6 @@
     // 3. OPTIMIZADOR DE CORTE 1D (FIRST-FIT DECREASING PARA BARRAS DE 12 M)
     // =========================================================================
     function optimizeCutting1D(piecesMm, stockLength = STOCK_BAR_MM, kerf = KERF_MM) {
-      // Expandir piezas válidas (hasta stockLength)
       const validPieces = [];
       const oversizedPieces = [];
 
@@ -690,10 +699,9 @@
         }
       });
 
-      // Ordenar de mayor a menor longitud
       validPieces.sort((a, b) => b.length - a.length);
 
-      const bars = []; // { remaining: number, cuts: [{ label, length }] }
+      const bars = [];
 
       validPieces.forEach(piece => {
         let placed = false;
@@ -1087,7 +1095,6 @@
         ? `⚠️ ${t.cuttingPlan.oversizedPieces.length} pieza(s) superan los 12.000 mm`
         : `Total corte neto: ${fmtInt(t.totalMmCorte)} mm · Despunte total: ${fmtInt(Math.max(0, t.barras12m * STOCK_BAR_MM - t.totalMmCorte))} mm`;
 
-      // Render plan de corte por barra
       const planBox = document.getElementById('cutting-plan-box');
       const planList = document.getElementById('cutting-plan-list');
       if (t.cuttingPlan.bars.length > 0) {
@@ -1108,7 +1115,6 @@
         planBox.classList.add('hidden');
       }
 
-      // Barra inferior
       document.getElementById('bar-tensores').textContent = `${fmtInt(t.totalTensores)} unid.`;
       document.getElementById('bar-barras').textContent = `${fmtInt(t.barras12m)} barras`;
       document.getElementById('bar-peso').textContent = t.pesoCompraKg > 0 ? `${fmtNum(t.pesoCompraKg, 1)} kg` : `${fmtNum(t.totalMetrosCorte, 2)} m`;
@@ -1290,9 +1296,175 @@
     }
 
     // =========================================================================
-    // 7. GENERACIÓN DE REPORTE PDF A4 CON PLAN DE CORTE Y PESO
+    // 7. DIBUJO VECTORIAL DEL ESQUEMA GEOMÉTRICO EN EL PDF
+    // =========================================================================
+    function drawGeometricDiagramPDF(doc, x, y, width, height, t) {
+      // Marco oscuro técnico igual a la interfaz FAE
+      doc.setFillColor(17, 20, 25);
+      doc.setDrawColor(42, 48, 59);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(x, y, width, height, 2.5, 2.5, 'FD');
+
+      const sx = (vx) => x + (vx / 720) * width;
+      const sy = (vy) => y + (vy / 350) * height;
+
+      // Encabezado superior de cotas
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.8);
+      doc.setTextColor(243, 111, 19);
+      doc.text('EJE VIGA A', sx(120), sy(23), { align: 'center' });
+      doc.text('EJE VIGA B', sx(600), sy(23), { align: 'center' });
+
+      // Notas superiores de cartabón y roscado
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.4);
+      doc.setTextColor(185, 195, 210);
+      doc.text(`• Agujero desde filo ala: ${fmtInt(t.centroAgujero)} mm`, sx(195), sy(42));
+      doc.setTextColor(52, 211, 153);
+      doc.text(`• Long. roscado: ${fmtInt(t.longRoscado)} mm (c/ext.)`, sx(425), sy(42));
+
+      // Líneas de eje verticales discontinuas
+      doc.setDrawColor(243, 111, 19);
+      doc.setLineWidth(0.35);
+      doc.setLineDashPattern([1.5, 1], 0);
+      doc.line(sx(120), sy(30), sx(120), sy(302));
+      doc.line(sx(600), sy(30), sx(600), sy(302));
+      doc.setLineDashPattern([], 0);
+
+      // Perfil Viga A (Izquierda)
+      doc.setFillColor(32, 38, 48);
+      doc.setDrawColor(110, 125, 145);
+      doc.setLineWidth(0.4);
+      doc.rect(sx(85), sy(48), sx(155) - sx(85), sy(270) - sy(48), 'FD');
+      doc.setDrawColor(85, 98, 115);
+      doc.line(sx(120), sy(48), sx(120), sy(270));
+
+      // Cota Alas en Viga A
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.2);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`ALAS`, sx(102), sy(152), { align: 'center' });
+      doc.setTextColor(243, 111, 19);
+      doc.text(`${fmtInt(t.alas)} mm`, sx(102), sy(164), { align: 'center' });
+
+      // Perfil Viga B (Derecha)
+      doc.setFillColor(32, 38, 48);
+      doc.setDrawColor(110, 125, 145);
+      doc.rect(sx(565), sy(48), sx(635) - sx(565), sy(270) - sy(48), 'FD');
+      doc.setDrawColor(85, 98, 115);
+      doc.line(sx(600), sy(48), sx(600), sy(270));
+
+      // Cartabón Superior Izquierdo
+      doc.setFillColor(46, 55, 70);
+      doc.setDrawColor(160, 172, 190);
+      doc.setLineWidth(0.35);
+      doc.lines(
+        [
+          [sx(192) - sx(155), sy(85) - sy(70)],
+          [0, sy(106) - sy(85)],
+          [sx(155) - sx(192), sy(116) - sy(106)]
+        ],
+        sx(155),
+        sy(70),
+        [1, 1],
+        'FD',
+        true
+      );
+      doc.setFillColor(243, 111, 19);
+      doc.circle(sx(176), sy(93), 1.1, 'F');
+
+      // Cartabón Inferior Derecho
+      doc.setFillColor(46, 55, 70);
+      doc.setDrawColor(160, 172, 190);
+      doc.lines(
+        [
+          [sx(528) - sx(565), sy(215) - sy(204)],
+          [0, sy(236) - sy(215)],
+          [sx(565) - sx(528), sy(250) - sy(236)]
+        ],
+        sx(565),
+        sy(204),
+        [1, 1],
+        'FD',
+        true
+      );
+      doc.setFillColor(243, 111, 19);
+      doc.circle(sx(544), sy(227), 1.1, 'F');
+
+      // Catetos auxiliares C y D (Celeste discontinuo)
+      doc.setDrawColor(56, 189, 248);
+      doc.setLineWidth(0.35);
+      doc.setLineDashPattern([1.2, 1], 0);
+      doc.line(sx(176), sy(93), sx(544), sy(93));
+      doc.line(sx(544), sy(93), sx(544), sy(227));
+      doc.setLineDashPattern([], 0);
+
+      // Etiqueta Cateto C
+      doc.setFillColor(11, 12, 14);
+      doc.roundedRect(sx(255), sy(72), sx(465) - sx(255), sy(90) - sy(72), 1, 1, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(56, 189, 248);
+      doc.text(`C = Ejes - Alas - 2×Cartabón (-${fmtInt(t.descuentoEjes)} mm)`, sx(360), sy(83.5), { align: 'center' });
+
+      // Etiqueta Cateto D
+      doc.setFillColor(11, 12, 14);
+      doc.roundedRect(sx(552), sy(146), sx(706) - sx(552), sy(175) - sy(146), 1, 1, 'F');
+      doc.setFontSize(6.1);
+      doc.setTextColor(56, 189, 248);
+      doc.text('D = Entre centros', sx(629), sy(158), { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.7);
+      doc.setTextColor(170, 180, 195);
+      doc.text('(sentido de viga)', sx(629), sy(169), { align: 'center' });
+
+      // Tensor diagonal (Amarillo) + extremos roscados (Verde esmeralda)
+      doc.setDrawColor(250, 204, 21);
+      doc.setLineWidth(1.0);
+      doc.line(sx(176), sy(93), sx(544), sy(227));
+
+      doc.setDrawColor(52, 211, 153);
+      doc.setLineWidth(1.5);
+      doc.line(sx(176), sy(93), sx(226), sy(111.2));
+      doc.line(sx(494), sy(208.8), sx(544), sy(227));
+
+      // Cuadro central de fórmulas E y F
+      doc.setFillColor(11, 12, 14);
+      doc.setDrawColor(250, 204, 21);
+      doc.setLineWidth(0.35);
+      doc.roundedRect(sx(235), sy(162), sx(475) - sx(235), sy(196) - sy(162), 1.2, 1.2, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.setTextColor(250, 204, 21);
+      doc.text('E = Medida Terminada = √(C² + D²)', sx(355), sy(175.5), { align: 'center' });
+
+      doc.setFontSize(6.2);
+      doc.setTextColor(52, 211, 153);
+      doc.text(`F = Corte Hierro Liso = E - ${fmtInt(t.descuentoRoscado)} mm`, sx(355), sy(189), { align: 'center' });
+
+      // Cota inferior: Distancia entre ejes
+      doc.setDrawColor(255, 255, 255);
+      doc.setLineWidth(0.4);
+      doc.line(sx(120), sy(316), sx(600), sy(316));
+      doc.line(sx(120), sy(309), sx(120), sy(323));
+      doc.line(sx(600), sy(309), sx(600), sy(323));
+
+      doc.setFillColor(24, 28, 34);
+      doc.roundedRect(sx(255), sy(305), sx(465) - sx(255), sy(326) - sy(305), 1, 1, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.8);
+      doc.setTextColor(255, 255, 255);
+      doc.text('Distancia entre ejes (mm)', sx(360), sy(318.5), { align: 'center' });
+    }
+
+    // =========================================================================
+    // 8. GENERACIÓN DE REPORTE PDF A4 CON ESQUEMA GEOMÉTRICO Y PLAN DE CORTE
     // =========================================================================
     async function generateAndSharePDF(mode = 'download') {
+      const includeEsquema = document.getElementById('chk-pdf-esquema')?.checked ?? true;
+      const includeDespiece = document.getElementById('chk-pdf-despiece')?.checked ?? true;
+
       closePdfModal();
       showToast('Generando reporte PDF...');
 
@@ -1300,6 +1472,7 @@
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
         const t = computeTotals();
 
         // Encabezado
@@ -1336,10 +1509,10 @@
         doc.text(`Fecha de emisión: ${fechaFormateada}`, pageWidth - 14, 27, { align: 'right' });
 
         // Cuadro de Datos de Obra
-        let yPos = 41;
+        let yPos = 40;
         doc.setFillColor(245, 245, 247);
         doc.setDrawColor(220, 220, 225);
-        doc.roundedRect(14, yPos, pageWidth - 28, 28, 2, 2, 'FD');
+        doc.roundedRect(14, yPos, pageWidth - 28, 27, 2, 2, 'FD');
 
         doc.setTextColor(100, 100, 110);
         doc.setFont('helvetica', 'bold');
@@ -1367,7 +1540,7 @@
         doc.text(`Centro agujero cartabón: ${fmtInt(t.centroAgujero)} mm`, pageWidth - 76, yPos + 15.5);
         doc.text(`Descuento entre ejes: -${fmtInt(t.descuentoEjes)} mm`, pageWidth - 76, yPos + 20.5);
 
-        yPos += 34;
+        yPos += 33;
 
         // Tabla de Tensores
         doc.setFont('helvetica', 'bold');
@@ -1397,7 +1570,7 @@
 
         doc.autoTable({
           startY: yPos,
-          margin: { left: 14, right: 14 },
+          margin: { left: 14, right: 14, bottom: 18 },
           head: [[
             'Posición',
             'Medida entre ejes',
@@ -1411,7 +1584,7 @@
           theme: 'grid',
           styles: {
             fontSize: 7.8,
-            cellPadding: 2.3,
+            cellPadding: 2.2,
             textColor: [30, 30, 35],
             lineColor: [220, 220, 225],
             lineWidth: 0.2,
@@ -1434,23 +1607,46 @@
 
         yPos = doc.lastAutoTable.finalY + 6;
 
-        // Resumen Consolidado Final (4 tarjetas)
-        if (yPos > 235) {
+        // =====================================================================
+        // SECCIÓN ESQUEMA GEOMÉTRICO EN EL REPORTE PDF
+        // =====================================================================
+        if (includeEsquema) {
+          const diagramW = pageWidth - 28; // 182 mm
+          const diagramH = 66; // Proporción técnica compacta y nítida
+          if (yPos + diagramH + 10 > pageHeight - 18) {
+            doc.addPage();
+            yPos = 18;
+          }
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9);
+          doc.setTextColor(20, 20, 22);
+          doc.text('ESQUEMA GEOMÉTRICO DE REFERENCIA EN VIGA', 14, yPos);
+          yPos += 2.5;
+
+          drawGeometricDiagramPDF(doc, 14, yPos, diagramW, diagramH, t);
+          yPos += diagramH + 6;
+        }
+
+        // =====================================================================
+        // RESUMEN CONSOLIDADO FINAL (4 TARJETAS)
+        // =====================================================================
+        if (yPos + 38 > pageHeight - 18) {
           doc.addPage();
-          yPos = 20;
+          yPos = 18;
         }
 
         doc.setFillColor(20, 23, 28);
-        doc.roundedRect(14, yPos, pageWidth - 28, 36, 2.5, 2.5, 'F');
+        doc.roundedRect(14, yPos, pageWidth - 28, 35, 2.5, 2.5, 'F');
         doc.setFillColor(243, 111, 19);
-        doc.rect(14, yPos, 3, 36, 'F');
+        doc.rect(14, yPos, 3, 35, 'F');
 
         doc.setTextColor(243, 111, 19);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.text(`RESUMEN DE FABRICACIÓN Y COMPRA (APROVECHAMIENTO: ${fmtNum(t.cuttingPlan.efficiency, 1)}%)`, 21, yPos + 7);
+        doc.setFontSize(8.8);
+        doc.text(`RESUMEN DE FABRICACIÓN Y COMPRA (APROVECHAMIENTO: ${fmtNum(t.cuttingPlan.efficiency, 1)}%)`, 21, yPos + 6.8);
 
-        const boxY = yPos + 11;
+        const boxY = yPos + 10.5;
         const gap = 2.5;
         const boxW = (pageWidth - 38 - gap * 3) / 4;
 
@@ -1464,18 +1660,70 @@
         metrics.forEach((m, i) => {
           const bx = 21 + i * (boxW + gap);
           doc.setFillColor(m.highlight ? 243 : 32, m.highlight ? 111 : 37, m.highlight ? 19 : 46);
-          doc.roundedRect(bx, boxY, boxW, 20, 1.5, 1.5, 'F');
+          doc.roundedRect(bx, boxY, boxW, 19.5, 1.5, 1.5, 'F');
 
           doc.setTextColor(m.highlight ? 255 : 165, m.highlight ? 255 : 172, m.highlight ? 255 : 184);
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(6.2);
-          doc.text(m.label, bx + boxW / 2, boxY + 6.5, { align: 'center' });
+          doc.text(m.label, bx + boxW / 2, boxY + 6.2, { align: 'center' });
 
           doc.setTextColor(255, 255, 255);
           doc.setFontSize(9);
-          doc.text(m.val, bx + boxW / 2, boxY + 14.5, { align: 'center' });
+          doc.text(m.val, bx + boxW / 2, boxY + 14.2, { align: 'center' });
         });
 
+        yPos += 41;
+
+        // =====================================================================
+        // DESPIECE DE CORTE POR BARRA DE 12 M (OPCIONAL EN PDF)
+        // =====================================================================
+        if (includeDespiece && t.cuttingPlan.bars.length > 0) {
+          if (yPos + 24 > pageHeight - 18) {
+            doc.addPage();
+            yPos = 18;
+          }
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.8);
+          doc.setTextColor(20, 20, 22);
+          doc.text('DESPIECE DE CORTE POR BARRA COMERCIAL (12.000 MM · MERMA 3 MM)', 14, yPos);
+          yPos += 2.2;
+
+          const cutRows = t.cuttingPlan.bars.map((bar, idx) => [
+            `Barra #${idx + 1}`,
+            bar.cuts.map(c => `${fmtNum(c.length, 0)} mm (${c.label})`).join('  +  '),
+            `${fmtNum(bar.remaining, 0)} mm`
+          ]);
+
+          doc.autoTable({
+            startY: yPos,
+            margin: { left: 14, right: 14, bottom: 18 },
+            head: [['Barra', 'Cortes Asignados (Longitud · Posición)', 'Sobrante']],
+            body: cutRows,
+            theme: 'grid',
+            styles: {
+              fontSize: 7.2,
+              cellPadding: 1.8,
+              textColor: [35, 35, 40],
+              lineColor: [220, 220, 225],
+              lineWidth: 0.2,
+              valign: 'middle'
+            },
+            headStyles: {
+              fillColor: [38, 43, 52],
+              textColor: [255, 255, 255],
+              fontStyle: 'bold',
+              fontSize: 7
+            },
+            columnStyles: {
+              0: { cellWidth: 22, fontStyle: 'bold', halign: 'center', textColor: [200, 86, 8] },
+              1: { halign: 'left' },
+              2: { cellWidth: 24, fontStyle: 'bold', halign: 'right', textColor: [161, 98, 7] }
+            }
+          });
+        }
+
+        // Pie de página en todas las hojas
         const pageCount = doc.internal.getNumberOfPages();
         for (let i = 1; i <= pageCount; i++) {
           doc.setPage(i);
@@ -1484,7 +1732,7 @@
           doc.text(
             `FAE Fabricación de Estructuras S.A. · Listado de Tensores de Faldones · Página ${i} de ${pageCount}`,
             pageWidth / 2,
-            doc.internal.pageSize.getHeight() - 11.5,
+            pageHeight - 11.5,
             { align: 'center' }
           );
           doc.setFont('helvetica', 'bold');
@@ -1492,7 +1740,7 @@
           doc.text(
             'App generada por Ing. Andrés Eduardo Altuve Pérez',
             pageWidth / 2,
-            doc.internal.pageSize.getHeight() - 7,
+            pageHeight - 7,
             { align: 'center' }
           );
           doc.setFont('helvetica', 'normal');
@@ -1524,7 +1772,7 @@
     }
 
     // =========================================================================
-    // 8. INICIALIZACIÓN
+    // 9. INICIALIZACIÓN Y ATAJOS DE TECLADO
     // =========================================================================
     function syncInputsWithState() {
       document.getElementById('input-obra').value = appState.obra || '';
@@ -1539,6 +1787,17 @@
       renderPosiciones();
       applyLogoVisual();
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePdfModal();
+        const confirmModal = document.getElementById('confirm-modal');
+        if (!confirmModal.classList.contains('hidden')) {
+          confirmModal.classList.add('hidden');
+          confirmModal.classList.remove('flex');
+        }
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       syncInputsWithState();
