@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FAE | Pedido de Materiales · Est. Reticuladas</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- jsPDF y jsPDF-AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            fae: {
+              black: '#0B0C0E',
+              dark: '#14171C',
+              card: '#181C22',
+              cardHover: '#20262F',
+              border: '#2A303B',
+              orange: '#F36F13',
+              orangeBright: '#FF7E22',
+              orangeDark: '#C85608',
+              silver: '#9AA3B2',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0B0C0E;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+    .glass-bar {
+      background: rgba(20, 23, 28, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-48 selection:bg-fae-orange selection:text-white">
+
+  <!-- Toast / Notificación flotante -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Modal de Confirmación Personalizado -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-fae-card border border-fae-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-fae-orange/20 text-fae-orange flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar acción</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-fae-silver mb-5 leading-relaxed">¿Desea continuar con esta acción?</p>
+      <div class="flex gap-3">
+        <button id="confirm-cancel" class="flex-1 py-3 px-4 rounded-xl bg-fae-dark border border-fae-border text-white font-semibold text-sm active:scale-95 transition">Cancelar</button>
+        <button id="confirm-ok" class="flex-1 py-3 px-4 rounded-xl bg-fae-orange text-white font-bold text-sm shadow-lg shadow-fae-orange/25 active:scale-95 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Opciones PDF / Compartir -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-fae-card border-t sm:border border-fae-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="w-12 h-1.5 bg-fae-border rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Reporte Técnico A4 · Reticuladas</span>
+          <h3 class="text-xl font-extrabold text-white">Exportar / Compartir PDF</h3>
+        </div>
+        <button onclick="closePdfModal()" class="p-2 rounded-xl bg-fae-dark text-fae-silver hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 mb-5 text-xs text-fae-silver space-y-1.5">
+        <div class="flex justify-between">
+          <span>Obra:</span>
+          <span id="modal-summary-obra" class="text-white font-semibold truncate max-w-[200px]">Sin especificar</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Total Acero (Largueros + Cordones + Puntales):</span>
+          <span id="modal-summary-kgs" class="text-fae-orangeBright font-mono font-bold">0.00 kg</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Barras 12m (Largueros + Cordones):</span>
+          <span id="modal-summary-barras" class="text-white font-mono font-bold">0.00 b.</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Chapas Zinguería / Cubierta:</span>
+          <span id="modal-summary-cubierta" class="text-white font-mono font-bold">0 ch. / 0.00 m²</span>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <button onclick="generateAndSharePDF('share')" class="w-full py-3.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-fae-orange/30 active:scale-[0.98] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          Compartir PDF (WhatsApp / Mail / Apps)
+        </button>
+
+        <button onclick="generateAndSharePDF('download')" class="w-full py-3.5 px-4 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-white font-semibold text-sm flex items-center justify-center gap-2.5 active:scale-[0.98] transition">
+          <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Descargar PDF en el Teléfono
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO CORPORATIVO FAE -->
+  <header class="bg-fae-black border-b border-fae-border sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Logo Corporativo Oficial FAE -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="logo-wrapper" onclick="document.getElementById('logo-upload').click()" title="Tocar para cambiar logo" class="cursor-pointer shrink-0 relative">
+            <img id="fae-official-logo" class="h-12 sm:h-14 w-auto object-contain rounded" alt="FAE Fabricación de Estructuras S.A." />
+            <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </div>
+
+          <div class="border-l border-fae-border pl-3 min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-fae-orange block truncate">Pedido de Materiales</span>
+            <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight truncate">Est. Reticuladas</h1>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de cabecera -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="confirmResetApp()" title="Nueva Obra / Limpiar" class="p-2.5 rounded-xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+          <button onclick="openPdfModal()" class="py-2.5 px-3.5 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/25 active:scale-95 transition">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta Obra y Fecha -->
+      <div class="grid grid-cols-12 gap-2.5 mt-3 pt-2.5 border-t border-fae-border/70">
+        <div class="col-span-7 sm:col-span-8">
+          <label for="input-obra" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Obra</label>
+          <input type="text" id="input-obra" placeholder="Ej: Nave Reticulada Galpón 1" oninput="updateMeta('obra', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition" />
+        </div>
+        <div class="col-span-5 sm:col-span-4">
+          <label for="input-fecha" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Fecha</label>
+          <input type="date" id="input-fecha" onchange="updateMeta('fecha', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm text-white outline-none transition" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegación por Pestañas (Secciones exactas del Excel + Resumen) -->
+    <nav class="max-w-3xl mx-auto px-3 pb-2 overflow-x-auto no-scrollbar flex items-center gap-1.5" id="nav-tabs">
+      <button data-tab="largueros" onclick="switchTab('largueros')" class="tab-btn active shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20">
+        <span>Largueros</span>
+        <span id="badge-largueros" class="px-1.5 py-0.5 rounded-md bg-black/25 font-mono text-[10px]">0 kg</span>
+      </button>
+      <button data-tab="cordones" onclick="switchTab('cordones')" class="tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Cordones</span>
+        <span id="badge-cordones" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0 kg</span>
+      </button>
+      <button data-tab="puntales" onclick="switchTab('puntales')" class="tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Puntales y Diag.</span>
+        <span id="badge-puntales" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0 kg</span>
+      </button>
+      <button data-tab="zingueria" onclick="switchTab('zingueria')" class="tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Zinguería</span>
+        <span id="badge-zingueria" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0 ch</span>
+      </button>
+      <button data-tab="cubierta" onclick="switchTab('cubierta')" class="tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Chapa y Aisl.</span>
+        <span id="badge-cubierta" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0 m²</span>
+      </button>
+      <button data-tab="resumen" onclick="switchTab('resumen')" class="tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Resumen y PDF</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== PESTAÑA 1: LARGUEROS ==================== -->
+    <section id="section-largueros" class="tab-section space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 01 · ACOPIO</span>
+          <h2 class="text-lg font-extrabold text-white">Largueros (Perfiles C y Z)</h2>
+          <p class="text-xs text-fae-silver">CUBIERTA · CERRAMIENTOS · Barras de 12 m</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Largueros</span>
+          <span id="subtotal-largueros" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 kg</span>
+          <span id="subtotal-largueros-barras" class="text-[11px] font-mono text-fae-silver block">0.00 barras (12m)</span>
+        </div>
+      </div>
+
+      <div class="bg-fae-card/60 border border-fae-border rounded-xl px-3.5 py-2.5 text-[11px] text-fae-silver flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-fae-orange shrink-0"></span>
+        <span>Completar Posición, Longitud y Cantidad. Seleccionar tipo de perfil (30 perfiles C y Z en BaseDeDatos).</span>
+      </div>
+
+      <div id="list-largueros" class="space-y-3"></div>
+
+      <button onclick="addRow('largueros')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Fila de Larguero
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 2: CORDONES ==================== -->
+    <section id="section-cordones" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 02 · ACOPIO</span>
+          <h2 class="text-lg font-extrabold text-white">Cordones (Vigas y Columnas)</h2>
+          <p class="text-xs text-fae-silver">UPN · IPN · C · Z · U · Tubos · Ángulos L · Barras de 12 m</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Cordones</span>
+          <span id="subtotal-cordones" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 kg</span>
+          <span id="subtotal-cordones-barras" class="text-[11px] font-mono text-fae-silver block">0.00 barras (12m)</span>
+        </div>
+      </div>
+
+      <div class="bg-fae-card/60 border border-fae-border rounded-xl px-3.5 py-2.5 text-[11px] text-fae-silver space-y-1">
+        <p><strong class="text-white">Catálogo Completo BaseDeDatos (331 perfiles):</strong> Filtrá por familia (UPN, IPN, C, Z, U, Tubos, L) para encontrar rápido la sección del cordón superior/inferior.</p>
+      </div>
+
+      <div id="list-cordones" class="space-y-3"></div>
+
+      <button onclick="addRow('cordones')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Fila de Cordón (Viga / Columna)
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 3: PUNTALES Y DIAGONALES ==================== -->
+    <section id="section-puntales" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 03 · ACOPIO</span>
+          <h2 class="text-lg font-extrabold text-white">Puntales y Diagonales (Perfil L)</h2>
+          <p class="text-xs text-fae-silver">VIGAS · COLUMNAS · 52 ángulos L (25,4×3,2 a 152,4×19,05)</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Puntales y Diag.</span>
+          <span id="subtotal-puntales" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 kg</span>
+          <span id="subtotal-puntales-ml" class="text-[11px] font-mono text-fae-silver block">0.00 ml totales</span>
+        </div>
+      </div>
+
+      <div class="bg-fae-card/60 border border-fae-border rounded-xl px-3.5 py-2.5 text-[11px] text-fae-silver space-y-1">
+        <p><strong class="text-white">Cómputo en Kilogramos:</strong> Completar Posición, Longitud (m) y Cantidad. Seleccionar perfil ángulo L de la tabla BaseDeDatos.</p>
+      </div>
+
+      <div id="list-puntales" class="space-y-3"></div>
+
+      <button onclick="addRow('puntales')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Fila de Puntal / Diagonal (L)
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: CHAPA ZINGUERÍA ==================== -->
+    <section id="section-zingueria" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 04 · ACOPIO</span>
+          <h2 class="text-lg font-extrabold text-white">Chapa Zinguería</h2>
+          <p class="text-xs text-fae-silver">CANALETAS · BABETAS · CABALLETE (Láminas 1.20 × 2.40 m)</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Zinguería</span>
+          <span id="subtotal-zingueria" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 ch.</span>
+          <span id="subtotal-zingueria-m2" class="text-[11px] font-mono text-fae-silver block">0.00 m² chapa</span>
+        </div>
+      </div>
+
+      <div class="bg-fae-card/60 border border-fae-border rounded-xl px-3.5 py-2.5 text-[11px] text-fae-silver space-y-1">
+        <p><strong class="text-white">Ejemplos Planilla:</strong> Desarrollo 50 cm → 4.80 ml/chapa (2 lonjas de 0.50 × 2.40 m). Desarrollo 30 cm → 9.60 ml/chapa (4 lonjas de 0.30 × 2.40 m).</p>
+      </div>
+
+      <div id="list-zingueria" class="space-y-3"></div>
+
+      <button onclick="addRow('zingueria')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Fila de Zinguería
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 5: CHAPA CUBIERTA, AISLACIÓN Y EXTRACTORES ==================== -->
+    <section id="section-cubierta" class="tab-section hidden space-y-6">
+
+      <!-- 5A. CHAPA CUBIERTA / CENEFA -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 05 · ACOPIO</span>
+            <h2 class="text-lg font-extrabold text-white">Chapa (Cubierta y Cenefa)</h2>
+            <p class="text-xs text-fae-silver">Acopio en m² · Luego pedido de desacopio a medida</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] uppercase text-fae-silver block">Total Chapa</span>
+            <span id="subtotal-chapa-cub" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
+          </div>
+        </div>
+
+        <div id="list-chapaCubierta" class="space-y-3"></div>
+
+        <button onclick="addRow('chapaCubierta')" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+          Agregar Fila de Chapa
+        </button>
+      </div>
+
+      <hr class="border-fae-border" />
+
+      <!-- 5B. AISLACIÓN -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 06 · ACOPIO</span>
+            <h2 class="text-lg font-extrabold text-white">Aislación</h2>
+            <p class="text-xs text-fae-silver">Lana de vidrio con foil de aluminio o polipropileno blanco</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] uppercase text-fae-silver block">Total Rollos</span>
+            <span id="subtotal-aislacion" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 rollos</span>
+          </div>
+        </div>
+
+        <div id="list-aislacion" class="space-y-3"></div>
+
+        <button onclick="addRow('aislacion')" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+          Agregar Fila de Aislación
+        </button>
+      </div>
+
+      <hr class="border-fae-border" />
+
+      <!-- 5C. EXTRACTORES EÓLICOS -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 07 · ACOPIO</span>
+            <h2 class="text-lg font-extrabold text-white">Extractores Eólicos</h2>
+            <p class="text-xs text-fae-silver">Selección por Ø de boca (4" a 30") y caudal m³/h</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] uppercase text-fae-silver block">Total Caudal</span>
+            <span id="subtotal-extractores" class="text-base font-mono font-extrabold text-fae-orangeBright">0 m³/h</span>
+          </div>
+        </div>
+
+        <div id="list-extractores" class="space-y-3"></div>
+
+        <button onclick="addRow('extractores')" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+          Agregar Extractor Eólico
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 6: RESUMEN GENERAL Y REPORTE ==================== -->
+    <section id="section-resumen" class="tab-section hidden space-y-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Cierre de Cómputo · Est. Reticuladas</span>
+        <h2 class="text-lg font-extrabold text-white">Resumen de Pedido de Materiales</h2>
+      </div>
+
+      <!-- Tarjetas Principales de Acero -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2 bg-gradient-to-br from-fae-card to-fae-dark border border-fae-orange/50 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Peso Total Acero Estructural</span>
+            <p class="text-[11px] text-fae-silver mt-0.5">Largueros + Cordones + Puntales y Diagonales</p>
+          </div>
+          <div class="text-right">
+            <span id="res-total-kgs" class="text-2xl sm:text-3xl font-mono font-black text-white">0.00</span>
+            <span class="text-xs font-bold text-fae-silver ml-1">kg</span>
+          </div>
+        </div>
+
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Largueros C y Z</span>
+          <span id="res-kg-largueros" class="text-lg font-mono font-extrabold text-white mt-1 block">0.00 kg</span>
+          <span id="res-barras-largueros" class="text-[11px] font-mono text-fae-orangeBright">0.00 barras (12m)</span>
+        </div>
+
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Cordones (Vigas/Col.)</span>
+          <span id="res-kg-cordones" class="text-lg font-mono font-extrabold text-white mt-1 block">0.00 kg</span>
+          <span id="res-barras-cordones" class="text-[11px] font-mono text-fae-orangeBright">0.00 barras (12m)</span>
+        </div>
+
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Puntales y Diag. (L)</span>
+          <span id="res-kg-puntales" class="text-lg font-mono font-extrabold text-white mt-1 block">0.00 kg</span>
+          <span id="res-ml-puntales" class="text-[11px] font-mono text-fae-orangeBright">0.00 ml totales</span>
+        </div>
+
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Total Barras 12m</span>
+          <span id="res-barras-total" class="text-lg font-mono font-extrabold text-white mt-1 block">0 un.</span>
+          <span id="res-barras-exact" class="text-[11px] font-mono text-fae-silver">Exacto: 0.00 b.</span>
+        </div>
+      </div>
+
+      <!-- Desglose Consolidado por Perfil Cargado -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-fae-orange">Perfiles Estructurales Consolidados</h3>
+          <span class="text-[10px] text-fae-silver">Agrupado por sección</span>
+        </div>
+        <div id="res-perfiles-breakdown" class="space-y-1.5 text-xs text-fae-silver">
+          <p class="italic text-zinc-500">Sin perfiles cargados aún.</p>
+        </div>
+      </div>
+
+      <!-- Resumen Zinguería, Cubierta, Aislación y Extractores -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-fae-silver mb-1">Zinguería, Cubierta y Accesorios</h3>
+
+        <div class="flex items-center justify-between text-sm py-1.5 border-b border-fae-border/50">
+          <span class="text-zinc-300">Chapa Zinguería (1.20×2.40m)</span>
+          <span id="res-zingueria" class="font-mono font-bold text-white">0.00 chapas (0 un.)</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1.5 border-b border-fae-border/50">
+          <span class="text-zinc-300">Chapa Cubierta / Cenefa</span>
+          <span id="res-cubierta-m2" class="font-mono font-bold text-white">0.00 m²</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1.5 border-b border-fae-border/50">
+          <span class="text-zinc-300">Aislación (Lana de vidrio)</span>
+          <span id="res-aislacion-rollos" class="font-mono font-bold text-white">0.00 rollos (0 un.)</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1.5">
+          <span class="text-zinc-300">Extractores Eólicos</span>
+          <span id="res-extractores" class="font-mono font-bold text-fae-orangeBright">0 un. · 0 m³/h</span>
+        </div>
+      </div>
+
+      <!-- Botón Generar y Compartir PDF -->
+      <button onclick="openPdfModal()" class="w-full py-4 px-5 rounded-2xl bg-fae-orange hover:bg-fae-orangeBright text-white font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl shadow-fae-orange/25 active:scale-[0.98] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        Generar y Compartir Reporte PDF
+      </button>
+    </section>
+
+    <!-- Pie de página de autoría -->
+    <div class="pt-4 pb-2 text-center">
+      <p class="text-[11px] text-fae-silver/80 border-t border-fae-border/60 pt-3">
+        App generada por <span class="font-semibold text-white">Ing. Andrés Eduardo Altuve Pérez</span>
+      </p>
+    </div>
+
+  </main>
+
+  <!-- BARRA INFERIOR FIJA CON RESUMEN RÁPIDO -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-fae-border px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div onclick="switchTab('resumen')" class="cursor-pointer flex items-center gap-3 sm:gap-5">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Total Acero</span>
+          <span id="bar-total-kgs" class="text-sm sm:text-base font-mono font-extrabold text-white">0.00 kg</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Barras 12m</span>
+          <span id="bar-total-barras" class="text-sm sm:text-base font-mono font-extrabold text-fae-orangeBright">0 un.</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Cubierta</span>
+          <span id="bar-total-m2" class="text-sm sm:text-base font-mono font-extrabold text-white">0 m²</span>
+        </div>
+      </div>
+
+      <button onclick="openPdfModal()" class="py-2.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/30 active:scale-95 transition shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Reporte PDF</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- LÓGICA DE DATOS DE ESTRUCTURAS RETICULADAS, CÁLCULOS Y PDF -->
+  <script>
+    // =========================================================================
+    // 0. LOGO OFICIAL FAE (EMBEBIDO DESDE fae_5.jpg)
+    // =========================================================================
+    const DEFAULT_FAE_LOGO_DATA_URL = "data:image/jpeg;base64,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";
+
+    // =========================================================================
+    // 1. BASE DE DATOS EXACTA DE "1. MATERIALES EST. RETICULADAS_PLANILLA BASE.xlsx"
+    // =========================================================================
+
+    // 30 Perfiles C y Z para Largueros (BaseDeDatos A27:B62)
+    const PERFILES_LARGUEROS = [{"cat": "C", "name": "C80/40/15 1.6", "peso": 2.3}, {"cat": "C", "name": "C80/40/15 2", "peso": 2.83}, {"cat": "C", "name": "C100/50/15 2", "peso": 3.47}, {"cat": "C", "name": "C120/50/15 2", "peso": 3.79}, {"cat": "C", "name": "C140/60/20 2", "peso": 4.59}, {"cat": "C", "name": "C140/60/20 2.5", "peso": 5.68}, {"cat": "C", "name": "C160/60/20 2", "peso": 4.91}, {"cat": "C", "name": "C160/60/20 2.5", "peso": 6.08}, {"cat": "C", "name": "C160/60/20 3,2", "peso": 7.66}, {"cat": "C", "name": "C180/70/25 2", "peso": 5.602}, {"cat": "C", "name": "C180/70/25 2.5", "peso": 6.95}, {"cat": "C", "name": "C180/70/25 3.2", "peso": 8.78}, {"cat": "C", "name": "C200/80/30/2", "peso": 6.59}, {"cat": "C", "name": "C200/80/30/2.5", "peso": 8.24}, {"cat": "C", "name": "C200/80/30/3.2", "peso": 10.55}, {"cat": "C", "name": "C220/80/30/2", "peso": 6.91}, {"cat": "C", "name": "C220/80/30/2.5", "peso": 8.64}, {"cat": "C", "name": "C220/80/30/3.2", "peso": 11.05}, {"cat": "C", "name": "C240/80/30/2.5", "peso": 9.03}, {"cat": "C", "name": "C240/80/30/3.2", "peso": 11.56}, {"cat": "Z", "name": "Z80/80/25/2", "peso": 3.1}, {"cat": "Z", "name": "Z100/60/25/2", "peso": 3.73}, {"cat": "Z", "name": "Z120/60/25/2", "peso": 4.04}, {"cat": "Z", "name": "Z140/60/25/2", "peso": 4.52}, {"cat": "Z", "name": "Z160/60/25/2", "peso": 4.83}, {"cat": "Z", "name": "Z180/80/25/2", "peso": 5.57}, {"cat": "Z", "name": "Z200/80/25/2", "peso": 6.2}, {"cat": "Z", "name": "Z220/80/25/2", "peso": 6.52}, {"cat": "Z", "name": "Z240/80/25/2", "peso": 6.83}, {"cat": "Z", "name": "Z260/80/25/2", "peso": 7.15}];
+
+    // 331 Perfiles completos para Cordones (BaseDeDatos A1:B353 - UPN, IPN, C, Z, U, Tubos, L)
+    const PERFILES_CORDONES = [{"cat": "UPN", "name": "UPN 120", "peso": 13.4}, {"cat": "UPN", "name": "UPN 140", "peso": 16.0}, {"cat": "UPN", "name": "UPN 160", "peso": 18.8}, {"cat": "UPN", "name": "UPN 180", "peso": 22.0}, {"cat": "UPN", "name": "UPN 200", "peso": 25.3}, {"cat": "UPN", "name": "UPN 220", "peso": 86.4}, {"cat": "UPN", "name": "UPN 240", "peso": 33.1}, {"cat": "UPN", "name": "UPN 260", "peso": 37.96}, {"cat": "UPN", "name": "UPN 280", "peso": 41.8}, {"cat": "UPN", "name": "UPN 300", "peso": 46.2}, {"cat": "IPN", "name": "IPN 120", "peso": 11.1}, {"cat": "IPN", "name": "IPN 140", "peso": 14.3}, {"cat": "IPN", "name": "IPN 160", "peso": 17.0}, {"cat": "IPN", "name": "IPN 180", "peso": 21.9}, {"cat": "IPN", "name": "IPN 200", "peso": 25.2}, {"cat": "IPN", "name": "IPN 220", "peso": 31.1}, {"cat": "IPN", "name": "IPN 240", "peso": 36.2}, {"cat": "IPN", "name": "IPN 260", "peso": 41.9}, {"cat": "IPN", "name": "IPN 280", "peso": 48.0}, {"cat": "IPN", "name": "IPN 300", "peso": 54.2}, {"cat": "C", "name": "C80/40/15 1.6", "peso": 2.3}, {"cat": "C", "name": "C80/40/15 2", "peso": 2.83}, {"cat": "C", "name": "C100/50/15 2", "peso": 3.47}, {"cat": "C", "name": "C120/50/15 2", "peso": 3.79}, {"cat": "C", "name": "C140/60/20 2", "peso": 4.59}, {"cat": "C", "name": "C140/60/20 2.5", "peso": 5.68}, {"cat": "C", "name": "C160/60/20 2", "peso": 4.91}, {"cat": "C", "name": "C160/60/20 2.5", "peso": 6.08}, {"cat": "C", "name": "C160/60/20 3,2", "peso": 7.66}, {"cat": "C", "name": "C180/70/25 2", "peso": 5.602}, {"cat": "C", "name": "C180/70/25 2.5", "peso": 6.95}, {"cat": "C", "name": "C180/70/25 3.2", "peso": 8.78}, {"cat": "C", "name": "C200/80/30/2", "peso": 6.59}, {"cat": "C", "name": "C200/80/30/2.5", "peso": 8.24}, {"cat": "C", "name": "C200/80/30/3.2", "peso": 10.55}, {"cat": "C", "name": "C220/80/30/2", "peso": 6.91}, {"cat": "C", "name": "C220/80/30/2.5", "peso": 8.64}, {"cat": "C", "name": "C220/80/30/3.2", "peso": 11.05}, {"cat": "C", "name": "C240/80/30/2.5", "peso": 9.03}, {"cat": "C", "name": "C240/80/30/3.2", "peso": 11.56}, {"cat": "Z", "name": "Z80/80/25/2", "peso": 3.1}, {"cat": "Z", "name": "Z100/60/25/2", "peso": 3.73}, {"cat": "Z", "name": "Z120/60/25/2", "peso": 4.04}, {"cat": "Z", "name": "Z140/60/25/2", "peso": 4.52}, {"cat": "Z", "name": "Z160/60/25/2", "peso": 4.83}, {"cat": "Z", "name": "Z180/80/25/2", "peso": 5.57}, {"cat": "Z", "name": "Z200/80/25/2", "peso": 6.2}, {"cat": "Z", "name": "Z220/80/25/2", "peso": 6.52}, {"cat": "Z", "name": "Z240/80/25/2", "peso": 6.83}, {"cat": "Z", "name": "Z260/80/25/2", "peso": 7.15}, {"cat": "U", "name": "U100/50/3,2", "peso": 4.85}, {"cat": "U", "name": "U120/50/3,2", "peso": 5.37}, {"cat": "U", "name": "U140/60/3,2", "peso": 6.39}, {"cat": "U", "name": "U160/60/3,2", "peso": 6.9}, {"cat": "U", "name": "U180/60/3,2", "peso": 7.54}, {"cat": "U", "name": "U200/80/3,2", "peso": 8.95}, {"cat": "U", "name": "U200/80/4,8", "peso": 12.85}, {"cat": "U", "name": "U220/80/3,2", "peso": 9.47}, {"cat": "U", "name": "U220/80/4,8", "peso": 13.34}, {"cat": "U", "name": "U240/80/3,2", "peso": 9.98}, {"cat": "U", "name": "U240/80/4,8", "peso": 14.63}, {"cat": "U", "name": "U260/80/3,2", "peso": 10.49}, {"cat": "U", "name": "U260/80/4,8", "peso": 15.08}, {"cat": "U", "name": "U280/80/3,2", "peso": 11.0}, {"cat": "U", "name": "U280/80/4,8", "peso": 16.14}, {"cat": "U", "name": "U300/80/4,8", "peso": 17.15}, {"cat": "Tubos", "name": "30X50-1,8", "peso": 2.1778}, {"cat": "Tubos", "name": "30X50-2", "peso": 2.4099}, {"cat": "Tubos", "name": "30X50-2,25", "peso": 2.6972}, {"cat": "Tubos", "name": "30X50-2,5", "peso": 2.9815}, {"cat": "Tubos", "name": "30X50-2,85", "peso": 3.3743}, {"cat": "Tubos", "name": "30X50-3,2", "peso": 3.761}, {"cat": "Tubos", "name": "30X50-4", "peso": 4.6222}, {"cat": "Tubos", "name": "30X60-1,8", "peso": 2.46}, {"cat": "Tubos", "name": "30X60-2", "peso": 2.7235}, {"cat": "Tubos", "name": "30X60-2,25", "peso": 3.05}, {"cat": "Tubos", "name": "30X60-2,5", "peso": 3.3735}, {"cat": "Tubos", "name": "30X60-2,85", "peso": 3.8211}, {"cat": "Tubos", "name": "30X60-3,2", "peso": 4.2627}, {"cat": "Tubos", "name": "30X60-4", "peso": 5.2494}, {"cat": "Tubos", "name": "40X50-1,8", "peso": 2.46}, {"cat": "Tubos", "name": "40X50-2", "peso": 2.7235}, {"cat": "Tubos", "name": "40X50-2,25", "peso": 3.05}, {"cat": "Tubos", "name": "40X50-2,5", "peso": 3.3735}, {"cat": "Tubos", "name": "40X50-2,85", "peso": 3.8211}, {"cat": "Tubos", "name": "40X50-3,2", "peso": 4.2627}, {"cat": "Tubos", "name": "40X50-4", "peso": 5.2494}, {"cat": "Tubos", "name": "30X70-1,8", "peso": 2.6}, {"cat": "Tubos", "name": "30X70-2", "peso": 2.879}, {"cat": "Tubos", "name": "30X70-2,25", "peso": 3.225}, {"cat": "Tubos", "name": "30X70-2,5", "peso": 3.5679}, {"cat": "Tubos", "name": "30X70-2,85", "peso": 4.0428}, {"cat": "Tubos", "name": "30X70-3,2", "peso": 4.5116}, {"cat": "Tubos", "name": "30X70-4", "peso": 5.5605}, {"cat": "Tubos", "name": "40X60-1,8", "peso": 2.6}, {"cat": "Tubos", "name": "40X60-2", "peso": 2.879}, {"cat": "Tubos", "name": "40X60-2,25", "peso": 3.225}, {"cat": "Tubos", "name": "40X60-2,5", "peso": 3.5679}, {"cat": "Tubos", "name": "40X60-2,85", "peso": 4.0428}, {"cat": "Tubos", "name": "40X60-3,2", "peso": 4.5116}, {"cat": "Tubos", "name": "40X60-3,9", "peso": 5.4311}, {"cat": "Tubos", "name": "40X80-1,8", "peso": 3.3022}, {"cat": "Tubos", "name": "40X80-2", "peso": 3.6593}, {"cat": "Tubos", "name": "40X80-2,25", "peso": 4.1028}, {"cat": "Tubos", "name": "40X80-2,5", "peso": 4.5432}, {"cat": "Tubos", "name": "40X80-2,85", "peso": 5.1546}, {"cat": "Tubos", "name": "40X80-3,2", "peso": 5.76}, {"cat": "Tubos", "name": "40X80-4", "peso": 7.121}, {"cat": "Tubos", "name": "40X80-5,16", "peso": 8.6433}, {"cat": "Tubos", "name": "50X70-1,8", "peso": 3.3022}, {"cat": "Tubos", "name": "50X70-2", "peso": 3.6593}, {"cat": "Tubos", "name": "50X70-2,25", "peso": 4.1028}, {"cat": "Tubos", "name": "50X70-2,5", "peso": 4.5432}, {"cat": "Tubos", "name": "50X70-2,85", "peso": 5.1546}, {"cat": "Tubos", "name": "50X70-3,2", "peso": 5.76}, {"cat": "Tubos", "name": "50X70-4", "peso": 7.121}, {"cat": "Tubos", "name": "50X70-5,16", "peso": 8.6433}, {"cat": "Tubos", "name": "20X100-1,8", "peso": 3.3022}, {"cat": "Tubos", "name": "20X100-2", "peso": 3.6593}, {"cat": "Tubos", "name": "20X100-2,25", "peso": 4.1028}, {"cat": "Tubos", "name": "20X100-2,5", "peso": 4.5432}, {"cat": "Tubos", "name": "20X100-2,85", "peso": 5.1546}, {"cat": "Tubos", "name": "20X100-3,2", "peso": 5.76}, {"cat": "Tubos", "name": "20X100-4", "peso": 7.121}, {"cat": "Tubos", "name": "40X100-1,8", "peso": 3.8711}, {"cat": "Tubos", "name": "40X100-2", "peso": 4.2914}, {"cat": "Tubos", "name": "40X100-2,25", "peso": 4.8139}, {"cat": "Tubos", "name": "40X100-2,5", "peso": 5.3333}, {"cat": "Tubos", "name": "40X100-2,85", "peso": 6.0554}, {"cat": "Tubos", "name": "40X100-3,2", "peso": 6.7714}, {"cat": "Tubos", "name": "40X100-3,6", "peso": 7.5822}, {"cat": "Tubos", "name": "40X100-4", "peso": 8.3852}, {"cat": "Tubos", "name": "40X100-5,5", "peso": 11.3259}, {"cat": "Tubos", "name": "60X80-1,8", "peso": 3.8711}, {"cat": "Tubos", "name": "60X80-2", "peso": 4.2914}, {"cat": "Tubos", "name": "60X80-2,25", "peso": 4.8139}, {"cat": "Tubos", "name": "60X80-2,5", "peso": 5.3333}, {"cat": "Tubos", "name": "60X80-2,85", "peso": 6.0554}, {"cat": "Tubos", "name": "60X80-3,2", "peso": 6.7714}, {"cat": "Tubos", "name": "60X80-3,6", "peso": 7.5822}, {"cat": "Tubos", "name": "60X80-4", "peso": 8.3852}, {"cat": "Tubos", "name": "60X80-5,5", "peso": 11.3259}, {"cat": "Tubos", "name": "50X90-1,8", "peso": 3.8711}, {"cat": "Tubos", "name": "50X90-2", "peso": 4.2914}, {"cat": "Tubos", "name": "50X90-2,25", "peso": 4.8139}, {"cat": "Tubos", "name": "50X90-2,5", "peso": 5.3333}, {"cat": "Tubos", "name": "50X90-2,85", "peso": 6.0554}, {"cat": "Tubos", "name": "50X90-3,2", "peso": 6.7714}, {"cat": "Tubos", "name": "50X90-3,6", "peso": 7.5822}, {"cat": "Tubos", "name": "50X90-4", "peso": 8.3852}, {"cat": "Tubos", "name": "50X90-5,5", "peso": 11.3259}, {"cat": "Tubos", "name": "50X100-5,5", "peso": 11.3259}, {"cat": "Tubos", "name": "60X100-1,8", "peso": 4.4356}, {"cat": "Tubos", "name": "60X100-2", "peso": 4.9185}, {"cat": "Tubos", "name": "60X100-2,25", "peso": 5.5194}, {"cat": "Tubos", "name": "60X100-2,5", "peso": 6.1173}, {"cat": "Tubos", "name": "60X100-2,85", "peso": 6.9491}, {"cat": "Tubos", "name": "60X100-3,2", "peso": 7.7748}, {"cat": "Tubos", "name": "60X100-3,6", "peso": 8.7111}, {"cat": "Tubos", "name": "60X100-4", "peso": 9.6395}, {"cat": "Tubos", "name": "60X100-6,35", "peso": 14.9343}, {"cat": "Tubos", "name": "60X120-1,8", "peso": 5.0}, {"cat": "Tubos", "name": "60X120-2", "peso": 5.5457}, {"cat": "Tubos", "name": "60X120-2,25", "peso": 6.225}, {"cat": "Tubos", "name": "60X120-2,5", "peso": 6.9012}, {"cat": "Tubos", "name": "60X120-2,85", "peso": 7.8428}, {"cat": "Tubos", "name": "60X120-3,2", "peso": 8.7783}, {"cat": "Tubos", "name": "60X120-3,6", "peso": 9.84}, {"cat": "Tubos", "name": "60X120-4", "peso": 10.8938}, {"cat": "Tubos", "name": "60X120-6,02", "peso": 16.095}, {"cat": "Tubos", "name": "70X90-1,8", "peso": 4.4356}, {"cat": "Tubos", "name": "70X90-2", "peso": 4.9185}, {"cat": "Tubos", "name": "70X90-2,25", "peso": 5.5194}, {"cat": "Tubos", "name": "70X90-2,5", "peso": 6.1173}, {"cat": "Tubos", "name": "70X90-2,85", "peso": 6.9491}, {"cat": "Tubos", "name": "70X90-3,2", "peso": 7.7748}, {"cat": "Tubos", "name": "70X90-3,6", "peso": 8.7111}, {"cat": "Tubos", "name": "70X90-4", "peso": 9.6395}, {"cat": "Tubos", "name": "70X90-6,35", "peso": 14.9343}, {"cat": "Tubos", "name": "80x100-1,8", "peso": 5.0}, {"cat": "Tubos", "name": "80x100-2", "peso": 5.5457}, {"cat": "Tubos", "name": "80x100-2,25", "peso": 6.225}, {"cat": "Tubos", "name": "80x100-2,5", "peso": 6.9012}, {"cat": "Tubos", "name": "80x100-2,85", "peso": 7.8428}, {"cat": "Tubos", "name": "80x100-3,2", "peso": 8.7783}, {"cat": "Tubos", "name": "80x100-3,6", "peso": 9.84}, {"cat": "Tubos", "name": "80x100-4", "peso": 10.8938}, {"cat": "Tubos", "name": "80x100-6,02", "peso": 16.095}, {"cat": "Tubos", "name": "70x110-1,8", "peso": 5.0}, {"cat": "Tubos", "name": "70x110-2", "peso": 5.5457}, {"cat": "Tubos", "name": "70x110-2,25", "peso": 6.225}, {"cat": "Tubos", "name": "70x110-2,5", "peso": 6.9012}, {"cat": "Tubos", "name": "70x110-2,85", "peso": 7.8428}, {"cat": "Tubos", "name": "70x110-3,2", "peso": 8.7783}, {"cat": "Tubos", "name": "70x110-3,6", "peso": 9.84}, {"cat": "Tubos", "name": "70x110-4", "peso": 10.8938}, {"cat": "Tubos", "name": "70x110-6,02", "peso": 16.095}, {"cat": "Tubos", "name": "60x140-1,8", "peso": 5.4311}, {"cat": "Tubos", "name": "60x140-2", "peso": 6.0247}, {"cat": "Tubos", "name": "60x140-2,25", "peso": 6.7639}, {"cat": "Tubos", "name": "60x140-2,5", "peso": 7.5}, {"cat": "Tubos", "name": "60x140-2,85", "peso": 8.5254}, {"cat": "Tubos", "name": "60x140-3,2", "peso": 9.5447}, {"cat": "Tubos", "name": "60x140-3,6", "peso": 10.7022}, {"cat": "Tubos", "name": "60x140-4", "peso": 11.8519}, {"cat": "Tubos", "name": "50x150-6,35", "peso": 18.4464}, {"cat": "Tubos", "name": "50x150-8", "peso": 22.9136}, {"cat": "Tubos", "name": "80x120-6,35", "peso": 18.4464}, {"cat": "Tubos", "name": "80x120-8", "peso": 22.9136}, {"cat": "Tubos", "name": "100x130-6,35", "peso": 20.955}, {"cat": "Tubos", "name": "80X140-6,35", "peso": 20.955}, {"cat": "Tubos", "name": "100x120-6,35", "peso": 20.955}, {"cat": "Tubos", "name": "100x140-6,35", "peso": 21.8957}, {"cat": "Tubos", "name": "80x160-6,35", "peso": 21.8957}, {"cat": "Tubos", "name": "90X150-6,35", "peso": 21.8957}, {"cat": "Tubos", "name": "100X160-6,35", "peso": 24.8748}, {"cat": "Tubos", "name": "100X160-8", "peso": 31.0123}, {"cat": "Tubos", "name": "120X140-6,35", "peso": 24.8748}, {"cat": "Tubos", "name": "120X140-8", "peso": 31.0123}, {"cat": "Tubos", "name": "120x160-6,35", "peso": 26.8817}, {"cat": "Tubos", "name": "120x160-8", "peso": 33.5407}, {"cat": "Tubos", "name": "120x160-9,5", "peso": 39.4778}, {"cat": "Tubos", "name": "130x150-6,35", "peso": 26.8817}, {"cat": "Tubos", "name": "130x150-8", "peso": 33.5407}, {"cat": "Tubos", "name": "130x150-9,5", "peso": 39.4778}, {"cat": "Tubos", "name": "90x150-6,35", "peso": 21.8957}, {"cat": "Tubos", "name": "100x180-6,35", "peso": 26.8817}, {"cat": "Tubos", "name": "100x180-8", "peso": 33.5407}, {"cat": "Tubos", "name": "100x180-9,5", "peso": 39.4778}, {"cat": "Tubos", "name": "140x180-6,35", "peso": 33.3571}, {"cat": "Tubos", "name": "140x180-8", "peso": 41.6988}, {"cat": "Tubos", "name": "140x180-9,5", "peso": 49.1654}, {"cat": "Tubos", "name": "120x200-6,35", "peso": 29.3746}, {"cat": "Tubos", "name": "120x200-8", "peso": 36.6815}, {"cat": "Tubos", "name": "120x200-9,5", "peso": 43.2074}, {"cat": "Tubos", "name": "160x200-6,35", "peso": 34.1254}, {"cat": "Tubos", "name": "160x200-8", "peso": 42.6667}, {"cat": "Tubos", "name": "160x200-9,5", "peso": 50.3148}, {"cat": "Tubos", "name": "140x220-6,35", "peso": 34.1254}, {"cat": "Tubos", "name": "140x220-8", "peso": 42.6667}, {"cat": "Tubos", "name": "140x220-9,5", "peso": 50.3148}, {"cat": "Tubos", "name": "120x280-6,35", "peso": 37.3396}, {"cat": "Tubos", "name": "120x280-8", "peso": 46.716}, {"cat": "Tubos", "name": "120x280-9,5", "peso": 55.1235}, {"cat": "Tubos", "name": "140x260-6,35", "peso": 37.3396}, {"cat": "Tubos", "name": "140x260-8", "peso": 46.716}, {"cat": "Tubos", "name": "140x260-9,5", "peso": 55.1235}, {"cat": "Tubos", "name": "200x240-6,35", "peso": 41.8238}, {"cat": "Tubos", "name": "200x240-8", "peso": 52.3654}, {"cat": "Tubos", "name": "200x240-9,5", "peso": 61.8321}, {"cat": "Tubos", "name": "180X260-6,35", "peso": 41.8238}, {"cat": "Tubos", "name": "180X260-8", "peso": 52.3654}, {"cat": "Tubos", "name": "180X260-9,5", "peso": 61.8321}, {"cat": "Tubos", "name": "220X260-8", "peso": 57.0864}, {"cat": "Tubos", "name": "220X260-9,5", "peso": 67.4383}, {"cat": "Tubos", "name": "200X280-8", "peso": 57.0864}, {"cat": "Tubos", "name": "200X280-9,5", "peso": 67.4383}, {"cat": "Tubos", "name": "180X300-8", "peso": 57.0864}, {"cat": "Tubos", "name": "180X300-9,5", "peso": 67.4383}, {"cat": "Tubos", "name": "240X260-8", "peso": 59.6543}, {"cat": "Tubos", "name": "240X260-9,5", "peso": 70.4877}, {"cat": "Tubos", "name": "220X280-8", "peso": 59.6543}, {"cat": "Tubos", "name": "220X280-9,5", "peso": 70.4877}, {"cat": "Tubos", "name": "200X300-8", "peso": 59.6543}, {"cat": "Tubos", "name": "200X300-9,5", "peso": 70.4877}, {"cat": "Tubos", "name": "240X280-8", "peso": 62.4}, {"cat": "Tubos", "name": "240X280-9,5", "peso": 73.7481}, {"cat": "Tubos", "name": "220X300-8", "peso": 62.4}, {"cat": "Tubos", "name": "220X300-9,5", "peso": 73.7481}, {"cat": "Tubos", "name": "200X320-8", "peso": 62.4}, {"cat": "Tubos", "name": "200X320-9,5", "peso": 73.7481}, {"cat": "Tubos", "name": "260X300-8", "peso": 68.6617}, {"cat": "Tubos", "name": "260X300-9,5", "peso": 81.184}, {"cat": "Tubos", "name": "240X320-8", "peso": 68.6617}, {"cat": "Tubos", "name": "240X320-9,5", "peso": 81.184}, {"cat": "Tubos", "name": "280X320-9,5", "peso": 84.7963}, {"cat": "Tubos", "name": "250X350-9,5", "peso": 84.7963}, {"cat": "Tubos", "name": "300X400-8", "peso": 88.7309}, {"cat": "Tubos", "name": "300X400-9,5", "peso": 105.016}, {"cat": "L", "name": "25,4*3,2", "peso": 1.19}, {"cat": "L", "name": "25,4*4,8", "peso": 1.71}, {"cat": "L", "name": "25,4*6,4", "peso": 2.19}, {"cat": "L", "name": "32*3,2", "peso": 1.51}, {"cat": "L", "name": "32*4,8", "peso": 2.17}, {"cat": "L", "name": "32*6,4", "peso": 2.9}, {"cat": "L", "name": "38*3,2", "peso": 1.92}, {"cat": "L", "name": "38*4,8", "peso": 2.65}, {"cat": "L", "name": "38*6,4", "peso": 3.44}, {"cat": "L", "name": "38*7,94", "peso": 4.26}, {"cat": "L", "name": "38*9,52", "peso": 4.99}, {"cat": "L", "name": "45*3,2", "peso": 2.42}, {"cat": "L", "name": "45*4,8", "peso": 3.12}, {"cat": "L", "name": "45*6,4", "peso": 4.25}, {"cat": "L", "name": "45*7,94", "peso": 5.27}, {"cat": "L", "name": "45*9,52", "peso": 5.95}, {"cat": "L", "name": "51*3,2", "peso": 2.8}, {"cat": "L", "name": "51*4,8", "peso": 3.59}, {"cat": "L", "name": "51*6,4", "peso": 4.68}, {"cat": "L", "name": "51*7,94", "peso": 5.77}, {"cat": "L", "name": "51*9,52", "peso": 6.84}, {"cat": "L", "name": "57,15*4,8", "peso": 4.06}, {"cat": "L", "name": "57,15*6,4", "peso": 5.5}, {"cat": "L", "name": "57,15*7,94", "peso": 6.32}, {"cat": "L", "name": "57,15*9,52", "peso": 7.75}, {"cat": "L", "name": "64*4,8", "peso": 4.9}, {"cat": "L", "name": "64*6,4", "peso": 6.31}, {"cat": "L", "name": "64*7,94", "peso": 7.8}, {"cat": "L", "name": "64*9,52", "peso": 8.71}, {"cat": "L", "name": "76,2*4,8", "peso": 5.5}, {"cat": "L", "name": "76,2*6,4", "peso": 7.95}, {"cat": "L", "name": "76,2*7,94", "peso": 9.2}, {"cat": "L", "name": "76,2*9,52", "peso": 10.69}, {"cat": "L", "name": "76,2*12,7", "peso": 13.9}, {"cat": "L", "name": "76,2*15,88", "peso": 16.8}, {"cat": "L", "name": "88,9*6,4", "peso": 8.86}, {"cat": "L", "name": "88,9*7,94", "peso": 11.08}, {"cat": "L", "name": "88,9*9,52", "peso": 13.29}, {"cat": "L", "name": "101,6*6,4", "peso": 10.1}, {"cat": "L", "name": "101,6*7,94", "peso": 13.0}, {"cat": "L", "name": "101,6*9,52", "peso": 14.4}, {"cat": "L", "name": "101,6*12,7", "peso": 19.0}, {"cat": "L", "name": "101,6*15,88", "peso": 23.1}, {"cat": "L", "name": "101,6*19,05", "peso": 26.5}, {"cat": "L", "name": "127*9,52", "peso": 20.1}, {"cat": "L", "name": "127*12,70", "peso": 24.7}, {"cat": "L", "name": "127*15,88", "peso": 29.76}, {"cat": "L", "name": "127*19,05", "peso": 35.12}, {"cat": "L", "name": "152,4*9,52", "peso": 22.5}, {"cat": "L", "name": "152,4*12,70", "peso": 28.3}, {"cat": "L", "name": "152,4*15,88", "peso": 35.6}, {"cat": "L", "name": "152,4*19,05", "peso": 42.0}];
+
+    // 52 Perfiles L para Puntales y Diagonales (BaseDeDatos A300:B353)
+    const PERFILES_PUNTALES = [{"cat": "L", "name": "25,4*3,2", "peso": 1.19}, {"cat": "L", "name": "25,4*4,8", "peso": 1.71}, {"cat": "L", "name": "25,4*6,4", "peso": 2.19}, {"cat": "L", "name": "32*3,2", "peso": 1.51}, {"cat": "L", "name": "32*4,8", "peso": 2.17}, {"cat": "L", "name": "32*6,4", "peso": 2.9}, {"cat": "L", "name": "38*3,2", "peso": 1.92}, {"cat": "L", "name": "38*4,8", "peso": 2.65}, {"cat": "L", "name": "38*6,4", "peso": 3.44}, {"cat": "L", "name": "38*7,94", "peso": 4.26}, {"cat": "L", "name": "38*9,52", "peso": 4.99}, {"cat": "L", "name": "45*3,2", "peso": 2.42}, {"cat": "L", "name": "45*4,8", "peso": 3.12}, {"cat": "L", "name": "45*6,4", "peso": 4.25}, {"cat": "L", "name": "45*7,94", "peso": 5.27}, {"cat": "L", "name": "45*9,52", "peso": 5.95}, {"cat": "L", "name": "51*3,2", "peso": 2.8}, {"cat": "L", "name": "51*4,8", "peso": 3.59}, {"cat": "L", "name": "51*6,4", "peso": 4.68}, {"cat": "L", "name": "51*7,94", "peso": 5.77}, {"cat": "L", "name": "51*9,52", "peso": 6.84}, {"cat": "L", "name": "57,15*4,8", "peso": 4.06}, {"cat": "L", "name": "57,15*6,4", "peso": 5.5}, {"cat": "L", "name": "57,15*7,94", "peso": 6.32}, {"cat": "L", "name": "57,15*9,52", "peso": 7.75}, {"cat": "L", "name": "64*4,8", "peso": 4.9}, {"cat": "L", "name": "64*6,4", "peso": 6.31}, {"cat": "L", "name": "64*7,94", "peso": 7.8}, {"cat": "L", "name": "64*9,52", "peso": 8.71}, {"cat": "L", "name": "76,2*4,8", "peso": 5.5}, {"cat": "L", "name": "76,2*6,4", "peso": 7.95}, {"cat": "L", "name": "76,2*7,94", "peso": 9.2}, {"cat": "L", "name": "76,2*9,52", "peso": 10.69}, {"cat": "L", "name": "76,2*12,7", "peso": 13.9}, {"cat": "L", "name": "76,2*15,88", "peso": 16.8}, {"cat": "L", "name": "88,9*6,4", "peso": 8.86}, {"cat": "L", "name": "88,9*7,94", "peso": 11.08}, {"cat": "L", "name": "88,9*9,52", "peso": 13.29}, {"cat": "L", "name": "101,6*6,4", "peso": 10.1}, {"cat": "L", "name": "101,6*7,94", "peso": 13.0}, {"cat": "L", "name": "101,6*9,52", "peso": 14.4}, {"cat": "L", "name": "101,6*12,7", "peso": 19.0}, {"cat": "L", "name": "101,6*15,88", "peso": 23.1}, {"cat": "L", "name": "101,6*19,05", "peso": 26.5}, {"cat": "L", "name": "127*9,52", "peso": 20.1}, {"cat": "L", "name": "127*12,70", "peso": 24.7}, {"cat": "L", "name": "127*15,88", "peso": 29.76}, {"cat": "L", "name": "127*19,05", "peso": 35.12}, {"cat": "L", "name": "152,4*9,52", "peso": 22.5}, {"cat": "L", "name": "152,4*12,70", "peso": 28.3}, {"cat": "L", "name": "152,4*15,88", "peso": 35.6}, {"cat": "L", "name": "152,4*19,05", "peso": 42.0}];
+
+    // Familias disponibles en Cordones
+    const FAMILIAS_CORDONES = ['UPN', 'IPN', 'C', 'Z', 'U', 'Tubos', 'L'];
+
+    // Chapa Zingueria Tipos (BaseDeDatos J2:K5)
+    const ZINGUERIA_TIPOS = [
+      { tipo: 'Chapa lisa galvanizada', area: 2.88 },
+      { tipo: 'Chapa lisa color', area: 2.88 }
+    ];
+
+    // Desarrollos Zinguería (BaseDeDatos E292:G315)
+    const ZINGUERIA_DESARROLLOS = [
+      { des: '10 cm', ml: 28.8, lonjas: 12 },
+      { des: '15 cm', ml: 19.2, lonjas: 8 },
+      { des: '20 cm', ml: 14.4, lonjas: 6 },
+      { des: '25 cm', ml: 9.6, lonjas: 4 },
+      { des: '30 cm', ml: 9.6, lonjas: 4 },
+      { des: '35 cm', ml: 7.2, lonjas: 3 },
+      { des: '40 cm', ml: 7.2, lonjas: 3 },
+      { des: '45 cm', ml: 4.8, lonjas: 2 },
+      { des: '50 cm', ml: 4.8, lonjas: 2 },
+      { des: '55 cm', ml: 4.8, lonjas: 2 },
+      { des: '60 cm', ml: 4.8, lonjas: 2 },
+      { des: '65 cm', ml: 2.4, lonjas: 1 },
+      { des: '70 cm', ml: 2.4, lonjas: 1 },
+      { des: '75 cm', ml: 2.4, lonjas: 1 },
+      { des: '80 cm', ml: 2.4, lonjas: 1 },
+      { des: '85 cm', ml: 2.4, lonjas: 1 },
+      { des: '90 cm', ml: 2.4, lonjas: 1 },
+      { des: '95 m', ml: 2.4, lonjas: 1 },
+      { des: '100 cm', ml: 2.4, lonjas: 1 },
+      { des: '105 cm', ml: 2.4, lonjas: 1 },
+      { des: '110 cm', ml: 2.4, lonjas: 1 },
+      { des: '115 cm', ml: 2.4, lonjas: 1 },
+      { des: '120 cm', ml: 2.4, lonjas: 1 }
+    ];
+
+    // Chapa Cubierta / Cenefa (BaseDeDatos J8:M17)
+    const CHAPAS_CUBIERTA = [
+      { tipo: 'T-101/ Sin. Cincalum C-25', ancho: 100 },
+      { tipo: 'T-101/ Sin. Color C-25', ancho: 100 },
+      { tipo: 'T-101/ Sin. Cincalum C-22', ancho: 100 },
+      { tipo: 'T-101/ Sin. Color C-22', ancho: 100 },
+      { tipo: 'U-45 galvanizada C-25', ancho: 45 },
+      { tipo: 'U-45 cincalum C-25', ancho: 45 },
+      { tipo: 'U-45 Color C-25', ancho: 45 },
+      { tipo: 'U-45 Galvanizada C-22', ancho: 45 },
+      { tipo: 'U-45 Cincalum C-22', ancho: 45 },
+      { tipo: 'U-45 Color C-22', ancho: 45 }
+    ];
+
+    // Aislación (BaseDeDatos F4:G13)
+    const TIPOS_AISLACION = [
+      { tipo: 'Lana de 50mm con foil de aluminio', rend: 16.8 },
+      { tipo: 'Lana de 80mm con foil de aluminio', rend: 10.8 },
+      { tipo: 'Lana de 100mm con foil de aluminio', rend: 8.4 },
+      { tipo: 'Lana de 125mm con foil de aluminio', rend: 6.0 },
+      { tipo: 'Lana de 150mm con foil de aluminio', rend: 6.0 },
+      { tipo: 'Lana de 50mm con polipropileno blanco', rend: 16.8 },
+      { tipo: 'Lana de 80mm con polipropileno blanco', rend: 10.8 },
+      { tipo: 'Lana de 100mm con polipropileno blanco', rend: 8.4 },
+      { tipo: 'Lana de 125mm con polipropileno blanco', rend: 6.0 },
+      { tipo: 'Lana de 150mm con polipropileno blanco', rend: 6.0 }
+    ];
+
+    // Extractores Eólicos (BaseDeDatos F19:G28)
+    const EXTRACTORES_EOLICOS = [
+      { boca: '4" (Ø= 100mm)', rend: 800 },
+      { boca: '5" (Ø= 125mm)', rend: 900 },
+      { boca: '6" (Ø= 150mm)', rend: 1000 },
+      { boca: '8" (Ø= 200mm)', rend: 1200 },
+      { boca: '10" (Ø= 250mm)', rend: 1800 },
+      { boca: '12" (Ø= 300mm)', rend: 2200 },
+      { boca: '16" (Ø= 380mm)', rend: 2800 },
+      { boca: '20" (Ø= 480mm)', rend: 4000 },
+      { boca: '24" (Ø= 600mm)', rend: 5800 },
+      { boca: '30" (Ø= 750mm)', rend: 7500 }
+    ];
+
+    // Mapas rápidos de búsqueda (VLOOKUP equivalente)
+    const MAP_LARGUERO_PESO = Object.fromEntries(PERFILES_LARGUEROS.map(p => [p.name, p.peso]));
+    const MAP_CORDON_PESO = Object.fromEntries(PERFILES_CORDONES.map(p => [p.name, p.peso]));
+    const MAP_PUNTAL_PESO = Object.fromEntries(PERFILES_PUNTALES.map(p => [p.name, p.peso]));
+    const MAP_ZING_AREA = Object.fromEntries(ZINGUERIA_TIPOS.map(z => [z.tipo, z.area]));
+    const MAP_ZING_ML = Object.fromEntries(ZINGUERIA_DESARROLLOS.map(d => [d.des, d.ml]));
+    const MAP_AISL_REND = Object.fromEntries(TIPOS_AISLACION.map(a => [a.tipo, a.rend]));
+    const MAP_EXT_REND = Object.fromEntries(EXTRACTORES_EOLICOS.map(e => [e.boca, e.rend]));
+
+    // =========================================================================
+    // 2. ESTADO Y PERSISTENCIA (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'fae_reticuladas_materiales_v1';
+
+    function uid() {
+      return Math.random().toString(36).substring(2, 9);
+    }
+
+    function getDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        obra: '',
+        fecha: today,
+        customLogoDataUrl: null,
+        largueros: [
+          { id: uid(), sector: 'CUBIERTA', posicion: '', perfil: 'C140/60/20 2', longitud: '', cantidad: '' },
+          { id: uid(), sector: 'CERRAMIENTOS', posicion: '', perfil: 'C120/50/15 2', longitud: '', cantidad: '' }
+        ],
+        cordones: [
+          { id: uid(), sector: 'VIGA', posicion: '', familia: 'C', perfil: 'C160/60/20 2.5', longitud: '', cantidad: '' },
+          { id: uid(), sector: 'COLUMNA', posicion: '', familia: 'UPN', perfil: 'UPN 160', longitud: '', cantidad: '' }
+        ],
+        puntales: [
+          { id: uid(), sector: 'VIGA', posicion: '', perfil: '38*3,2', longitud: '', cantidad: '' },
+          { id: uid(), sector: 'COLUMNAS', posicion: '', perfil: '45*4,8', longitud: '', cantidad: '' }
+        ],
+        zingueria: [
+          { id: uid(), sector: 'CANALETAS', posicion: '', tipo: 'Chapa lisa galvanizada', longitud: '', desarrollo: '50 cm' },
+          { id: uid(), sector: 'BABETAS', posicion: '', tipo: 'Chapa lisa galvanizada', longitud: '', desarrollo: '30 cm' },
+          { id: uid(), sector: 'CABALLETE', posicion: '', tipo: 'Chapa lisa color', longitud: '', desarrollo: '40 cm' }
+        ],
+        chapaCubierta: [
+          { id: uid(), sector: 'CUBIERTA', posicion: '', tipo: 'T-101/ Sin. Cincalum C-25', m2: '' },
+          { id: uid(), sector: 'CENEFA', posicion: '', tipo: 'T-101/ Sin. Color C-25', m2: '' }
+        ],
+        aislacion: [
+          { id: uid(), sector: 'CUBIERTA', tipo: 'Lana de 50mm con foil de aluminio', m2: '' }
+        ],
+        extractores: [
+          { id: uid(), sector: 'CUBIERTA', boca: '20" (Ø= 480mm)', cantidad: '' }
+        ]
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return { ...getDefaultState(), ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn('Error leyendo localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Error guardando en localStorage:', e);
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 3. RENDERIZADO DE TARJETAS POR SECCIÓN
+    // =========================================================================
+
+    function renderAllLists() {
+      renderSectionList('largueros');
+      renderSectionList('cordones');
+      renderSectionList('puntales');
+      renderSectionList('zingueria');
+      renderSectionList('chapaCubierta');
+      renderSectionList('aislacion');
+      renderSectionList('extractores');
+      recalculateAll();
+    }
+
+    function renderSectionList(section) {
+      const container = document.getElementById(`list-${section}`);
+      if (!container) return;
+      const items = appState[section];
+
+      if (!items || items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-fae-card/40 border border-dashed border-fae-border rounded-2xl p-5 text-center text-xs text-fae-silver">
+            No hay filas cargadas. Toca el botón inferior para agregar.
+          </div>
+        `;
+        return;
+      }
+
+      if (section === 'largueros') {
+        container.innerHTML = items.map((row, idx) => {
+          const pesoMl = MAP_LARGUERO_PESO[row.perfil] || 0;
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const kgs = pesoMl * long * cant;
+          const barras = (long * cant) / 12;
+
+          const opts = PERFILES_LARGUEROS.map(p =>
+            `<option value="${escapeHtml(p.name)}" ${p.name === row.perfil ? 'selected' : ''}>${escapeHtml(p.name)} (${p.peso} kg/ml)</option>`
+          ).join('');
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <select onchange="updateRow('largueros', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                    <option value="CUBIERTA" ${row.sector === 'CUBIERTA' ? 'selected' : ''}>CUBIERTA</option>
+                    <option value="CERRAMIENTOS" ${row.sector === 'CERRAMIENTOS' ? 'selected' : ''}>CERRAMIENTOS</option>
+                  </select>
+                  <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición" oninput="updateRow('largueros', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+                </div>
+                <button onclick="removeRow('largueros', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Perfil (C / Z)</label>
+                <select onchange="updateRow('largueros', '${row.id}', 'perfil', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none">
+                  ${opts}
+                </select>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-4">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Longitud (m)</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.longitud}" oninput="updateRow('largueros', '${row.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-3">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cantidad</label>
+                  <input type="number" inputmode="numeric" step="1" min="0" placeholder="0" value="${row.cantidad}" oninput="updateRow('largueros', '${row.id}', 'cantidad', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-5 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-1.5 text-right">
+                  <span class="text-[9px] font-mono text-fae-silver block">${pesoMl.toFixed(3)} kg/ml · <span id="row-barras-${row.id}">${barras.toFixed(2)}</span> b.</span>
+                  <span id="row-kgs-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${kgs.toFixed(2)} kg</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (section === 'cordones') {
+        container.innerHTML = items.map((row, idx) => {
+          const fam = row.familia || 'TODOS';
+          const filteredProfiles = fam === 'TODOS'
+            ? PERFILES_CORDONES
+            : PERFILES_CORDONES.filter(p => p.cat === fam);
+
+          const pesoMl = MAP_CORDON_PESO[row.perfil] || 0;
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const kgs = pesoMl * long * cant;
+          const barras = (long * cant) / 12;
+
+          const famOpts = ['TODOS', ...FAMILIAS_CORDONES].map(f =>
+            `<option value="${f}" ${f === fam ? 'selected' : ''}>${f === 'TODOS' ? 'Todos (331)' : f}</option>`
+          ).join('');
+
+          const profOpts = filteredProfiles.map(p =>
+            `<option value="${escapeHtml(p.name)}" ${p.name === row.perfil ? 'selected' : ''}>${escapeHtml(p.name)} (${p.peso} kg/ml)</option>`
+          ).join('');
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <select onchange="updateRow('cordones', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                    <option value="VIGA" ${row.sector === 'VIGA' ? 'selected' : ''}>VIGA</option>
+                    <option value="COLUMNA" ${row.sector === 'COLUMNA' ? 'selected' : ''}>COLUMNA</option>
+                  </select>
+                  <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición" oninput="updateRow('cordones', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+                </div>
+                <button onclick="removeRow('cordones', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5">
+                <div class="col-span-4">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Familia</label>
+                  <select onchange="updateCordonFamilia('${row.id}', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2 py-2.5 text-xs font-bold text-fae-orangeBright outline-none">
+                    ${famOpts}
+                  </select>
+                </div>
+                <div class="col-span-8">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Perfil Estructural</label>
+                  <select onchange="updateRow('cordones', '${row.id}', 'perfil', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2.5 text-xs font-semibold text-white outline-none">
+                    ${profOpts}
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-4">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Longitud (m)</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.longitud}" oninput="updateRow('cordones', '${row.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-3">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cantidad</label>
+                  <input type="number" inputmode="numeric" step="1" min="0" placeholder="0" value="${row.cantidad}" oninput="updateRow('cordones', '${row.id}', 'cantidad', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-5 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-1.5 text-right">
+                  <span class="text-[9px] font-mono text-fae-silver block">${pesoMl.toFixed(3)} kg/ml · <span id="row-barras-${row.id}">${barras.toFixed(2)}</span> b.</span>
+                  <span id="row-kgs-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${kgs.toFixed(2)} kg</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (section === 'puntales') {
+        container.innerHTML = items.map((row, idx) => {
+          const pesoMl = MAP_PUNTAL_PESO[row.perfil] || 0;
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const kgs = pesoMl * long * cant;
+          const mlTotal = long * cant;
+
+          const opts = PERFILES_PUNTALES.map(p =>
+            `<option value="${escapeHtml(p.name)}" ${p.name === row.perfil ? 'selected' : ''}>L ${escapeHtml(p.name)} (${p.peso} kg/ml)</option>`
+          ).join('');
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <select onchange="updateRow('puntales', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                    <option value="VIGA" ${row.sector === 'VIGA' ? 'selected' : ''}>VIGA</option>
+                    <option value="COLUMNAS" ${row.sector === 'COLUMNAS' ? 'selected' : ''}>COLUMNAS</option>
+                  </select>
+                  <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición" oninput="updateRow('puntales', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+                </div>
+                <button onclick="removeRow('puntales', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Perfil Ángulo L (mm)</label>
+                <select onchange="updateRow('puntales', '${row.id}', 'perfil', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none">
+                  ${opts}
+                </select>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-4">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Longitud (m)</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.longitud}" oninput="updateRow('puntales', '${row.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-3">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cantidad</label>
+                  <input type="number" inputmode="numeric" step="1" min="0" placeholder="0" value="${row.cantidad}" oninput="updateRow('puntales', '${row.id}', 'cantidad', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-5 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-1.5 text-right">
+                  <span class="text-[9px] font-mono text-fae-silver block">${pesoMl.toFixed(2)} kg/ml · <span id="row-ml-${row.id}">${mlTotal.toFixed(2)}</span> ml</span>
+                  <span id="row-kgs-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${kgs.toFixed(2)} kg</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (section === 'zingueria') {
+        container.innerHTML = items.map((row, idx) => {
+          const long = parseFloat(row.longitud) || 0;
+          const areaChapa = MAP_ZING_AREA[row.tipo] || 2.88;
+          const mlChapa = MAP_ZING_ML[row.desarrollo] || 0;
+          const chapas = mlChapa > 0 ? long / mlChapa : 0;
+
+          const tipoOpts = ZINGUERIA_TIPOS.map(t =>
+            `<option value="${escapeHtml(t.tipo)}" ${t.tipo === row.tipo ? 'selected' : ''}>${escapeHtml(t.tipo)} (${t.area} m²)</option>`
+          ).join('');
+
+          const desOpts = ZINGUERIA_DESARROLLOS.map(d =>
+            `<option value="${escapeHtml(d.des)}" ${d.des === row.desarrollo ? 'selected' : ''}>${escapeHtml(d.des)} (${d.lonjas} lonjas · ${d.ml} ml/ch)</option>`
+          ).join('');
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <select onchange="updateRow('zingueria', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                    <option value="CANALETAS" ${row.sector === 'CANALETAS' ? 'selected' : ''}>CANALETAS</option>
+                    <option value="BABETAS" ${row.sector === 'BABETAS' ? 'selected' : ''}>BABETAS</option>
+                    <option value="CABALLETE" ${row.sector === 'CABALLETE' ? 'selected' : ''}>CABALLETE</option>
+                  </select>
+                  <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición" oninput="updateRow('zingueria', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+                </div>
+                <button onclick="removeRow('zingueria', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Tipo de Chapa</label>
+                  <select onchange="updateRow('zingueria', '${row.id}', 'tipo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-xs font-semibold text-white outline-none">
+                    ${tipoOpts}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Desarrollo (cm)</label>
+                  <select onchange="updateRow('zingueria', '${row.id}', 'desarrollo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-xs font-semibold text-white outline-none">
+                    ${desOpts}
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-6">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Longitud Total (m)</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.longitud}" oninput="updateRow('zingueria', '${row.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-6 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-1.5 text-right">
+                  <span class="text-[9px] font-mono text-fae-silver block">${areaChapa} m²/ch · ${mlChapa} ml/ch</span>
+                  <span id="row-zing-chapas-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${chapas.toFixed(2)} chapas</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (section === 'chapaCubierta') {
+        container.innerHTML = items.map((row, idx) => {
+          const tipoOpts = CHAPAS_CUBIERTA.map(c =>
+            `<option value="${escapeHtml(c.tipo)}" ${c.tipo === row.tipo ? 'selected' : ''}>${escapeHtml(c.tipo)} (Ancho ${c.ancho}cm)</option>`
+          ).join('');
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <select onchange="updateRow('chapaCubierta', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                    <option value="CUBIERTA" ${row.sector === 'CUBIERTA' ? 'selected' : ''}>CUBIERTA</option>
+                    <option value="CENEFA" ${row.sector === 'CENEFA' ? 'selected' : ''}>CENEFA</option>
+                    <option value="CERRAMIENTO" ${row.sector === 'CERRAMIENTO' ? 'selected' : ''}>CERRAMIENTO</option>
+                  </select>
+                  <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición" oninput="updateRow('chapaCubierta', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+                </div>
+                <button onclick="removeRow('chapaCubierta', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-7">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Tipo de Chapa</label>
+                  <select onchange="updateRow('chapaCubierta', '${row.id}', 'tipo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-xs font-semibold text-white outline-none">
+                    ${tipoOpts}
+                  </select>
+                </div>
+                <div class="col-span-5">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">M² a cubrir</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.m2}" oninput="updateRow('chapaCubierta', '${row.id}', 'm2', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-fae-orangeBright outline-none" />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (section === 'aislacion') {
+        container.innerHTML = items.map((row, idx) => {
+          const m2Val = parseFloat(row.m2) || 0;
+          const rend = MAP_AISL_REND[row.tipo] || 0;
+          const rollos = rend > 0 ? m2Val / rend : 0;
+
+          const tipoOpts = TIPOS_AISLACION.map(a =>
+            `<option value="${escapeHtml(a.tipo)}" ${a.tipo === row.tipo ? 'selected' : ''}>${escapeHtml(a.tipo)} (${a.rend} m²/rollo)</option>`
+          ).join('');
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <span class="text-xs font-bold text-white uppercase">CUBIERTA</span>
+                </div>
+                <button onclick="removeRow('aislacion', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Tipo de Aislación</label>
+                <select onchange="updateRow('aislacion', '${row.id}', 'tipo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none">
+                  ${tipoOpts}
+                </select>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-6">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">M² a cubrir</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.m2}" oninput="updateRow('aislacion', '${row.id}', 'm2', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-6 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-1.5 text-right">
+                  <span class="text-[9px] font-mono text-fae-silver block">Rend.: ${rend} m²/rollo</span>
+                  <span id="row-rollos-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${rollos.toFixed(2)} rollos</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (section === 'extractores') {
+        container.innerHTML = items.map((row, idx) => {
+          const cant = parseFloat(row.cantidad) || 0;
+          const rend = MAP_EXT_REND[row.boca] || 0;
+          const caudal = cant * rend;
+
+          const bocaOpts = EXTRACTORES_EOLICOS.map(e =>
+            `<option value="${escapeHtml(e.boca)}" ${e.boca === row.boca ? 'selected' : ''}>${escapeHtml(e.boca)} · ${e.rend} m³/h</option>`
+          ).join('');
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <span class="text-xs font-bold text-white uppercase">CUBIERTA</span>
+                </div>
+                <button onclick="removeRow('extractores', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-6">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Ø de Boca</label>
+                  <select onchange="updateRow('extractores', '${row.id}', 'boca', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-xs font-semibold text-white outline-none">
+                    ${bocaOpts}
+                  </select>
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cant.</label>
+                  <input type="number" inputmode="numeric" step="1" min="0" placeholder="0" value="${row.cantidad}" oninput="updateRow('extractores', '${row.id}', 'cantidad', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2 py-2 text-sm font-mono font-bold text-white text-center outline-none" />
+                </div>
+                <div class="col-span-4 bg-fae-dark/90 border border-fae-border rounded-xl px-2.5 py-1.5 text-right">
+                  <span class="text-[9px] font-mono text-fae-silver block">${rend} m³/h c/u</span>
+                  <span id="row-ext-caudal-${row.id}" class="text-xs font-mono font-extrabold text-fae-orangeBright">${caudal.toLocaleString('es-AR')} m³/h</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 4. ACTUALIZACIÓN DE FILAS Y CÁLCULOS EXACTOS DEL EXCEL
+    // =========================================================================
+
+    function updateMeta(field, value) {
+      appState[field] = value;
+      saveState();
+    }
+
+    function updateCordonFamilia(id, nuevaFamilia) {
+      const row = appState.cordones.find(r => r.id === id);
+      if (!row) return;
+      row.familia = nuevaFamilia;
+      const list = nuevaFamilia === 'TODOS'
+        ? PERFILES_CORDONES
+        : PERFILES_CORDONES.filter(p => p.cat === nuevaFamilia);
+      if (list.length > 0 && !list.some(p => p.name === row.perfil)) {
+        row.perfil = list[0].name;
+      }
+      saveState();
+      renderSectionList('cordones');
+      recalculateAll();
+    }
+
+    function addRow(section) {
+      const newId = uid();
+      if (section === 'largueros') {
+        appState.largueros.push({ id: newId, sector: 'CUBIERTA', posicion: '', perfil: 'C140/60/20 2', longitud: '', cantidad: '' });
+      } else if (section === 'cordones') {
+        appState.cordones.push({ id: newId, sector: 'VIGA', posicion: '', familia: 'C', perfil: 'C160/60/20 2.5', longitud: '', cantidad: '' });
+      } else if (section === 'puntales') {
+        appState.puntales.push({ id: newId, sector: 'VIGA', posicion: '', perfil: '38*3,2', longitud: '', cantidad: '' });
+      } else if (section === 'zingueria') {
+        appState.zingueria.push({ id: newId, sector: 'CANALETAS', posicion: '', tipo: 'Chapa lisa galvanizada', longitud: '', desarrollo: '50 cm' });
+      } else if (section === 'chapaCubierta') {
+        appState.chapaCubierta.push({ id: newId, sector: 'CUBIERTA', posicion: '', tipo: 'T-101/ Sin. Cincalum C-25', m2: '' });
+      } else if (section === 'aislacion') {
+        appState.aislacion.push({ id: newId, sector: 'CUBIERTA', tipo: 'Lana de 50mm con foil de aluminio', m2: '' });
+      } else if (section === 'extractores') {
+        appState.extractores.push({ id: newId, sector: 'CUBIERTA', boca: '20" (Ø= 480mm)', cantidad: '' });
+      }
+      saveState();
+      renderSectionList(section);
+      recalculateAll();
+      showToast('Fila agregada');
+    }
+
+    function removeRow(section, id) {
+      appState[section] = appState[section].filter(r => r.id !== id);
+      saveState();
+      renderSectionList(section);
+      recalculateAll();
+    }
+
+    function updateRow(section, id, field, value) {
+      const row = appState[section].find(r => r.id === id);
+      if (!row) return;
+      row[field] = value;
+      saveState();
+
+      if (['perfil', 'tipo', 'desarrollo', 'boca'].includes(field)) {
+        renderSectionList(section);
+      } else {
+        if (section === 'largueros') {
+          const pesoMl = MAP_LARGUERO_PESO[row.perfil] || 0;
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const kgsEl = document.getElementById(`row-kgs-${id}`);
+          const barEl = document.getElementById(`row-barras-${id}`);
+          if (kgsEl) kgsEl.textContent = `${(pesoMl * long * cant).toFixed(2)} kg`;
+          if (barEl) barEl.textContent = `${((long * cant) / 12).toFixed(2)}`;
+        } else if (section === 'cordones') {
+          const pesoMl = MAP_CORDON_PESO[row.perfil] || 0;
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const kgsEl = document.getElementById(`row-kgs-${id}`);
+          const barEl = document.getElementById(`row-barras-${id}`);
+          if (kgsEl) kgsEl.textContent = `${(pesoMl * long * cant).toFixed(2)} kg`;
+          if (barEl) barEl.textContent = `${((long * cant) / 12).toFixed(2)}`;
+        } else if (section === 'puntales') {
+          const pesoMl = MAP_PUNTAL_PESO[row.perfil] || 0;
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const kgsEl = document.getElementById(`row-kgs-${id}`);
+          const mlEl = document.getElementById(`row-ml-${id}`);
+          if (kgsEl) kgsEl.textContent = `${(pesoMl * long * cant).toFixed(2)} kg`;
+          if (mlEl) mlEl.textContent = `${(long * cant).toFixed(2)}`;
+        } else if (section === 'zingueria') {
+          const long = parseFloat(row.longitud) || 0;
+          const mlChapa = MAP_ZING_ML[row.desarrollo] || 0;
+          const chEl = document.getElementById(`row-zing-chapas-${id}`);
+          if (chEl) chEl.textContent = `${(mlChapa > 0 ? long / mlChapa : 0).toFixed(2)} chapas`;
+        } else if (section === 'aislacion') {
+          const m2Val = parseFloat(row.m2) || 0;
+          const rend = MAP_AISL_REND[row.tipo] || 0;
+          const rolEl = document.getElementById(`row-rollos-${id}`);
+          if (rolEl) rolEl.textContent = `${(rend > 0 ? m2Val / rend : 0).toFixed(2)} rollos`;
+        } else if (section === 'extractores') {
+          const cant = parseFloat(row.cantidad) || 0;
+          const rend = MAP_EXT_REND[row.boca] || 0;
+          const cauEl = document.getElementById(`row-ext-caudal-${id}`);
+          if (cauEl) cauEl.textContent = `${(cant * rend).toLocaleString('es-AR')} m³/h`;
+        }
+      }
+
+      recalculateAll();
+    }
+
+    function computeTotals() {
+      const byPerfil = {};
+      const addPerfilMetric = (perfilName, ml, kgs, useBarras) => {
+        if (ml <= 0 && kgs <= 0) return;
+        if (!byPerfil[perfilName]) {
+          byPerfil[perfilName] = { name: perfilName, ml: 0, kgs: 0, barras: 0, hasBarras: false };
+        }
+        byPerfil[perfilName].ml += ml;
+        byPerfil[perfilName].kgs += kgs;
+        if (useBarras) {
+          byPerfil[perfilName].barras += ml / 12;
+          byPerfil[perfilName].hasBarras = true;
+        }
+      };
+
+      // 1. Largueros
+      let kgLargueros = 0;
+      let barrasLargueros = 0;
+      appState.largueros.forEach(r => {
+        const pesoMl = MAP_LARGUERO_PESO[r.perfil] || 0;
+        const l = parseFloat(r.longitud) || 0;
+        const c = parseFloat(r.cantidad) || 0;
+        const k = pesoMl * l * c;
+        kgLargueros += k;
+        barrasLargueros += (l * c) / 12;
+        addPerfilMetric(r.perfil, l * c, k, true);
+      });
+
+      // 2. Cordones
+      let kgCordones = 0;
+      let barrasCordones = 0;
+      appState.cordones.forEach(r => {
+        const pesoMl = MAP_CORDON_PESO[r.perfil] || 0;
+        const l = parseFloat(r.longitud) || 0;
+        const c = parseFloat(r.cantidad) || 0;
+        const k = pesoMl * l * c;
+        kgCordones += k;
+        barrasCordones += (l * c) / 12;
+        addPerfilMetric(r.perfil, l * c, k, true);
+      });
+
+      // 3. Puntales y Diagonales (Perfil L)
+      let kgPuntales = 0;
+      let mlPuntales = 0;
+      appState.puntales.forEach(r => {
+        const pesoMl = MAP_PUNTAL_PESO[r.perfil] || 0;
+        const l = parseFloat(r.longitud) || 0;
+        const c = parseFloat(r.cantidad) || 0;
+        const k = pesoMl * l * c;
+        kgPuntales += k;
+        mlPuntales += l * c;
+        addPerfilMetric(`L ${r.perfil}`, l * c, k, false);
+      });
+
+      const totalKgsAcero = kgLargueros + kgCordones + kgPuntales;
+      const barrasTotalExact = barrasLargueros + barrasCordones;
+      const barrasTotalCeil = barrasTotalExact > 0 ? Math.ceil(barrasTotalExact - 0.0001) : 0;
+
+      // 4. Zinguería
+      let chapasZing = 0;
+      let m2Zing = 0;
+      appState.zingueria.forEach(r => {
+        const l = parseFloat(r.longitud) || 0;
+        const area = MAP_ZING_AREA[r.tipo] || 2.88;
+        const mlChapa = MAP_ZING_ML[r.desarrollo] || 0;
+        const ch = mlChapa > 0 ? l / mlChapa : 0;
+        chapasZing += ch;
+        m2Zing += ch * area;
+      });
+      const chapasZingCeil = chapasZing > 0 ? Math.ceil(chapasZing - 0.0001) : 0;
+
+      // 5. Chapa Cubierta / Cenefa
+      let m2Cubierta = 0;
+      appState.chapaCubierta.forEach(r => {
+        m2Cubierta += parseFloat(r.m2) || 0;
+      });
+
+      // 6. Aislación
+      let rollosAislacion = 0;
+      appState.aislacion.forEach(r => {
+        const m2 = parseFloat(r.m2) || 0;
+        const rend = MAP_AISL_REND[r.tipo] || 0;
+        if (rend > 0) rollosAislacion += m2 / rend;
+      });
+      const rollosAislacionCeil = rollosAislacion > 0 ? Math.ceil(rollosAislacion - 0.0001) : 0;
+
+      // 7. Extractores Eólicos
+      let cantExtractores = 0;
+      let caudalExtractores = 0;
+      appState.extractores.forEach(r => {
+        const c = parseFloat(r.cantidad) || 0;
+        const rend = MAP_EXT_REND[r.boca] || 0;
+        cantExtractores += c;
+        caudalExtractores += c * rend;
+      });
+
+      return {
+        kgLargueros,
+        barrasLargueros,
+        kgCordones,
+        barrasCordones,
+        kgPuntales,
+        mlPuntales,
+        totalKgsAcero,
+        barrasTotalExact,
+        barrasTotalCeil,
+        byPerfil: Object.values(byPerfil).sort((a, b) => b.kgs - a.kgs),
+        chapasZing,
+        chapasZingCeil,
+        m2Zing,
+        m2Cubierta,
+        rollosAislacion,
+        rollosAislacionCeil,
+        cantExtractores,
+        caudalExtractores
+      };
+    }
+
+    function recalculateAll() {
+      const t = computeTotals();
+
+      // Badges de pestañas
+      document.getElementById('badge-largueros').textContent = `${t.kgLargueros.toFixed(0)} kg`;
+      document.getElementById('badge-cordones').textContent = `${t.kgCordones.toFixed(0)} kg`;
+      document.getElementById('badge-puntales').textContent = `${t.kgPuntales.toFixed(0)} kg`;
+      document.getElementById('badge-zingueria').textContent = `${t.chapasZing.toFixed(1)} ch`;
+      document.getElementById('badge-cubierta').textContent = `${t.m2Cubierta.toFixed(0)} m²`;
+
+      // Subtotales de cabecera de cada pestaña
+      document.getElementById('subtotal-largueros').textContent = `${t.kgLargueros.toFixed(2)} kg`;
+      document.getElementById('subtotal-largueros-barras').textContent = `${t.barrasLargueros.toFixed(2)} barras (12m)`;
+
+      document.getElementById('subtotal-cordones').textContent = `${t.kgCordones.toFixed(2)} kg`;
+      document.getElementById('subtotal-cordones-barras').textContent = `${t.barrasCordones.toFixed(2)} barras (12m)`;
+
+      document.getElementById('subtotal-puntales').textContent = `${t.kgPuntales.toFixed(2)} kg`;
+      document.getElementById('subtotal-puntales-ml').textContent = `${t.mlPuntales.toFixed(2)} ml totales`;
+
+      document.getElementById('subtotal-zingueria').textContent = `${t.chapasZing.toFixed(2)} ch.`;
+      document.getElementById('subtotal-zingueria-m2').textContent = `${t.m2Zing.toFixed(2)} m² chapa`;
+
+      document.getElementById('subtotal-chapa-cub').textContent = `${t.m2Cubierta.toFixed(2)} m²`;
+      document.getElementById('subtotal-aislacion').textContent = `${t.rollosAislacion.toFixed(2)} rollos`;
+      document.getElementById('subtotal-extractores').textContent = `${t.caudalExtractores.toLocaleString('es-AR')} m³/h`;
+
+      // Resumen General
+      document.getElementById('res-total-kgs').textContent = t.totalKgsAcero.toFixed(2);
+      document.getElementById('res-kg-largueros').textContent = `${t.kgLargueros.toFixed(2)} kg`;
+      document.getElementById('res-barras-largueros').textContent = `${t.barrasLargueros.toFixed(2)} barras (${Math.ceil(t.barrasLargueros - 0.0001)} un.)`;
+
+      document.getElementById('res-kg-cordones').textContent = `${t.kgCordones.toFixed(2)} kg`;
+      document.getElementById('res-barras-cordones').textContent = `${t.barrasCordones.toFixed(2)} barras (${Math.ceil(t.barrasCordones - 0.0001)} un.)`;
+
+      document.getElementById('res-kg-puntales').textContent = `${t.kgPuntales.toFixed(2)} kg`;
+      document.getElementById('res-ml-puntales').textContent = `${t.mlPuntales.toFixed(2)} ml (${(t.mlPuntales / 6).toFixed(2)} b. 6m)`;
+
+      document.getElementById('res-barras-total').textContent = `${t.barrasTotalCeil} un.`;
+      document.getElementById('res-barras-exact').textContent = `Exacto: ${t.barrasTotalExact.toFixed(2)} b. (12m)`;
+
+      // Desglose consolidado por perfil
+      const profBox = document.getElementById('res-perfiles-breakdown');
+      if (t.byPerfil.length === 0) {
+        profBox.innerHTML = `<p class="italic text-zinc-500">Sin perfiles cargados aún.</p>`;
+      } else {
+        profBox.innerHTML = t.byPerfil.map(item => `
+          <div class="flex items-center justify-between py-1.5 border-b border-fae-border/40 last:border-b-0">
+            <span class="text-white font-semibold">${escapeHtml(item.name)} <span class="text-fae-silver font-normal">(${item.ml.toFixed(2)} ml)</span></span>
+            <span class="font-mono text-fae-orangeBright font-bold">${item.kgs.toFixed(2)} kg ${item.hasBarras ? `<span class="text-fae-silver font-normal">(${Math.ceil(item.barras - 0.0001)} b. 12m)</span>` : ''}</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('res-zingueria').textContent = `${t.chapasZing.toFixed(2)} ch. (${t.chapasZingCeil} un.)`;
+      document.getElementById('res-cubierta-m2').textContent = `${t.m2Cubierta.toFixed(2)} m²`;
+      document.getElementById('res-aislacion-rollos').textContent = `${t.rollosAislacion.toFixed(2)} rollos (${t.rollosAislacionCeil} un.)`;
+      document.getElementById('res-extractores').textContent = `${t.cantExtractores} un. · ${t.caudalExtractores.toLocaleString('es-AR')} m³/h`;
+
+      // Barra inferior fija
+      document.getElementById('bar-total-kgs').textContent = `${t.totalKgsAcero.toFixed(1)} kg`;
+      document.getElementById('bar-total-barras').textContent = `${t.barrasTotalCeil} un.`;
+      document.getElementById('bar-total-m2').textContent = `${t.m2Cubierta.toFixed(0)} m²`;
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN, MODALES Y LOGO FAE
+    // =========================================================================
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`section-${tabName}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn active shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20';
+          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } else {
+          btn.className = 'tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border hover:text-white';
+        }
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderColor = type === 'error' ? 'border-red-500' : 'border-fae-orange';
+      el.className = `bg-fae-card border ${borderColor} text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center justify-between gap-2 transition-all duration-300`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function confirmResetApp() {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = 'Nueva Obra / Limpiar Datos';
+      document.getElementById('confirm-message').textContent = 'Se borrarán todos los datos cargados de Estructuras Reticuladas para iniciar una nueva obra. ¿Deseas continuar?';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('confirm-cancel').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('confirm-ok').onclick = () => {
+        const preservedLogo = appState.customLogoDataUrl;
+        appState = getDefaultState();
+        appState.customLogoDataUrl = preservedLogo;
+        saveState();
+        syncInputsWithState();
+        renderAllLists();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        switchTab('largueros');
+        showToast('Planilla reiniciada correctamente');
+      };
+    }
+
+    function openPdfModal() {
+      const t = computeTotals();
+      document.getElementById('modal-summary-obra').textContent = appState.obra.trim() || 'Sin especificar';
+      document.getElementById('modal-summary-kgs').textContent = `${t.totalKgsAcero.toFixed(2)} kg`;
+      document.getElementById('modal-summary-barras').textContent = `${t.barrasTotalCeil} un. (${t.barrasTotalExact.toFixed(2)})`;
+      document.getElementById('modal-summary-cubierta').textContent = `${t.chapasZingCeil} ch. zing / ${t.m2Cubierta.toFixed(2)} m²`;
+
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePdfModal() {
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        appState.customLogoDataUrl = e.target.result;
+        saveState();
+        applyLogoVisual();
+        showToast('Logotipo actualizado');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyLogoVisual() {
+      const imgEl = document.getElementById('fae-official-logo');
+      imgEl.src = appState.customLogoDataUrl || DEFAULT_FAE_LOGO_DATA_URL;
+    }
+
+    // =========================================================================
+    // 6. GENERACIÓN DE REPORTE PDF A4 Y COMPARTIDO
+    // =========================================================================
+
+    function getActiveLogoDataUrl() {
+      return appState.customLogoDataUrl || DEFAULT_FAE_LOGO_DATA_URL;
+    }
+
+    async function generateAndSharePDF(mode = 'download') {
+      closePdfModal();
+      showToast('Generando reporte PDF...');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const t = computeTotals();
+
+        // Encabezado FAE
+        doc.setFillColor(11, 12, 14);
+        doc.rect(0, 0, pageWidth, 36, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(0, 36, pageWidth, 2.2, 'F');
+
+        const logoDataUrl = getActiveLogoDataUrl();
+        if (logoDataUrl) {
+          doc.addImage(logoDataUrl, 'JPEG', 12, 4, 46, 28);
+        }
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('ESTRUCTURAS RETICULADAS', pageWidth - 14, 13, { align: 'right' });
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(13);
+        doc.text('PEDIDO DE MATERIALES · ACOPIO', pageWidth - 14, 21, { align: 'right' });
+
+        doc.setTextColor(180, 185, 195);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        const fechaFormateada = appState.fecha ? appState.fecha.split('-').reverse().join('/') : '-';
+        doc.text(`Fecha de emisión: ${fechaFormateada}`, pageWidth - 14, 28, { align: 'right' });
+
+        // Datos de Obra
+        let yPos = 43;
+        doc.setFillColor(245, 245, 247);
+        doc.setDrawColor(220, 220, 225);
+        doc.roundedRect(14, yPos, pageWidth - 28, 15, 2, 2, 'FD');
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.text('OBRA:', 18, yPos + 5.5);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(9.5);
+        doc.text((appState.obra.trim() || 'NO ESPECIFICADA').toUpperCase(), 18, yPos + 11.5);
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFontSize(7.5);
+        doc.text('FECHA:', pageWidth - 52, yPos + 5.5);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(9.5);
+        doc.text(fechaFormateada, pageWidth - 52, yPos + 11.5);
+
+        yPos += 21;
+
+        const addSectionBlock = (title, rightSummary, headCols, bodyRows, colStyles) => {
+          if (yPos > 250) {
+            doc.addPage();
+            yPos = 18;
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9);
+          doc.setTextColor(20, 20, 22);
+          doc.text(title, 14, yPos);
+
+          doc.setTextColor(243, 111, 19);
+          doc.text(rightSummary, pageWidth - 14, yPos, { align: 'right' });
+          yPos += 2;
+
+          doc.autoTable({
+            startY: yPos,
+            margin: { left: 14, right: 14 },
+            head: [headCols],
+            body: bodyRows.length > 0 ? bodyRows : [['-', 'Sin ítems cargados', ...Array(headCols.length - 2).fill('-')]],
+            theme: 'grid',
+            styles: { fontSize: 7.4, cellPadding: 1.8, textColor: [30, 30, 35], lineColor: [220, 220, 225], lineWidth: 0.2 },
+            headStyles: { fillColor: [24, 28, 34], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+            columnStyles: colStyles
+          });
+
+          yPos = doc.lastAutoTable.finalY + 6;
+        };
+
+        // 1. LARGUEROS
+        const rowsLarg = appState.largueros
+          .filter(r => (parseFloat(r.longitud) || 0) > 0 || (parseFloat(r.cantidad) || 0) > 0)
+          .map(r => {
+            const p = MAP_LARGUERO_PESO[r.perfil] || 0;
+            const l = parseFloat(r.longitud) || 0;
+            const c = parseFloat(r.cantidad) || 0;
+            return [r.sector, r.posicion || '-', r.perfil, l.toFixed(2), c, p.toFixed(3), (p * l * c).toFixed(2), ((l * c) / 12).toFixed(2)];
+          });
+        addSectionBlock(
+          '1. LARGUEROS (Perfiles C y Z)',
+          `Total: ${t.kgLargueros.toFixed(2)} kg | ${t.barrasLargueros.toFixed(2)} barras (12m)`,
+          ['Sector', 'Pos.', 'Perfil', 'Long.(m)', 'Cant.', 'kg/ml', 'Total kg', 'Barras'],
+          rowsLarg,
+          { 0: { fontStyle: 'bold' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right', fontStyle: 'bold' }, 7: { halign: 'right' } }
+        );
+
+        // 2. CORDONES
+        const rowsCord = appState.cordones
+          .filter(r => (parseFloat(r.longitud) || 0) > 0 || (parseFloat(r.cantidad) || 0) > 0)
+          .map(r => {
+            const p = MAP_CORDON_PESO[r.perfil] || 0;
+            const l = parseFloat(r.longitud) || 0;
+            const c = parseFloat(r.cantidad) || 0;
+            return [r.sector, r.posicion || '-', r.perfil, l.toFixed(2), c, p.toFixed(3), (p * l * c).toFixed(2), ((l * c) / 12).toFixed(2)];
+          });
+        addSectionBlock(
+          '2. CORDONES (Vigas y Columnas)',
+          `Total: ${t.kgCordones.toFixed(2)} kg | ${t.barrasCordones.toFixed(2)} barras (12m)`,
+          ['Sector', 'Pos.', 'Perfil', 'Long.(m)', 'Cant.', 'kg/ml', 'Total kg', 'Barras'],
+          rowsCord,
+          { 0: { fontStyle: 'bold' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right', fontStyle: 'bold' }, 7: { halign: 'right' } }
+        );
+
+        // 3. PUNTALES Y DIAGONALES (PERFIL L)
+        const rowsPunt = appState.puntales
+          .filter(r => (parseFloat(r.longitud) || 0) > 0 || (parseFloat(r.cantidad) || 0) > 0)
+          .map(r => {
+            const p = MAP_PUNTAL_PESO[r.perfil] || 0;
+            const l = parseFloat(r.longitud) || 0;
+            const c = parseFloat(r.cantidad) || 0;
+            return [r.sector, r.posicion || '-', `L ${r.perfil}`, l.toFixed(2), c, p.toFixed(2), (l * c).toFixed(2), (p * l * c).toFixed(2)];
+          });
+        addSectionBlock(
+          '3. PUNTALES Y DIAGONALES (En Perfil L)',
+          `Total: ${t.kgPuntales.toFixed(2)} kg | ${t.mlPuntales.toFixed(2)} ml`,
+          ['Sector', 'Pos.', 'Perfil L', 'Long.(m)', 'Cant.', 'kg/ml', 'Total ml', 'Total kg'],
+          rowsPunt,
+          { 0: { fontStyle: 'bold' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right', fontStyle: 'bold' } }
+        );
+
+        // 4. ZINGUERÍA
+        const rowsZing = appState.zingueria
+          .filter(r => (parseFloat(r.longitud) || 0) > 0)
+          .map(r => {
+            const l = parseFloat(r.longitud) || 0;
+            const mlCh = MAP_ZING_ML[r.desarrollo] || 0;
+            return [r.sector, r.posicion || '-', r.tipo, l.toFixed(2), r.desarrollo, (mlCh > 0 ? l / mlCh : 0).toFixed(2)];
+          });
+        addSectionBlock(
+          '4. CHAPA ZINGUERÍA (1.20 × 2.40 m)',
+          `Total: ${t.chapasZing.toFixed(2)} chapas (${t.chapasZingCeil} un.)`,
+          ['Sector', 'Pos.', 'Tipo Chapa', 'Long.(m)', 'Desarrollo', 'Chapas'],
+          rowsZing,
+          { 0: { fontStyle: 'bold' }, 3: { halign: 'right' }, 4: { halign: 'center' }, 5: { halign: 'right', fontStyle: 'bold' } }
+        );
+
+        // 5. CHAPA CUBIERTA, AISLACIÓN Y EXTRACTORES
+        const rowsAcc = [];
+        appState.chapaCubierta.filter(r => (parseFloat(r.m2) || 0) > 0).forEach(r => {
+          rowsAcc.push(['CHAPA · ' + r.sector, r.posicion || '-', r.tipo, `${(parseFloat(r.m2) || 0).toFixed(2)} m²`]);
+        });
+        appState.aislacion.filter(r => (parseFloat(r.m2) || 0) > 0).forEach(r => {
+          const m2 = parseFloat(r.m2) || 0;
+          const rend = MAP_AISL_REND[r.tipo] || 0;
+          const rol = rend > 0 ? m2 / rend : 0;
+          rowsAcc.push(['AISLACIÓN', '-', `${r.tipo} (${m2.toFixed(2)} m²)`, `${rol.toFixed(2)} rollos (${Math.ceil(rol - 0.0001)} un.)`]);
+        });
+        appState.extractores.filter(r => (parseFloat(r.cantidad) || 0) > 0).forEach(r => {
+          const c = parseFloat(r.cantidad) || 0;
+          const rend = MAP_EXT_REND[r.boca] || 0;
+          rowsAcc.push(['EXTRACTOR', '-', `Ø ${r.boca} (${(c * rend).toLocaleString('es-AR')} m³/h)`, `${c} un.`]);
+        });
+        addSectionBlock(
+          '5. CHAPA CUBIERTA, AISLACIÓN Y EXTRACTORES',
+          `Cubierta: ${t.m2Cubierta.toFixed(2)} m² | Rollos: ${t.rollosAislacionCeil} | Ext.: ${t.cantExtractores}`,
+          ['Rubro / Sector', 'Pos.', 'Especificación', 'Cómputo'],
+          rowsAcc,
+          { 0: { fontStyle: 'bold' }, 3: { halign: 'right', fontStyle: 'bold' } }
+        );
+
+        // Bloque Final Consolidado
+        if (yPos > 235) {
+          doc.addPage();
+          yPos = 18;
+        }
+
+        doc.setFillColor(20, 23, 28);
+        doc.roundedRect(14, yPos, pageWidth - 28, 34, 2.5, 2.5, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(14, yPos, 3, 34, 'F');
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('RESUMEN CONSOLIDADO — ESTRUCTURAS RETICULADAS', 21, yPos + 6.5);
+
+        const boxY = yPos + 10.5;
+        const boxW = (pageWidth - 42) / 4;
+        const metrics = [
+          { label: 'TOTAL ACERO', val: `${t.totalKgsAcero.toFixed(1)} kg`, highlight: true },
+          { label: 'BARRAS 12m (L+C)', val: `${t.barrasTotalCeil} un. (${t.barrasTotalExact.toFixed(1)})`, highlight: false },
+          { label: 'ZINGUERÍA', val: `${t.chapasZingCeil} ch. (${t.chapasZing.toFixed(1)})`, highlight: false },
+          { label: 'CUBIERTA / AISL.', val: `${t.m2Cubierta.toFixed(0)} m² / ${t.rollosAislacionCeil} r.`, highlight: false }
+        ];
+
+        metrics.forEach((m, i) => {
+          const bx = 21 + i * (boxW + 2.3);
+          doc.setFillColor(m.highlight ? 243 : 32, m.highlight ? 111 : 37, m.highlight ? 19 : 46);
+          doc.roundedRect(bx, boxY, boxW, 18.5, 1.5, 1.5, 'F');
+
+          doc.setTextColor(m.highlight ? 255 : 165, m.highlight ? 255 : 172, m.highlight ? 255 : 184);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.2);
+          doc.text(m.label, bx + boxW / 2, boxY + 6, { align: 'center' });
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(9);
+          doc.text(m.val, bx + boxW / 2, boxY + 13.8, { align: 'center' });
+        });
+
+        // Pie de página en todas las hojas
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+          doc.setPage(i);
+          doc.setFontSize(7.5);
+          doc.setTextColor(130, 135, 145);
+          doc.text(
+            `FAE Fabricación de Estructuras S.A. · Estructuras Reticuladas · Página ${i} de ${pageCount}`,
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 11.5,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(105, 110, 120);
+          doc.text(
+            'App generada por Ing. Andrés Eduardo Altuve Pérez',
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 7,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'normal');
+        }
+
+        const safeObra = (appState.obra.trim() || 'Reticuladas').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `FAE_Reticuladas_Materiales_${safeObra}_${appState.fecha || 'reporte'}.pdf`;
+
+        if (mode === 'share' && navigator.share) {
+          const pdfBlob = doc.output('blob');
+          const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `Pedido de Materiales Reticuladas - ${appState.obra || 'FAE'}`,
+              text: `Pedido de Materiales Est. Reticuladas (${t.totalKgsAcero.toFixed(1)} kg acero | ${t.barrasTotalCeil} barras 12m | ${t.m2Cubierta.toFixed(0)} m² cubierta).`,
+              files: [file]
+            });
+            showToast('Reporte compartido');
+            return;
+          }
+        }
+
+        doc.save(fileName);
+        showToast('PDF descargado en tu dispositivo');
+      } catch (err) {
+        console.error('Error al generar PDF:', err);
+        showToast('Hubo un problema al generar el PDF', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 7. INICIALIZACIÓN
+    // =========================================================================
+    function syncInputsWithState() {
+      document.getElementById('input-obra').value = appState.obra || '';
+      document.getElementById('input-fecha').value = appState.fecha || new Date().toISOString().split('T')[0];
+      applyLogoVisual();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputsWithState();
+      renderAllLists();
+    });
+  </script>
+</body>
+</html>

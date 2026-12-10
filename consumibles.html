@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FAE | Cálculo de Consumibles de Obra Varios</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- jsPDF y jsPDF-AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            fae: {
+              black: '#0B0C0E',
+              dark: '#14171C',
+              card: '#181C22',
+              cardHover: '#20262F',
+              border: '#2A303B',
+              orange: '#F36F13',
+              orangeBright: '#FF7E22',
+              orangeDark: '#C85608',
+              silver: '#9AA3B2',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0B0C0E;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+    .glass-bar {
+      background: rgba(20, 23, 28, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-48 selection:bg-fae-orange selection:text-white">
+
+  <!-- Toast / Notificación flotante -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Modal de Confirmación Personalizado -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-fae-card border border-fae-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-fae-orange/20 text-fae-orange flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar acción</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-fae-silver mb-5 leading-relaxed">¿Desea continuar con esta acción?</p>
+      <div class="flex gap-3">
+        <button id="confirm-cancel" class="flex-1 py-3 px-4 rounded-xl bg-fae-dark border border-fae-border text-white font-semibold text-sm active:scale-95 transition">Cancelar</button>
+        <button id="confirm-ok" class="flex-1 py-3 px-4 rounded-xl bg-fae-orange text-white font-bold text-sm shadow-lg shadow-fae-orange/25 active:scale-95 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Opciones PDF / Compartir -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-fae-card border-t sm:border border-fae-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="w-12 h-1.5 bg-fae-border rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Reporte Técnico A4 · Consumibles</span>
+          <h3 class="text-xl font-extrabold text-white">Exportar / Compartir PDF</h3>
+        </div>
+        <button onclick="closePdfModal()" class="p-2 rounded-xl bg-fae-dark text-fae-silver hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 mb-5 text-xs text-fae-silver space-y-1.5">
+        <div class="flex justify-between">
+          <span>Obra:</span>
+          <span id="modal-summary-obra" class="text-white font-semibold truncate max-w-[200px]">Sin especificar</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Autoperf. Sin Arandela (Cubierta):</span>
+          <span id="modal-summary-sin-arandela" class="text-fae-orangeBright font-mono font-bold">0 unid.</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Autoperf. Con Arandela (Cerram.):</span>
+          <span id="modal-summary-con-arandela" class="text-fae-orangeBright font-mono font-bold">0 unid.</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Alambre Galv. Calibre 18:</span>
+          <span id="modal-summary-alambre" class="text-white font-mono font-bold">0.0 kg (0 rollos)</span>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <button onclick="generateAndSharePDF('share')" class="w-full py-3.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-fae-orange/30 active:scale-[0.98] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          Compartir PDF (WhatsApp / Mail / Apps)
+        </button>
+
+        <button onclick="generateAndSharePDF('download')" class="w-full py-3.5 px-4 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-white font-semibold text-sm flex items-center justify-center gap-2.5 active:scale-[0.98] transition">
+          <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Descargar PDF en el Teléfono
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO CORPORATIVO FAE -->
+  <header class="bg-fae-black border-b border-fae-border sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Logo FAE Oficial Embebido + Opción de carga personalizada -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="logo-wrapper" onclick="document.getElementById('logo-upload').click()" title="Tocar para personalizar logo" class="cursor-pointer shrink-0 relative">
+            <img id="fae-official-logo" src="data:image/jpeg;base64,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" class="h-12 sm:h-14 w-auto object-contain rounded" alt="Logo FAE Fabricación de Estructuras S.A." />
+            <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </div>
+
+          <div class="hidden xs:block border-l border-fae-border pl-3">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-fae-orange block">Cálculo de Consumibles</span>
+            <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">Obra Varios</h1>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de cabecera -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="confirmResetApp()" title="Nueva Obra / Limpiar" class="p-2.5 rounded-xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+          <button onclick="openPdfModal()" class="py-2.5 px-3.5 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/25 active:scale-95 transition">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta Obra y Fecha -->
+      <div class="grid grid-cols-12 gap-2.5 mt-3 pt-2.5 border-t border-fae-border/70">
+        <div class="col-span-7 sm:col-span-8">
+          <label for="input-obra" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Obra</label>
+          <input type="text" id="input-obra" placeholder="Ej: Nave Industrial Logística" oninput="updateField('obra', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition" />
+        </div>
+        <div class="col-span-5 sm:col-span-4">
+          <label for="input-fecha" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Fecha</label>
+          <input type="date" id="input-fecha" onchange="updateField('fecha', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm text-white outline-none transition" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegación por Pestañas (4 secciones + Pedido y Reporte) -->
+    <nav class="max-w-3xl mx-auto px-3 pb-2 overflow-x-auto no-scrollbar flex items-center gap-1.5" id="nav-tabs">
+      <button data-tab="datos" onclick="switchTab('datos')" class="tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20">
+        <span>Datos Obra</span>
+        <span id="badge-datos" class="px-1.5 py-0.5 rounded-md bg-black/25 font-mono text-[10px]">0 m²</span>
+      </button>
+      <button data-tab="cubierta" onclick="switchTab('cubierta')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Cubierta</span>
+        <span id="badge-cubierta" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0</span>
+      </button>
+      <button data-tab="cerramientos" onclick="switchTab('cerramientos')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Cerramientos</span>
+        <span id="badge-cerramientos" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0</span>
+      </button>
+      <button data-tab="alambre" onclick="switchTab('alambre')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Alambre</span>
+        <span id="badge-alambre" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0 rollos</span>
+      </button>
+      <button data-tab="resumen" onclick="switchTab('resumen')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Pedido y Reporte</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== PESTAÑA 01: DATOS DE OBRA ==================== -->
+    <section id="section-datos" class="tab-section space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 01 · Parámetros Generales</span>
+          <h2 class="text-lg font-extrabold text-white">Datos Dimensionales y Chapas</h2>
+          <p class="text-xs text-fae-silver">Medidas principales de la nave o sectores y selección de perfiles</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Sup. Planta Total</span>
+          <span id="subtotal-superficie" class="text-base font-mono font-extrabold text-fae-orangeBright">0 m²</span>
+        </div>
+      </div>
+
+      <!-- Dimensiones Base -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-md">
+        <div class="flex items-center gap-2 pb-2 border-b border-fae-border/60">
+          <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center">01</span>
+          <h3 class="text-sm font-bold text-white">Dimensiones Generales (Principal)</h3>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="input-ancho" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Ancho (Frente)</label>
+            <div class="relative">
+              <input type="number" inputmode="decimal" step="0.01" min="0" id="input-ancho" placeholder="0.00" oninput="updateField('ancho', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">mts</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="input-largo" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Largo (Lateral)</label>
+            <div class="relative">
+              <input type="number" inputmode="decimal" step="0.01" min="0" id="input-largo" placeholder="0.00" oninput="updateField('largo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">mts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tipos de Chapa (BaseDeDatos) -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-md">
+        <div class="flex items-center gap-2 pb-2 border-b border-fae-border/60">
+          <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center">02</span>
+          <h3 class="text-sm font-bold text-white">Selección de Chapas (BaseDeDatos)</h3>
+        </div>
+
+        <div class="space-y-3.5">
+          <div>
+            <label for="select-chapa-cubierta" class="block text-xs font-bold uppercase tracking-wider text-fae-silver mb-1.5">Tipo de Chapa Cubierta</label>
+            <select id="select-chapa-cubierta" onchange="updateField('chapaCubierta', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-3 text-sm text-white font-semibold outline-none transition"></select>
+            <div id="info-chapa-cubierta" class="mt-2 bg-fae-dark/80 border border-fae-border rounded-xl px-3 py-2 flex items-center justify-between text-xs text-fae-silver">
+              <span>Ancho útil: <strong id="cub-ancho-val" class="text-white font-mono">-</strong></span>
+              <span>Autoperf. / larguero / chapa: <strong id="cub-auto-val" class="text-fae-orangeBright font-mono">-</strong></span>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <label for="select-chapa-cerramiento" class="block text-xs font-bold uppercase tracking-wider text-fae-silver mb-1.5">Tipo de Chapa Cerramiento</label>
+            <select id="select-chapa-cerramiento" onchange="updateField('chapaCerramiento', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-3 text-sm text-white font-semibold outline-none transition"></select>
+            <div id="info-chapa-cerramiento" class="mt-2 bg-fae-dark/80 border border-fae-border rounded-xl px-3 py-2 flex items-center justify-between text-xs text-fae-silver">
+              <span>Ancho útil: <strong id="cer-ancho-val" class="text-white font-mono">-</strong></span>
+              <span>Autoperf. / larguero / chapa: <strong id="cer-auto-val" class="text-fae-orangeBright font-mono">-</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ítems Adicionales en Pestaña 01 (Sectores / Módulos Extra) -->
+      <div id="extra-datos-container" class="space-y-3"></div>
+
+      <button onclick="addExtraDatosItem()" class="w-full py-3 px-4 rounded-2xl bg-fae-dark hover:bg-fae-cardHover border border-dashed border-fae-orange/60 text-fae-orangeBright font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        <span>Agregar Sector / Módulo Adicional (Pestaña 01)</span>
+      </button>
+
+      <button onclick="switchTab('cubierta')" class="w-full py-3.5 px-4 rounded-2xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <span>Continuar a Autoperforantes Cubierta</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 02: CUBIERTA ==================== -->
+    <section id="section-cubierta" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 02 · Fijaciones Techo</span>
+          <h2 class="text-lg font-extrabold text-white">Autoperforantes Cubierta</h2>
+          <p class="text-xs text-fae-silver">Cálculo sobre Largo (Lateral) y correas totales</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Cubierta</span>
+          <span id="subtotal-cubierta" class="text-base font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+        </div>
+      </div>
+
+      <!-- Ítem Base Cubierta -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-md">
+        <div class="flex items-center justify-between pb-2 border-b border-fae-border/60">
+          <span class="text-xs font-bold text-fae-silver uppercase">Chapa seleccionada (Principal)</span>
+          <span id="cub-chapa-badge" class="text-xs font-bold text-fae-orange bg-fae-orange/15 px-2.5 py-1 rounded-lg">Seleccione tipo</span>
+        </div>
+
+        <div>
+          <label for="input-correas-cubierta" class="block text-xs font-bold uppercase tracking-wider text-fae-silver mb-1.5">Cantidad Total de Correas (Unidades)</label>
+          <input type="number" inputmode="numeric" step="1" min="0" id="input-correas-cubierta" placeholder="Ej: 88" oninput="updateField('correasCubierta', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-3 text-lg font-mono font-bold text-white outline-none transition" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 pt-1">
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-3">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Cant. Chapas</span>
+            <span id="cub-cant-chapas" class="text-base font-mono font-extrabold text-white mt-1 block">0</span>
+            <span class="text-[9px] text-fae-silver font-mono">MROUND(Largo/Ancho, 2)</span>
+          </div>
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-3">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Ancho Chapa</span>
+            <span id="cub-ancho-chapa" class="text-base font-mono font-extrabold text-white mt-1 block">-</span>
+            <span class="text-[9px] text-fae-silver font-mono">mts.</span>
+          </div>
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-3">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Torn. x Correa</span>
+            <span id="cub-torn-x-chapa" class="text-base font-mono font-extrabold text-fae-orangeBright mt-1 block">-</span>
+            <span class="text-[9px] text-fae-silver font-mono">unid./chapa</span>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-fae-dark to-fae-cardHover border border-fae-orange/40 rounded-xl p-3.5 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Especificación Base</span>
+            <p class="text-xs font-semibold text-white mt-0.5">Autoperforantes 14x1" (Sin arandela), cabeza hexagonal 3/8"</p>
+          </div>
+          <div class="text-right shrink-0 pl-3">
+            <span id="cub-total-unid" class="text-xl font-mono font-black text-fae-orangeBright">0</span>
+            <span class="text-[10px] text-fae-silver block uppercase">Unidades</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ítems Adicionales Cubierta -->
+      <div id="extra-cubierta-container" class="space-y-3"></div>
+
+      <button onclick="addExtraCubiertaItem()" class="w-full py-3 px-4 rounded-2xl bg-fae-dark hover:bg-fae-cardHover border border-dashed border-fae-orange/60 text-fae-orangeBright font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        <span>Agregar Ítem de Cubierta (Alero / Galería / Sector)</span>
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 03: CERRAMIENTOS ==================== -->
+    <section id="section-cerramientos" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 03 · Laterales + Frente y Fondo</span>
+          <h2 class="text-lg font-extrabold text-white">Autoperforantes Cerramientos</h2>
+          <p class="text-xs text-fae-silver">Chapa: <strong id="cer-chapa-subtitle" class="text-white">Seleccione tipo</strong></p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Cerram.</span>
+          <span id="subtotal-cerramientos" class="text-base font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+        </div>
+      </div>
+
+      <!-- Tarjeta Cerramientos Laterales -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3.5 shadow-md">
+        <div class="flex items-center justify-between pb-2 border-b border-fae-border/60">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center">01</span>
+            <h3 class="text-sm font-bold text-white">Cerramientos Laterales</h3>
+          </div>
+          <span id="lat-total-badge" class="text-sm font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+        </div>
+
+        <div>
+          <label for="input-largueros-laterales" class="block text-xs font-bold uppercase tracking-wider text-fae-silver mb-1.5">Cantidad Total de Largueros (Unidades)</label>
+          <input type="number" inputmode="numeric" step="1" min="0" id="input-largueros-laterales" placeholder="Ej: 16" oninput="updateField('larguerosLaterales', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Cant. Chapas</span>
+            <span id="lat-cant-chapas" class="text-sm font-mono font-extrabold text-white mt-0.5 block">0</span>
+            <span class="text-[9px] text-fae-silver font-mono">MROUND(Largo/Ancho,1)*2</span>
+          </div>
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Ancho Chapa</span>
+            <span id="lat-ancho-chapa" class="text-sm font-mono font-extrabold text-white mt-0.5 block">-</span>
+            <span class="text-[9px] text-fae-silver font-mono">mts.</span>
+          </div>
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Torn. x Larg.</span>
+            <span id="lat-torn-x-chapa" class="text-sm font-mono font-extrabold text-fae-orangeBright mt-0.5 block">-</span>
+            <span class="text-[9px] text-fae-silver font-mono">unid./chapa</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta Cerramientos Frente y Fondo -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3.5 shadow-md">
+        <div class="flex items-center justify-between pb-2 border-b border-fae-border/60">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center">02</span>
+            <h3 class="text-sm font-bold text-white">Cerramientos Frente y Fondo</h3>
+          </div>
+          <span id="ff-total-badge" class="text-sm font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+        </div>
+
+        <div>
+          <label for="input-largueros-frente" class="block text-xs font-bold uppercase tracking-wider text-fae-silver mb-1.5">Cantidad Total de Largueros (Unidades)</label>
+          <input type="number" inputmode="numeric" step="1" min="0" id="input-largueros-frente" placeholder="Ej: 17" oninput="updateField('larguerosFrente', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Cant. Chapas</span>
+            <span id="ff-cant-chapas" class="text-sm font-mono font-extrabold text-white mt-0.5 block">0</span>
+            <span class="text-[9px] text-fae-silver font-mono">MROUND(Ancho/Ancho,1)*2</span>
+          </div>
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Ancho Chapa</span>
+            <span id="ff-ancho-chapa" class="text-sm font-mono font-extrabold text-white mt-0.5 block">-</span>
+            <span class="text-[9px] text-fae-silver font-mono">mts.</span>
+          </div>
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Torn. x Larg.</span>
+            <span id="ff-torn-x-chapa" class="text-sm font-mono font-extrabold text-fae-orangeBright mt-0.5 block">-</span>
+            <span class="text-[9px] text-fae-silver font-mono">unid./chapa</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ítems Adicionales Cerramientos -->
+      <div id="extra-cerramientos-container" class="space-y-3"></div>
+
+      <button onclick="addExtraCerramientoItem()" class="w-full py-3 px-4 rounded-2xl bg-fae-dark hover:bg-fae-cardHover border border-dashed border-fae-orange/60 text-fae-orangeBright font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        <span>Agregar Paño / Cerramiento Adicional</span>
+      </button>
+
+      <!-- Nota de Pedido Consolidado Cerramientos -->
+      <div class="bg-gradient-to-r from-fae-dark to-fae-cardHover border border-fae-orange/40 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Especificación de Pedido (Cerramientos)</span>
+          <p class="text-xs font-semibold text-white mt-0.5">Autoperforantes 14x1" (Con arandela), cabeza hexagonal 3/8"</p>
+        </div>
+        <div class="text-right shrink-0 pl-3">
+          <span id="cer-consolidado-unid" class="text-xl font-mono font-black text-fae-orangeBright">0</span>
+          <span class="text-[10px] text-fae-silver block uppercase">Unidades</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 04: ALAMBRE AISLACIÓN ==================== -->
+    <section id="section-alambre" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 04 · Aislación Térmica</span>
+          <h2 class="text-lg font-extrabold text-white">Alambre para Lana Aislación</h2>
+          <p class="text-xs text-fae-silver">Sujeción de rollos de lana de vidrio en cubierta</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Rollos</span>
+          <span id="subtotal-alambre" class="text-base font-mono font-extrabold text-fae-orangeBright">0 rollos</span>
+        </div>
+      </div>
+
+      <!-- Ítem Base Alambre -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-md">
+        <div class="flex items-center justify-between pb-2 border-b border-fae-border/60">
+          <span class="text-xs font-bold text-fae-silver uppercase">Sector Principal (Nave)</span>
+          <span id="alam-base-kgs-badge" class="text-xs font-mono font-bold text-fae-orangeBright">0.00 kgs</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-3">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Ancho (Frente)</span>
+            <span id="alam-ancho" class="text-base font-mono font-extrabold text-white mt-1 block">0.00 m</span>
+          </div>
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-3">
+            <span class="text-[10px] font-bold uppercase text-fae-silver block">Largo (Lateral)</span>
+            <span id="alam-largo" class="text-base font-mono font-extrabold text-white mt-1 block">0.00 m</span>
+          </div>
+          <div>
+            <label for="input-rendimiento-alambre" class="block text-[10px] font-bold uppercase text-fae-silver mb-1">Rend. (m²/kg)</label>
+            <input type="number" inputmode="decimal" step="0.5" min="0.1" id="input-rendimiento-alambre" value="10" oninput="updateField('rendimientoAlambre', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-base font-mono font-bold text-white outline-none transition" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Ítems Adicionales Alambre -->
+      <div id="extra-alambre-container" class="space-y-3"></div>
+
+      <button onclick="addExtraAlambreItem()" class="w-full py-3 px-4 rounded-2xl bg-fae-dark hover:bg-fae-cardHover border border-dashed border-fae-orange/60 text-fae-orangeBright font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        <span>Agregar Tramo / Paño de Aislación Adicional</span>
+      </button>
+
+      <!-- Consolidado Pestaña 04 Alambre -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 shadow-md">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-fae-silver block">Total Acumulado (kgs)</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span id="alam-total-kgs" class="text-2xl font-mono font-extrabold text-white">0.00</span>
+              <span class="text-xs text-fae-silver font-semibold">kgs</span>
+            </div>
+            <span class="text-[10px] text-fae-silver block mt-1">Suma de todos los paños</span>
+          </div>
+
+          <div class="bg-fae-orange text-white rounded-xl p-3.5 shadow-lg shadow-fae-orange/20">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-white/90 block">Total Rollos (5 kgs)</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span id="alam-total-rollos" class="text-2xl font-mono font-black text-white">0.00</span>
+              <span class="text-xs text-white/90 font-bold">rollos</span>
+            </div>
+            <span id="alam-rollos-ceil" class="text-[10px] text-white/95 font-mono block mt-1">Sugerido compra: 0 rollos</span>
+          </div>
+        </div>
+
+        <div class="bg-fae-dark/90 border border-fae-border rounded-xl p-3.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Especificación de Pedido</span>
+          <p class="text-xs font-semibold text-white mt-0.5">Rollos de alambre galvanizado calibre 18, (5kgs c/u)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 5: PEDIDO Y REPORTE FINAL ==================== -->
+    <section id="section-resumen" class="tab-section hidden space-y-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 05 · Consolidado de Compras</span>
+        <h2 class="text-lg font-extrabold text-white">Resumen de Pedido y Reporte PDF</h2>
+      </div>
+
+      <!-- Desglose por Ítem de Pedido -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 shadow-lg">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-fae-silver pb-2 border-b border-fae-border/60">Detalle de Autoperforantes</h3>
+
+        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/40">
+          <div>
+            <span class="text-white font-semibold block">1. Cubierta (Sin arandela)</span>
+            <span class="text-[11px] text-fae-silver">14x1" cabeza hex. 3/8" (Principal + Adicionales)</span>
+          </div>
+          <span id="res-cubierta" class="font-mono font-bold text-white">0 unid.</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/40">
+          <div>
+            <span class="text-white font-semibold block">2. Cerram. Laterales (Con arandela)</span>
+            <span class="text-[11px] text-fae-silver">14x1" cabeza hex. 3/8"</span>
+          </div>
+          <span id="res-laterales" class="font-mono font-bold text-white">0 unid.</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/40">
+          <div>
+            <span class="text-white font-semibold block">3. Cerram. Frente y Fondo (Con arandela)</span>
+            <span class="text-[11px] text-fae-silver">14x1" cabeza hex. 3/8"</span>
+          </div>
+          <span id="res-frente" class="font-mono font-bold text-white">0 unid.</span>
+        </div>
+
+        <div id="res-cerramientos-extra-row" class="hidden flex items-center justify-between text-sm py-1">
+          <div>
+            <span class="text-white font-semibold block">4. Cerram. Paños Adicionales (Con arandela)</span>
+            <span class="text-[11px] text-fae-silver">14x1" cabeza hex. 3/8"</span>
+          </div>
+          <span id="res-cerramientos-extra" class="font-mono font-bold text-white">0 unid.</span>
+        </div>
+      </div>
+
+      <!-- Tarjetas Consolidadas de Compra -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-gradient-to-br from-fae-card to-fae-dark border border-fae-orange/50 rounded-2xl p-4 shadow-lg">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Pedido 01 · Cubierta</span>
+          <p class="text-xs text-zinc-300 mt-1">Autoperforantes 14x1" (Sin arandela), cabeza hex. 3/8"</p>
+          <div class="mt-3 flex items-baseline gap-1.5">
+            <span id="card-total-sin-arandela" class="text-2xl font-mono font-black text-white">0</span>
+            <span class="text-xs font-bold text-fae-silver">Unidades</span>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-fae-card to-fae-dark border border-fae-orange/50 rounded-2xl p-4 shadow-lg">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Pedido 02 · Cerramientos</span>
+          <p class="text-xs text-zinc-300 mt-1">Autoperforantes 14x1" (Con arandela), cabeza hex. 3/8"</p>
+          <div class="mt-3 flex items-baseline gap-1.5">
+            <span id="card-total-con-arandela" class="text-2xl font-mono font-black text-fae-orangeBright">0</span>
+            <span class="text-xs font-bold text-fae-silver">Unidades</span>
+          </div>
+        </div>
+
+        <div class="sm:col-span-2 bg-fae-orange text-white rounded-2xl p-4 shadow-xl shadow-fae-orange/20 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-white/90 block">Pedido 03 · Alambre Galvanizado Calibre 18</span>
+            <span id="card-alambre-kgs" class="text-xs font-mono text-white/95 mt-0.5 block">Total: 0.00 kgs (Rollos de 5 kgs c/u)</span>
+          </div>
+          <div class="text-right bg-black/25 px-4 py-2 rounded-xl border border-white/15 shrink-0">
+            <span id="card-alambre-rollos" class="text-2xl sm:text-3xl font-mono font-black leading-none">0</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider block mt-0.5">Rollos (5 kg)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón Generar y Compartir PDF -->
+      <button onclick="openPdfModal()" class="w-full py-4 px-5 rounded-2xl bg-white hover:bg-zinc-100 text-fae-black font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl active:scale-[0.98] transition">
+        <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        Generar y Compartir Reporte PDF
+      </button>
+    </section>
+
+    <!-- Pie de página de autoría -->
+    <div class="pt-4 pb-2 text-center">
+      <p class="text-[11px] text-fae-silver/80 border-t border-fae-border/60 pt-3">
+        App generada por <span class="font-semibold text-white">Ing. Andrés Eduardo Altuve Pérez</span>
+      </p>
+    </div>
+
+  </main>
+
+  <!-- BARRA INFERIOR FIJA CON RESUMEN RÁPIDO -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-fae-border px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div onclick="switchTab('resumen')" class="cursor-pointer flex items-center gap-3 sm:gap-5">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Sin Arandela</span>
+          <span id="bar-sin-arandela" class="text-sm sm:text-base font-mono font-extrabold text-white">0</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Con Arandela</span>
+          <span id="bar-con-arandela" class="text-sm sm:text-base font-mono font-extrabold text-fae-orangeBright">0</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Alambre</span>
+          <span id="bar-alambre" class="text-sm sm:text-base font-mono font-extrabold text-white">0 rollos</span>
+        </div>
+      </div>
+
+      <button onclick="openPdfModal()" class="py-2.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/30 active:scale-95 transition shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Reporte PDF</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- LÓGICA DE DATOS DE CONSUMIBLES DE OBRA VARIOS, CÁLCULOS Y PDF -->
+  <script>
+    // =========================================================================
+    // 1. BASE DE DATOS EXACTA (Hoja BaseDeDatos del Excel)
+    // =========================================================================
+    const DEFAULT_FAE_LOGO = "data:image/jpeg;base64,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";
+
+    const CHAPAS_CUBIERTA = [
+      { tipo: 'Seleccione tipo:', ancho: null, autoperf: null },
+      { tipo: 'T-101/ Sin. Cincalum C-25', ancho: 1.0, autoperf: 3.5 },
+      { tipo: 'T-101/ Sin. Color C-25', ancho: 1.0, autoperf: 3.5 },
+      { tipo: 'T-101/ Sin. Cincalum C-22', ancho: 1.0, autoperf: 3.5 },
+      { tipo: 'T-101/ Sin. Color C-22', ancho: 1.0, autoperf: 3.5 },
+      { tipo: 'U-45 galvanizada C-25', ancho: 0.46, autoperf: 1.0 },
+      { tipo: 'U-45 cincalum C-25', ancho: 0.46, autoperf: 1.0 },
+      { tipo: 'U-45 Color C-25', ancho: 0.46, autoperf: 1.0 },
+      { tipo: 'U-45 Galvanizada C-22', ancho: 0.46, autoperf: 1.0 },
+      { tipo: 'U-45 Cincalum C-22', ancho: 0.46, autoperf: 1.0 },
+      { tipo: 'U-45 Color C-22', ancho: 0.46, autoperf: 1.0 }
+    ];
+
+    const CHAPAS_CERRAMIENTO = [
+      { tipo: 'Seleccione tipo:', ancho: null, autoperf: null },
+      { tipo: 'T-101/ Sin. Cincalum C-25', ancho: 1.0, autoperf: 3.5 },
+      { tipo: 'T-101/ Sin. Color C-25', ancho: 1.0, autoperf: 3.5 },
+      { tipo: 'T-101/ Sin. Cincalum C-22', ancho: 1.0, autoperf: 3.5 },
+      { tipo: 'T-101/ Sin. Color C-22', ancho: 1.0, autoperf: 3.5 }
+    ];
+
+    const CUBIERTA_MAP = Object.fromEntries(CHAPAS_CUBIERTA.map(c => [c.tipo, c]));
+    const CERRAMIENTO_MAP = Object.fromEntries(CHAPAS_CERRAMIENTO.map(c => [c.tipo, c]));
+
+    function excelMround(value, multiple) {
+      if (!multiple || multiple === 0 || !isFinite(value)) return 0;
+      return Math.round(value / multiple) * multiple;
+    }
+
+    // =========================================================================
+    // 2. ESTADO Y PERSISTENCIA (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'fae_consumibles_varios_state_v2';
+
+    function getDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        obra: '',
+        fecha: today,
+        ancho: '120',
+        largo: '100',
+        chapaCubierta: 'T-101/ Sin. Cincalum C-25',
+        chapaCerramiento: 'T-101/ Sin. Cincalum C-25',
+        correasCubierta: '88',
+        larguerosLaterales: '16',
+        larguerosFrente: '17',
+        rendimientoAlambre: '10',
+        extraDatos: [],
+        extraCubierta: [],
+        extraCerramientos: [],
+        extraAlambre: [],
+        customLogoDataUrl: null
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            ...getDefaultState(),
+            ...parsed,
+            extraDatos: Array.isArray(parsed.extraDatos) ? parsed.extraDatos : [],
+            extraCubierta: Array.isArray(parsed.extraCubierta) ? parsed.extraCubierta : [],
+            extraCerramientos: Array.isArray(parsed.extraCerramientos) ? parsed.extraCerramientos : [],
+            extraAlambre: Array.isArray(parsed.extraAlambre) ? parsed.extraAlambre : [],
+          };
+        }
+      } catch (e) {
+        console.warn('Error leyendo localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Error guardando en localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. GESTIÓN DE ÍTEMS DINÁMICOS EN PESTAÑAS 01 A 04
+    // =========================================================================
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    // --- Pestaña 01: Sectores Adicionales ---
+    function addExtraDatosItem() {
+      appState.extraDatos.push({
+        id: uid(),
+        nombre: `Sector Adicional #${appState.extraDatos.length + 1}`,
+        ancho: '',
+        largo: ''
+      });
+      saveState();
+      renderExtraDatos();
+      recalculateAll();
+      showToast('Sector adicional agregado en Pestaña 01');
+    }
+
+    function updateExtraDatos(id, field, value) {
+      const item = appState.extraDatos.find(x => x.id === id);
+      if (item) {
+        item[field] = value;
+        saveState();
+        recalculateAll();
+      }
+    }
+
+    function removeExtraDatos(id) {
+      appState.extraDatos = appState.extraDatos.filter(x => x.id !== id);
+      saveState();
+      renderExtraDatos();
+      recalculateAll();
+    }
+
+    function renderExtraDatos() {
+      const container = document.getElementById('extra-datos-container');
+      container.innerHTML = appState.extraDatos.map((item, idx) => {
+        const sup = (parseFloat(item.ancho) || 0) * (parseFloat(item.largo) || 0);
+        return `
+          <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 shadow-md">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <span class="px-2 py-0.5 rounded-md bg-fae-orange/15 text-fae-orange font-mono text-[10px] font-bold shrink-0">+0${idx + 1}</span>
+                <input type="text" value="${escapeHtml(item.nombre)}" oninput="updateExtraDatos('${item.id}', 'nombre', this.value)" placeholder="Nombre del sector" class="bg-transparent text-sm font-bold text-white border-b border-transparent focus:border-fae-orange outline-none w-full truncate" />
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="extra-datos-sup-${item.id}" class="text-xs font-mono font-bold text-fae-orangeBright">${fmtInt(sup)} m²</span>
+                <button onclick="removeExtraDatos('${item.id}')" title="Eliminar ítem" class="p-1.5 rounded-lg bg-fae-dark text-fae-silver hover:text-red-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Ancho (Frente)</label>
+                <div class="relative">
+                  <input type="number" inputmode="decimal" step="0.01" min="0" value="${escapeHtml(item.ancho)}" placeholder="0.00" oninput="updateExtraDatos('${item.id}', 'ancho', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-fae-silver font-mono">mts</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Largo (Lateral)</label>
+                <div class="relative">
+                  <input type="number" inputmode="decimal" step="0.01" min="0" value="${escapeHtml(item.largo)}" placeholder="0.00" oninput="updateExtraDatos('${item.id}', 'largo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-fae-silver font-mono">mts</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- Pestaña 02: Cubierta Adicional ---
+    function addExtraCubiertaItem() {
+      appState.extraCubierta.push({
+        id: uid(),
+        nombre: `Cubierta Adicional #${appState.extraCubierta.length + 1}`,
+        chapa: appState.chapaCubierta || 'T-101/ Sin. Cincalum C-25',
+        largo: appState.largo || '',
+        correas: ''
+      });
+      saveState();
+      renderExtraCubierta();
+      recalculateAll();
+      showToast('Ítem de cubierta agregado');
+    }
+
+    function updateExtraCubierta(id, field, value) {
+      const item = appState.extraCubierta.find(x => x.id === id);
+      if (item) {
+        item[field] = value;
+        saveState();
+        recalculateAll();
+      }
+    }
+
+    function removeExtraCubierta(id) {
+      appState.extraCubierta = appState.extraCubierta.filter(x => x.id !== id);
+      saveState();
+      renderExtraCubierta();
+      recalculateAll();
+    }
+
+    function renderExtraCubierta() {
+      const container = document.getElementById('extra-cubierta-container');
+      const optionsHtml = CHAPAS_CUBIERTA.map(c => `<option value="${escapeHtml(c.tipo)}">${escapeHtml(c.tipo)}</option>`).join('');
+
+      container.innerHTML = appState.extraCubierta.map((item, idx) => `
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 shadow-md">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-fae-orange/15 text-fae-orange font-mono text-[10px] font-bold shrink-0">+0${idx + 1}</span>
+              <input type="text" value="${escapeHtml(item.nombre)}" oninput="updateExtraCubierta('${item.id}', 'nombre', this.value)" placeholder="Descripción (Ej: Alero Norte)" class="bg-transparent text-sm font-bold text-white border-b border-transparent focus:border-fae-orange outline-none w-full truncate" />
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="extra-cub-total-${item.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+              <button onclick="removeExtraCubierta('${item.id}')" title="Eliminar ítem" class="p-1.5 rounded-lg bg-fae-dark text-fae-silver hover:text-red-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Tipo de Chapa</label>
+            <select onchange="updateExtraCubierta('${item.id}', 'chapa', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-xs text-white font-semibold outline-none">
+              ${optionsHtml.replace(`value="${escapeHtml(item.chapa)}"`, `value="${escapeHtml(item.chapa)}" selected`)}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Largo Tramo (mts)</label>
+              <input type="number" inputmode="decimal" step="0.01" min="0" value="${escapeHtml(item.largo)}" placeholder="0.00" oninput="updateExtraCubierta('${item.id}', 'largo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cant. Correas (Unid.)</label>
+              <input type="number" inputmode="numeric" step="1" min="0" value="${escapeHtml(item.correas)}" placeholder="0" oninput="updateExtraCubierta('${item.id}', 'correas', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-fae-dark/80 border border-fae-border rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-fae-silver">
+            <span>Chapas calc.: <strong id="extra-cub-chapas-${item.id}" class="text-white font-mono">0</strong></span>
+            <span>Torn./chapa/correa: <strong id="extra-cub-auto-${item.id}" class="text-fae-orangeBright font-mono">-</strong></span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- Pestaña 03: Cerramientos Adicionales ---
+    function addExtraCerramientoItem() {
+      appState.extraCerramientos.push({
+        id: uid(),
+        nombre: `Cerramiento Adicional #${appState.extraCerramientos.length + 1}`,
+        chapa: appState.chapaCerramiento || 'T-101/ Sin. Cincalum C-25',
+        longitud: '',
+        caras: '1',
+        largueros: ''
+      });
+      saveState();
+      renderExtraCerramientos();
+      recalculateAll();
+      showToast('Paño de cerramiento agregado');
+    }
+
+    function updateExtraCerramiento(id, field, value) {
+      const item = appState.extraCerramientos.find(x => x.id === id);
+      if (item) {
+        item[field] = value;
+        saveState();
+        recalculateAll();
+      }
+    }
+
+    function removeExtraCerramiento(id) {
+      appState.extraCerramientos = appState.extraCerramientos.filter(x => x.id !== id);
+      saveState();
+      renderExtraCerramientos();
+      recalculateAll();
+    }
+
+    function renderExtraCerramientos() {
+      const container = document.getElementById('extra-cerramientos-container');
+      const optionsHtml = CHAPAS_CERRAMIENTO.map(c => `<option value="${escapeHtml(c.tipo)}">${escapeHtml(c.tipo)}</option>`).join('');
+
+      container.innerHTML = appState.extraCerramientos.map((item, idx) => `
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 shadow-md">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-fae-orange/15 text-fae-orange font-mono text-[10px] font-bold shrink-0">+0${idx + 1}</span>
+              <input type="text" value="${escapeHtml(item.nombre)}" oninput="updateExtraCerramiento('${item.id}', 'nombre', this.value)" placeholder="Nombre del paño (Ej: División Interna)" class="bg-transparent text-sm font-bold text-white border-b border-transparent focus:border-fae-orange outline-none w-full truncate" />
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="extra-cer-total-${item.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+              <button onclick="removeExtraCerramiento('${item.id}')" title="Eliminar ítem" class="p-1.5 rounded-lg bg-fae-dark text-fae-silver hover:text-red-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Tipo de Chapa</label>
+            <select onchange="updateExtraCerramiento('${item.id}', 'chapa', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-xs text-white font-semibold outline-none">
+              ${optionsHtml.replace(`value="${escapeHtml(item.chapa)}"`, `value="${escapeHtml(item.chapa)}" selected`)}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-fae-silver mb-1">Long. Paño (m)</label>
+              <input type="number" inputmode="decimal" step="0.01" min="0" value="${escapeHtml(item.longitud)}" placeholder="0.00" oninput="updateExtraCerramiento('${item.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-fae-silver mb-1">Caras / Frentes</label>
+              <select onchange="updateExtraCerramiento('${item.id}', 'caras', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white outline-none">
+                <option value="1" ${item.caras === '1' ? 'selected' : ''}>1 cara</option>
+                <option value="2" ${item.caras === '2' ? 'selected' : ''}>2 caras</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-fae-silver mb-1">Largueros</label>
+              <input type="number" inputmode="numeric" step="1" min="0" value="${escapeHtml(item.largueros)}" placeholder="0" oninput="updateExtraCerramiento('${item.id}', 'largueros', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-fae-dark/80 border border-fae-border rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-fae-silver">
+            <span>Chapas calc.: <strong id="extra-cer-chapas-${item.id}" class="text-white font-mono">0</strong></span>
+            <span>Torn./chapa/larg.: <strong id="extra-cer-auto-${item.id}" class="text-fae-orangeBright font-mono">-</strong></span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- Pestaña 04: Alambre Adicional ---
+    function addExtraAlambreItem() {
+      appState.extraAlambre.push({
+        id: uid(),
+        nombre: `Paño Aislación #${appState.extraAlambre.length + 1}`,
+        ancho: '',
+        largo: '',
+        rendimiento: appState.rendimientoAlambre || '10'
+      });
+      saveState();
+      renderExtraAlambre();
+      recalculateAll();
+      showToast('Paño de aislación agregado');
+    }
+
+    function updateExtraAlambre(id, field, value) {
+      const item = appState.extraAlambre.find(x => x.id === id);
+      if (item) {
+        item[field] = value;
+        saveState();
+        recalculateAll();
+      }
+    }
+
+    function removeExtraAlambre(id) {
+      appState.extraAlambre = appState.extraAlambre.filter(x => x.id !== id);
+      saveState();
+      renderExtraAlambre();
+      recalculateAll();
+    }
+
+    function renderExtraAlambre() {
+      const container = document.getElementById('extra-alambre-container');
+      container.innerHTML = appState.extraAlambre.map((item, idx) => `
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 shadow-md">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-fae-orange/15 text-fae-orange font-mono text-[10px] font-bold shrink-0">+0${idx + 1}</span>
+              <input type="text" value="${escapeHtml(item.nombre)}" oninput="updateExtraAlambre('${item.id}', 'nombre', this.value)" placeholder="Nombre del tramo" class="bg-transparent text-sm font-bold text-white border-b border-transparent focus:border-fae-orange outline-none w-full truncate" />
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="extra-alam-kgs-${item.id}" class="text-xs font-mono font-bold text-fae-orangeBright">0.00 kgs</span>
+              <button onclick="removeExtraAlambre('${item.id}')" title="Eliminar ítem" class="p-1.5 rounded-lg bg-fae-dark text-fae-silver hover:text-red-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-fae-silver mb-1">Ancho (m)</label>
+              <input type="number" inputmode="decimal" step="0.01" min="0" value="${escapeHtml(item.ancho)}" placeholder="0.00" oninput="updateExtraAlambre('${item.id}', 'ancho', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-fae-silver mb-1">Largo (m)</label>
+              <input type="number" inputmode="decimal" step="0.01" min="0" value="${escapeHtml(item.largo)}" placeholder="0.00" oninput="updateExtraAlambre('${item.id}', 'largo', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-fae-silver mb-1">Rend. (m²/kg)</label>
+              <input type="number" inputmode="decimal" step="0.5" min="0.1" value="${escapeHtml(item.rendimiento)}" placeholder="10" oninput="updateExtraAlambre('${item.id}', 'rendimiento', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white outline-none" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 4. CÁLCULOS EXACTOS SEGÚN PLANILLA BASE EXCEL + ÍTEMS ADICIONALES
+    // =========================================================================
+    function computeTotals() {
+      const ancho = parseFloat(appState.ancho) || 0;
+      const largo = parseFloat(appState.largo) || 0;
+      const superficieBase = ancho * largo;
+
+      // Extra Pestaña 01
+      let extraDatosSup = 0;
+      const extraDatosCalc = appState.extraDatos.map(item => {
+        const a = parseFloat(item.ancho) || 0;
+        const l = parseFloat(item.largo) || 0;
+        const sup = a * l;
+        extraDatosSup += sup;
+        return { ...item, a, l, sup };
+      });
+      const superficiePlanta = superficieBase + extraDatosSup;
+
+      const cubData = CUBIERTA_MAP[appState.chapaCubierta] || { ancho: null, autoperf: null };
+      const cerData = CERRAMIENTO_MAP[appState.chapaCerramiento] || { ancho: null, autoperf: null };
+
+      // 1. Cubierta Base: B7 = MROUND((Largo / AnchoChapa), 2) | E7 = Correas * B7 * D7
+      const correasCub = parseFloat(appState.correasCubierta) || 0;
+      let cubChapas = 0;
+      let cubBaseTotal = 0;
+      if (cubData.ancho && cubData.autoperf) {
+        cubChapas = excelMround(largo / cubData.ancho, 2);
+        cubBaseTotal = Math.round(correasCub * cubChapas * cubData.autoperf);
+      }
+
+      // Extra Pestaña 02 (Cubierta)
+      let cubExtraTotal = 0;
+      const extraCubiertaCalc = appState.extraCubierta.map(item => {
+        const cData = CUBIERTA_MAP[item.chapa] || { ancho: null, autoperf: null };
+        const l = parseFloat(item.largo) || 0;
+        const corr = parseFloat(item.correas) || 0;
+        let chapas = 0;
+        let total = 0;
+        if (cData.ancho && cData.autoperf) {
+          chapas = excelMround(l / cData.ancho, 2);
+          total = Math.round(corr * chapas * cData.autoperf);
+        }
+        cubExtraTotal += total;
+        return { ...item, cData, l, corr, chapas, total };
+      });
+      const cubTotal = cubBaseTotal + cubExtraTotal;
+
+      // 2. Cerramientos Laterales Base
+      const largLat = parseFloat(appState.larguerosLaterales) || 0;
+      let latChapas = 0;
+      let latTotal = 0;
+      if (cerData.ancho && cerData.autoperf) {
+        latChapas = excelMround(largo / cerData.ancho, 1) * 2;
+        latTotal = Math.round(largLat * latChapas * cerData.autoperf);
+      }
+
+      // 3. Cerramientos Frente y Fondo Base
+      const largFrente = parseFloat(appState.larguerosFrente) || 0;
+      let ffChapas = 0;
+      let ffTotal = 0;
+      if (cerData.ancho && cerData.autoperf) {
+        ffChapas = excelMround(ancho / cerData.ancho, 1) * 2;
+        ffTotal = Math.round(largFrente * ffChapas * cerData.autoperf);
+      }
+
+      // Extra Pestaña 03 (Cerramientos)
+      let cerExtraTotal = 0;
+      const extraCerramientosCalc = appState.extraCerramientos.map(item => {
+        const cData = CERRAMIENTO_MAP[item.chapa] || { ancho: null, autoperf: null };
+        const longM = parseFloat(item.longitud) || 0;
+        const caras = parseInt(item.caras, 10) || 1;
+        const larg = parseFloat(item.largueros) || 0;
+        let chapas = 0;
+        let total = 0;
+        if (cData.ancho && cData.autoperf) {
+          chapas = excelMround(longM / cData.ancho, 1) * caras;
+          total = Math.round(larg * chapas * cData.autoperf);
+        }
+        cerExtraTotal += total;
+        return { ...item, cData, longM, caras, larg, chapas, total };
+      });
+
+      const totalSinArandela = cubTotal;
+      const totalConArandela = latTotal + ffTotal + cerExtraTotal;
+
+      // 4. Alambre Base
+      const rendAlambre = parseFloat(appState.rendimientoAlambre) || 0;
+      const alambreBaseKgs = rendAlambre > 0 ? ((ancho * largo) / rendAlambre) : 0;
+
+      // Extra Pestaña 04 (Alambre)
+      let alambreExtraKgs = 0;
+      const extraAlambreCalc = appState.extraAlambre.map(item => {
+        const a = parseFloat(item.ancho) || 0;
+        const l = parseFloat(item.largo) || 0;
+        const rend = parseFloat(item.rendimiento) || 0;
+        const kgs = rend > 0 ? ((a * l) / rend) : 0;
+        alambreExtraKgs += kgs;
+        return { ...item, a, l, rend, kgs };
+      });
+
+      const alambreKgs = alambreBaseKgs + alambreExtraKgs;
+      const alambreRollosExact = alambreKgs / 5;
+      const alambreRollosCeil = alambreRollosExact > 0 ? Math.ceil(alambreRollosExact - 0.0001) : 0;
+
+      return {
+        ancho,
+        largo,
+        superficieBase,
+        superficiePlanta,
+        extraDatosCalc,
+        cubData,
+        cerData,
+        correasCub,
+        cubChapas,
+        cubBaseTotal,
+        extraCubiertaCalc,
+        cubTotal,
+        largLat,
+        latChapas,
+        latTotal,
+        largFrente,
+        ffChapas,
+        ffTotal,
+        extraCerramientosCalc,
+        cerExtraTotal,
+        totalSinArandela,
+        totalConArandela,
+        rendAlambre,
+        alambreBaseKgs,
+        extraAlambreCalc,
+        alambreKgs,
+        alambreRollosExact,
+        alambreRollosCeil
+      };
+    }
+
+    function fmtInt(n) {
+      return Math.round(n).toLocaleString('es-AR');
+    }
+
+    function recalculateAll() {
+      const t = computeTotals();
+
+      // Badges de pestañas
+      document.getElementById('badge-datos').textContent = `${fmtInt(t.superficiePlanta)} m²`;
+      document.getElementById('badge-cubierta').textContent = fmtInt(t.cubTotal);
+      document.getElementById('badge-cerramientos').textContent = fmtInt(t.totalConArandela);
+      document.getElementById('badge-alambre').textContent = `${t.alambreRollosCeil} r.`;
+
+      // Pestaña 1: Datos
+      document.getElementById('subtotal-superficie').textContent = `${fmtInt(t.superficiePlanta)} m²`;
+      document.getElementById('cub-ancho-val').textContent = t.cubData.ancho ? `${t.cubData.ancho} m` : '-';
+      document.getElementById('cub-auto-val').textContent = t.cubData.autoperf ? `${t.cubData.autoperf}` : '-';
+      document.getElementById('cer-ancho-val').textContent = t.cerData.ancho ? `${t.cerData.ancho} m` : '-';
+      document.getElementById('cer-auto-val').textContent = t.cerData.autoperf ? `${t.cerData.autoperf}` : '-';
+
+      t.extraDatosCalc.forEach(item => {
+        const el = document.getElementById(`extra-datos-sup-${item.id}`);
+        if (el) el.textContent = `${fmtInt(item.sup)} m²`;
+      });
+
+      // Pestaña 2: Cubierta
+      document.getElementById('subtotal-cubierta').textContent = `${fmtInt(t.cubTotal)} unid.`;
+      document.getElementById('cub-chapa-badge').textContent = appState.chapaCubierta;
+      document.getElementById('cub-cant-chapas').textContent = fmtInt(t.cubChapas);
+      document.getElementById('cub-ancho-chapa').textContent = t.cubData.ancho ? t.cubData.ancho.toFixed(2) : '-';
+      document.getElementById('cub-torn-x-chapa').textContent = t.cubData.autoperf ? t.cubData.autoperf : '-';
+      document.getElementById('cub-total-unid').textContent = fmtInt(t.cubBaseTotal);
+
+      t.extraCubiertaCalc.forEach(item => {
+        const totEl = document.getElementById(`extra-cub-total-${item.id}`);
+        const chEl = document.getElementById(`extra-cub-chapas-${item.id}`);
+        const auEl = document.getElementById(`extra-cub-auto-${item.id}`);
+        if (totEl) totEl.textContent = `${fmtInt(item.total)} unid.`;
+        if (chEl) chEl.textContent = fmtInt(item.chapas);
+        if (auEl) auEl.textContent = item.cData.autoperf ? `${item.cData.autoperf}` : '-';
+      });
+
+      // Pestaña 3: Cerramientos
+      document.getElementById('subtotal-cerramientos').textContent = `${fmtInt(t.totalConArandela)} unid.`;
+      document.getElementById('cer-chapa-subtitle').textContent = appState.chapaCerramiento;
+
+      document.getElementById('lat-total-badge').textContent = `${fmtInt(t.latTotal)} unid.`;
+      document.getElementById('lat-cant-chapas').textContent = fmtInt(t.latChapas);
+      document.getElementById('lat-ancho-chapa').textContent = t.cerData.ancho ? t.cerData.ancho.toFixed(2) : '-';
+      document.getElementById('lat-torn-x-chapa').textContent = t.cerData.autoperf ? t.cerData.autoperf : '-';
+
+      document.getElementById('ff-total-badge').textContent = `${fmtInt(t.ffTotal)} unid.`;
+      document.getElementById('ff-cant-chapas').textContent = fmtInt(t.ffChapas);
+      document.getElementById('ff-ancho-chapa').textContent = t.cerData.ancho ? t.cerData.ancho.toFixed(2) : '-';
+      document.getElementById('ff-torn-x-chapa').textContent = t.cerData.autoperf ? t.cerData.autoperf : '-';
+
+      t.extraCerramientosCalc.forEach(item => {
+        const totEl = document.getElementById(`extra-cer-total-${item.id}`);
+        const chEl = document.getElementById(`extra-cer-chapas-${item.id}`);
+        const auEl = document.getElementById(`extra-cer-auto-${item.id}`);
+        if (totEl) totEl.textContent = `${fmtInt(item.total)} unid.`;
+        if (chEl) chEl.textContent = fmtInt(item.chapas);
+        if (auEl) auEl.textContent = item.cData.autoperf ? `${item.cData.autoperf}` : '-';
+      });
+
+      document.getElementById('cer-consolidado-unid').textContent = fmtInt(t.totalConArandela);
+
+      // Pestaña 4: Alambre
+      document.getElementById('subtotal-alambre').textContent = `${t.alambreRollosCeil} rollos`;
+      document.getElementById('alam-base-kgs-badge').textContent = `${t.alambreBaseKgs.toFixed(2)} kgs`;
+      document.getElementById('alam-ancho').textContent = `${t.ancho.toFixed(2)} m`;
+      document.getElementById('alam-largo').textContent = `${t.largo.toFixed(2)} m`;
+      document.getElementById('alam-total-kgs').textContent = t.alambreKgs.toFixed(2);
+      document.getElementById('alam-total-rollos').textContent = t.alambreRollosExact.toFixed(2);
+      document.getElementById('alam-rollos-ceil').textContent = `Sugerido compra: ${t.alambreRollosCeil} rollos`;
+
+      t.extraAlambreCalc.forEach(item => {
+        const kgsEl = document.getElementById(`extra-alam-kgs-${item.id}`);
+        if (kgsEl) kgsEl.textContent = `${item.kgs.toFixed(2)} kgs`;
+      });
+
+      // Pestaña 5: Resumen
+      document.getElementById('res-cubierta').textContent = `${fmtInt(t.cubTotal)} unid.`;
+      document.getElementById('res-laterales').textContent = `${fmtInt(t.latTotal)} unid.`;
+      document.getElementById('res-frente').textContent = `${fmtInt(t.ffTotal)} unid.`;
+
+      const extraCerRow = document.getElementById('res-cerramientos-extra-row');
+      if (t.extraCerramientosCalc.length > 0) {
+        extraCerRow.classList.remove('hidden');
+        document.getElementById('res-cerramientos-extra').textContent = `${fmtInt(t.cerExtraTotal)} unid.`;
+      } else {
+        extraCerRow.classList.add('hidden');
+      }
+
+      document.getElementById('card-total-sin-arandela').textContent = fmtInt(t.totalSinArandela);
+      document.getElementById('card-total-con-arandela').textContent = fmtInt(t.totalConArandela);
+      document.getElementById('card-alambre-kgs').textContent = `Total: ${t.alambreKgs.toFixed(2)} kgs (Exacto: ${t.alambreRollosExact.toFixed(2)} rollos)`;
+      document.getElementById('card-alambre-rollos').textContent = t.alambreRollosCeil;
+
+      // Barra inferior
+      document.getElementById('bar-sin-arandela').textContent = fmtInt(t.totalSinArandela);
+      document.getElementById('bar-con-arandela').textContent = fmtInt(t.totalConArandela);
+      document.getElementById('bar-alambre').textContent = `${t.alambreRollosCeil} rollos`;
+    }
+
+    function updateField(field, value) {
+      appState[field] = value;
+      saveState();
+      recalculateAll();
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN, MODALES Y LOGO
+    // =========================================================================
+    function populateSelects() {
+      const cubSel = document.getElementById('select-chapa-cubierta');
+      cubSel.innerHTML = CHAPAS_CUBIERTA.map(c => {
+        const extra = c.ancho ? ` (Ancho: ${c.ancho}m | ${c.autoperf} autoperf.)` : '';
+        return `<option value="${escapeHtml(c.tipo)}">${escapeHtml(c.tipo)}${extra}</option>`;
+      }).join('');
+
+      const cerSel = document.getElementById('select-chapa-cerramiento');
+      cerSel.innerHTML = CHAPAS_CERRAMIENTO.map(c => {
+        const extra = c.ancho ? ` (Ancho: ${c.ancho}m | ${c.autoperf} autoperf.)` : '';
+        return `<option value="${escapeHtml(c.tipo)}">${escapeHtml(c.tipo)}${extra}</option>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`section-${tabName}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20';
+          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } else {
+          btn.className = 'tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border hover:text-white';
+        }
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderColor = type === 'error' ? 'border-red-500' : 'border-fae-orange';
+      el.className = `bg-fae-card border ${borderColor} text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center justify-between gap-2 transition-all duration-300`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function confirmResetApp() {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = 'Nueva Obra / Limpiar Datos';
+      document.getElementById('confirm-message').textContent = 'Se restablecerán los datos de Consumibles de Obra Varios y los ítems adicionales para iniciar una nueva obra. ¿Deseas continuar?';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('confirm-cancel').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('confirm-ok').onclick = () => {
+        const preservedLogo = appState.customLogoDataUrl;
+        appState = {
+          ...getDefaultState(),
+          ancho: '',
+          largo: '',
+          correasCubierta: '',
+          larguerosLaterales: '',
+          larguerosFrente: '',
+          extraDatos: [],
+          extraCubierta: [],
+          extraCerramientos: [],
+          extraAlambre: [],
+          customLogoDataUrl: preservedLogo
+        };
+        saveState();
+        syncInputsWithState();
+        recalculateAll();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        switchTab('datos');
+        showToast('Planilla reiniciada correctamente');
+      };
+    }
+
+    function openPdfModal() {
+      const t = computeTotals();
+      document.getElementById('modal-summary-obra').textContent = appState.obra.trim() || 'Sin especificar';
+      document.getElementById('modal-summary-sin-arandela').textContent = `${fmtInt(t.totalSinArandela)} unid.`;
+      document.getElementById('modal-summary-con-arandela').textContent = `${fmtInt(t.totalConArandela)} unid.`;
+      document.getElementById('modal-summary-alambre').textContent = `${t.alambreKgs.toFixed(1)} kg (${t.alambreRollosCeil} rollos)`;
+
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePdfModal() {
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        appState.customLogoDataUrl = e.target.result;
+        saveState();
+        applyLogoVisual();
+        showToast('Logotipo actualizado');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyLogoVisual() {
+      const imgEl = document.getElementById('fae-official-logo');
+      imgEl.src = appState.customLogoDataUrl || DEFAULT_FAE_LOGO;
+    }
+
+    // =========================================================================
+    // 6. GENERACIÓN DE REPORTE PDF A4 Y COMPARTIDO
+    // =========================================================================
+    async function generateAndSharePDF(mode = 'download') {
+      closePdfModal();
+      showToast('Generando reporte PDF...');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const t = computeTotals();
+
+        // Encabezado FAE
+        doc.setFillColor(11, 12, 14);
+        doc.rect(0, 0, pageWidth, 36, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(0, 36, pageWidth, 2.2, 'F');
+
+        const logoData = appState.customLogoDataUrl || DEFAULT_FAE_LOGO;
+        if (logoData) {
+          doc.addImage(logoData, 'JPEG', 12, 4, 46, 28);
+        }
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('CÓMPUTO DE MATERIALES Y FIJACIONES', pageWidth - 14, 13, { align: 'right' });
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(12.5);
+        doc.text('CONSUMIBLES DE OBRA VARIOS', pageWidth - 14, 21, { align: 'right' });
+
+        doc.setTextColor(180, 185, 195);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        const fechaFormateada = appState.fecha ? appState.fecha.split('-').reverse().join('/') : '-';
+        doc.text(`Fecha de emisión: ${fechaFormateada}`, pageWidth - 14, 28, { align: 'right' });
+
+        // Datos de Obra y Dimensiones
+        let yPos = 43;
+        const extraBoxHeight = t.extraDatosCalc.length > 0 ? (t.extraDatosCalc.length * 4.5 + 3) : 0;
+        doc.setFillColor(245, 245, 247);
+        doc.setDrawColor(220, 220, 225);
+        doc.roundedRect(14, yPos, pageWidth - 28, 24 + extraBoxHeight, 2, 2, 'FD');
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.text('OBRA:', 18, yPos + 5.5);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(9.5);
+        doc.text((appState.obra.trim() || 'NO ESPECIFICADA').toUpperCase(), 18, yPos + 10.5);
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFontSize(7.5);
+        doc.text('DIMENSIONES NAVE:', 18, yPos + 16);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(8.5);
+        doc.text(`Principal: ${t.ancho.toFixed(2)} × ${t.largo.toFixed(2)} mts  |  Sup. Total: ${fmtInt(t.superficiePlanta)} m²`, 18, yPos + 21);
+
+        if (t.extraDatosCalc.length > 0) {
+          doc.setFontSize(7.5);
+          doc.setTextColor(70, 70, 80);
+          t.extraDatosCalc.forEach((sec, idx) => {
+            doc.text(`• ${sec.nombre}: ${sec.a.toFixed(2)} × ${sec.l.toFixed(2)} mts (${fmtInt(sec.sup)} m²)`, 20, yPos + 26 + idx * 4.5);
+          });
+        }
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFontSize(7.5);
+        doc.text('CHAPAS:', pageWidth - 82, yPos + 5.5);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(8);
+        doc.text(`Cubierta: ${appState.chapaCubierta}`, pageWidth - 82, yPos + 10.5);
+        doc.text(`Cerram.: ${appState.chapaCerramiento}`, pageWidth - 82, yPos + 15.5);
+
+        yPos += 31 + extraBoxHeight;
+
+        const renderConsumibleTable = (title, headers, rowsData, orderText) => {
+          if (yPos > 245) {
+            doc.addPage();
+            yPos = 20;
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.setTextColor(20, 20, 22);
+          doc.text(title, 14, yPos);
+          yPos += 2;
+
+          doc.autoTable({
+            startY: yPos,
+            margin: { left: 14, right: 14 },
+            head: [headers],
+            body: rowsData,
+            theme: 'grid',
+            styles: { fontSize: 7.8, cellPadding: 2.3, textColor: [30, 30, 35], lineColor: [220, 220, 225], lineWidth: 0.2, halign: 'center' },
+            headStyles: { fillColor: [24, 28, 34], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
+            columnStyles: {
+              0: { halign: 'left' },
+              [headers.length - 1]: { fontStyle: 'bold', textColor: [200, 86, 8] }
+            }
+          });
+
+          yPos = doc.lastAutoTable.finalY + 1.5;
+          doc.setFillColor(253, 244, 237);
+          doc.rect(14, yPos, pageWidth - 28, 6.5, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.8);
+          doc.setTextColor(200, 86, 8);
+          doc.text(`Pedido: ${orderText}`, 17, yPos + 4.4);
+          yPos += 11.5;
+        };
+
+        // 1. Cubierta (Principal + Adicionales)
+        const cubiertaRows = [
+          [
+            `Principal (${appState.chapaCubierta})`,
+            fmtInt(t.correasCub),
+            fmtInt(t.cubChapas),
+            t.cubData.ancho ? t.cubData.ancho.toFixed(2) : '-',
+            t.cubData.autoperf ? String(t.cubData.autoperf) : '-',
+            fmtInt(t.cubBaseTotal)
+          ],
+          ...t.extraCubiertaCalc.map(item => [
+            `${item.nombre} (${item.chapa})`,
+            fmtInt(item.corr),
+            fmtInt(item.chapas),
+            item.cData.ancho ? item.cData.ancho.toFixed(2) : '-',
+            item.cData.autoperf ? String(item.cData.autoperf) : '-',
+            fmtInt(item.total)
+          ])
+        ];
+        if (t.extraCubiertaCalc.length > 0) {
+          cubiertaRows.push(['SUBTOTAL CUBIERTA', '-', '-', '-', '-', `${fmtInt(t.cubTotal)} unid.`]);
+        }
+
+        renderConsumibleTable(
+          '1. AUTOPERFORANTES CUBIERTA',
+          ['Sector / Chapa', 'Correas', 'Chapas', 'Ancho (m)', 'Autoperf.', 'TOTAL (Unid.)'],
+          cubiertaRows,
+          'Autoperforantes 14x1" (Sin arandela), cabeza hexagonal 3/8"'
+        );
+
+        // 2. Cerramientos (Laterales, Frente/Fondo + Adicionales)
+        const cerramientosRows = [
+          [
+            'Laterales (Nave)',
+            fmtInt(t.largLat),
+            fmtInt(t.latChapas),
+            t.cerData.ancho ? t.cerData.ancho.toFixed(2) : '-',
+            t.cerData.autoperf ? String(t.cerData.autoperf) : '-',
+            fmtInt(t.latTotal)
+          ],
+          [
+            'Frente y Fondo (Nave)',
+            fmtInt(t.largFrente),
+            fmtInt(t.ffChapas),
+            t.cerData.ancho ? t.cerData.ancho.toFixed(2) : '-',
+            t.cerData.autoperf ? String(t.cerData.autoperf) : '-',
+            fmtInt(t.ffTotal)
+          ],
+          ...t.extraCerramientosCalc.map(item => [
+            `${item.nombre} (${item.caras}c)`,
+            fmtInt(item.larg),
+            fmtInt(item.chapas),
+            item.cData.ancho ? item.cData.ancho.toFixed(2) : '-',
+            item.cData.autoperf ? String(item.cData.autoperf) : '-',
+            fmtInt(item.total)
+          ])
+        ];
+        if (t.extraCerramientosCalc.length > 0) {
+          cerramientosRows.push(['SUBTOTAL CERRAMIENTOS', '-', '-', '-', '-', `${fmtInt(t.totalConArandela)} unid.`]);
+        }
+
+        renderConsumibleTable(
+          '2. AUTOPERFORANTES CERRAMIENTOS',
+          ['Sector / Paño', 'Largueros', 'Chapas', 'Ancho (m)', 'Autoperf.', 'TOTAL (Unid.)'],
+          cerramientosRows,
+          'Autoperforantes 14x1" (Con arandela), cabeza hexagonal 3/8"'
+        );
+
+        // 3. Alambre Aislación (Principal + Adicionales)
+        const alambreRows = [
+          [
+            'Nave Principal',
+            t.ancho.toFixed(2),
+            t.largo.toFixed(2),
+            t.rendAlambre.toFixed(1),
+            `${t.alambreBaseKgs.toFixed(2)} kgs`,
+            `${(t.alambreBaseKgs / 5).toFixed(2)}`
+          ],
+          ...t.extraAlambreCalc.map(item => [
+            item.nombre,
+            item.a.toFixed(2),
+            item.l.toFixed(2),
+            item.rend.toFixed(1),
+            `${item.kgs.toFixed(2)} kgs`,
+            `${(item.kgs / 5).toFixed(2)}`
+          ])
+        ];
+        if (t.extraAlambreCalc.length > 0) {
+          alambreRows.push([
+            'SUBTOTAL ALAMBRE',
+            '-',
+            '-',
+            '-',
+            `${t.alambreKgs.toFixed(2)} kgs`,
+            `${t.alambreRollosExact.toFixed(2)} (${t.alambreRollosCeil} r.)`
+          ]);
+        }
+
+        renderConsumibleTable(
+          '3. ALAMBRE PARA COLOCACIÓN DE ROLLOS DE LANA AISLACIÓN',
+          ['Sector / Tramo', 'Ancho (m)', 'Largo (m)', 'Rend. (m²/kg)', 'TOTAL (kgs)', 'Rollos (5 kgs)'],
+          alambreRows,
+          'Rollos de alambre galvanizado calibre 18, (5kgs c/u)'
+        );
+
+        // Resumen Consolidado Final
+        if (yPos > 235) {
+          doc.addPage();
+          yPos = 20;
+        }
+
+        doc.setFillColor(20, 23, 28);
+        doc.roundedRect(14, yPos, pageWidth - 28, 36, 2.5, 2.5, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(14, yPos, 3, 36, 'F');
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.text('RESUMEN CONSOLIDADO DE COMPRA', 21, yPos + 7);
+
+        const boxY = yPos + 11;
+        const boxW = (pageWidth - 40) / 3;
+
+        const metrics = [
+          { label: 'AUTOPERF. 14x1" SIN ARANDELA', val: `${fmtInt(t.totalSinArandela)} unid.`, highlight: false },
+          { label: 'AUTOPERF. 14x1" CON ARANDELA', val: `${fmtInt(t.totalConArandela)} unid.`, highlight: false },
+          { label: 'ALAMBRE GALV. CAL. 18 (5 KG)', val: `${t.alambreRollosCeil} rollos (${t.alambreKgs.toFixed(1)} kg)`, highlight: true }
+        ];
+
+        metrics.forEach((m, i) => {
+          const bx = 21 + i * (boxW + 2.5);
+          doc.setFillColor(m.highlight ? 243 : 32, m.highlight ? 111 : 37, m.highlight ? 19 : 46);
+          doc.roundedRect(bx, boxY, boxW, 20, 1.5, 1.5, 'F');
+
+          doc.setTextColor(m.highlight ? 255 : 165, m.highlight ? 255 : 172, m.highlight ? 255 : 184);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.3);
+          doc.text(m.label, bx + boxW / 2, boxY + 6.5, { align: 'center' });
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(9.5);
+          doc.text(m.val, bx + boxW / 2, boxY + 14.5, { align: 'center' });
+        });
+
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+          doc.setPage(i);
+          doc.setFontSize(7.5);
+          doc.setTextColor(130, 135, 145);
+          doc.text(
+            `FAE Fabricación de Estructuras S.A. · Consumibles de Obra Varios · Página ${i} de ${pageCount}`,
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 11.5,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(105, 110, 120);
+          doc.text(
+            'App generada por Ing. Andrés Eduardo Altuve Pérez',
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 7,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'normal');
+        }
+
+        const safeObra = (appState.obra.trim() || 'Consumibles_Obra').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `FAE_Consumibles_Obra_${safeObra}_${appState.fecha || 'reporte'}.pdf`;
+
+        if (mode === 'share' && navigator.share) {
+          const pdfBlob = doc.output('blob');
+          const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `Consumibles de Obra - ${appState.obra || 'FAE'}`,
+              text: `Cómputo de consumibles (${fmtInt(t.totalSinArandela)} autoperf. sin arandela | ${fmtInt(t.totalConArandela)} con arandela | ${t.alambreRollosCeil} rollos alambre cal. 18).`,
+              files: [file]
+            });
+            showToast('Reporte compartido');
+            return;
+          }
+        }
+
+        doc.save(fileName);
+        showToast('PDF descargado en tu dispositivo');
+      } catch (err) {
+        console.error('Error al generar PDF:', err);
+        showToast('Hubo un problema al generar el PDF', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 7. INICIALIZACIÓN
+    // =========================================================================
+    function syncInputsWithState() {
+      document.getElementById('input-obra').value = appState.obra || '';
+      document.getElementById('input-fecha').value = appState.fecha || new Date().toISOString().split('T')[0];
+      document.getElementById('input-ancho').value = appState.ancho;
+      document.getElementById('input-largo').value = appState.largo;
+      document.getElementById('select-chapa-cubierta').value = appState.chapaCubierta;
+      document.getElementById('select-chapa-cerramiento').value = appState.chapaCerramiento;
+      document.getElementById('input-correas-cubierta').value = appState.correasCubierta;
+      document.getElementById('input-largueros-laterales').value = appState.larguerosLaterales;
+      document.getElementById('input-largueros-frente').value = appState.larguerosFrente;
+      document.getElementById('input-rendimiento-alambre').value = appState.rendimientoAlambre;
+
+      renderExtraDatos();
+      renderExtraCubierta();
+      renderExtraCerramientos();
+      renderExtraAlambre();
+      applyLogoVisual();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      populateSelects();
+      syncInputsWithState();
+      recalculateAll();
+    });
+  </script>
+</body>
+</html>

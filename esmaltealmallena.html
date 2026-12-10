@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FAE | Cálculo Estimado de Esmalte</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono para datos numéricos -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- jsPDF y jsPDF-AutoTable para generación nativa de PDF A4 rápido y nítido en móviles -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            fae: {
+              black: '#0A0A0A',
+              dark: '#141414',
+              card: '#1C1C1E',
+              cardHover: '#242428',
+              border: '#2C2C2E',
+              orange: '#E86A17',
+              orangeBright: '#F97316',
+              orangeDark: '#C2530E',
+              silver: '#A1A1AA',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0A0A0A;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* Ocultar scrollbar en navegación horizontal móvil pero mantener desplazamiento */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Estilos personalizados para inputs numéricos y selects en oscuro */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+    .glass-bar {
+      background: rgba(18, 18, 20, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-48 selection:bg-fae-orange selection:text-white">
+
+  <!-- Toast / Notificación flotante (Reemplazo de alert) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Modal de Confirmación Personalizado (Reemplazo de confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-fae-card border border-fae-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-fae-orange/20 text-fae-orange flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar acción</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-fae-silver mb-5 leading-relaxed">¿Desea continuar con esta acción?</p>
+      <div class="flex gap-3">
+        <button id="confirm-cancel" class="flex-1 py-3 px-4 rounded-xl bg-fae-dark border border-fae-border text-white font-semibold text-sm active:scale-95 transition">Cancelar</button>
+        <button id="confirm-ok" class="flex-1 py-3 px-4 rounded-xl bg-fae-orange text-white font-bold text-sm shadow-lg shadow-fae-orange/25 active:scale-95 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Opciones PDF / Compartir -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-fae-card border-t sm:border border-fae-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl animate-slide-up">
+      <div class="w-12 h-1.5 bg-fae-border rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Reporte Técnico A4</span>
+          <h3 class="text-xl font-extrabold text-white">Exportar / Compartir PDF</h3>
+        </div>
+        <button onclick="closePdfModal()" class="p-2 rounded-xl bg-fae-dark text-fae-silver hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 mb-5 text-xs text-fae-silver space-y-1.5">
+        <div class="flex justify-between">
+          <span>Obra:</span>
+          <span id="modal-summary-obra" class="text-white font-semibold truncate max-w-[200px]">Sin especificar</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Superficie Total (1 mano):</span>
+          <span id="modal-summary-m2" class="text-white font-mono font-bold">0.00 m²</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Consumo Estimado (2 manos):</span>
+          <span id="modal-summary-lts" class="text-fae-orangeBright font-mono font-bold">0.00 Lts</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Latas 20 Lts sugeridas:</span>
+          <span id="modal-summary-latas" class="text-white font-mono font-bold">0 latas</span>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <button onclick="generateAndSharePDF('share')" class="w-full py-3.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-fae-orange/30 active:scale-[0.98] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          Compartir PDF (WhatsApp / Mail / Apps)
+        </button>
+
+        <button onclick="generateAndSharePDF('download')" class="w-full py-3.5 px-4 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-white font-semibold text-sm flex items-center justify-center gap-2.5 active:scale-[0.98] transition">
+          <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Descargar PDF en el Teléfono
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO CORPORATIVO FAE -->
+  <header class="bg-fae-black border-b border-fae-border sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Contenedor Logo FAE SVG Vectorial de Alta Fidelidad + Opción de Logo Personalizado -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="logo-wrapper" onclick="document.getElementById('logo-upload').click()" title="Tocar para personalizar logo" class="cursor-pointer shrink-0 group relative">
+            <!-- SVG Logo fiel a FAE Fabricación de Estructuras S.A. -->
+            <svg id="fae-svg-logo" class="h-12 sm:h-14 w-auto" viewBox="0 0 340 135" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Sombreado metálico en las intersecciones de las letras F A E -->
+                <linearGradient id="metalShadowTop" x1="155" y1="15" x2="185" y2="38" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="65%" stop-color="#D4D4D8"/>
+                  <stop offset="100%" stop-color="#71717A"/>
+                </linearGradient>
+                <linearGradient id="metalShadowMid" x1="115" y1="52" x2="142" y2="52" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="100%" stop-color="#8E8E93"/>
+                </linearGradient>
+                <linearGradient id="metalShadowRight" x1="185" y1="68" x2="215" y2="85" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#71717A"/>
+                  <stop offset="45%" stop-color="#E4E4E7"/>
+                  <stop offset="100%" stop-color="#FFFFFF"/>
+                </linearGradient>
+              </defs>
+              <!-- Fondo negro puro del isotipo -->
+              <rect width="340" height="126" fill="#0A0A0A"/>
+              
+              <!-- Letra F inclinada -->
+              <path d="M42 86 L96 14 L168 14 L182 33 L112 33 L103 45 L142 45 L131 60 L92 60 L72 86 Z" fill="#FFFFFF"/>
+              <!-- Sombra metálica superior en barra de F -->
+              <path d="M156 14 L168 14 L182 33 L168 33 Z" fill="url(#metalShadowTop)"/>
+              <!-- Sombra metálica en travesaño de F -->
+              <path d="M122 45 L142 45 L131 60 L112 60 Z" fill="url(#metalShadowMid)"/>
+
+              <!-- Letra A central encastrada -->
+              <path d="M97 86 L138 35 L172 35 L209 86 L177 86 L170 75 L137 75 L129 86 Z M146 62 L162 62 L154 50 Z" fill="#FFFFFF"/>
+
+              <!-- Letra E inclinada derecha -->
+              <path d="M167 14 L232 14 L245 33 L197 33 L206 45 L247 45 L259 61 L217 61 L226 73 L276 73 L285 86 L211 86 Z" fill="#FFFFFF"/>
+              <!-- Sombra metálica en unión A-E -->
+              <path d="M196 68 L211 86 L224 86 L207 64 Z" fill="url(#metalShadowRight)"/>
+
+              <!-- Texto: FABRICACIÓN DE ESTRUCTURAS S.A. -->
+              <text x="38" y="109" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="15.2" letter-spacing="0.9">FABRICACIÓN DE ESTRUCTURAS</text>
+              <text x="292" y="109" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="10.5" letter-spacing="0.5">S.A.</text>
+
+              <!-- Franja blanca inferior izquierda + Barra Naranja Industrial característica -->
+              <rect x="0" y="124" width="38" height="11" fill="#FFFFFF"/>
+              <rect x="38" y="124" width="302" height="7" fill="#E86A17"/>
+              <rect x="38" y="131" width="302" height="4" fill="#FFFFFF"/>
+            </svg>
+            <img id="custom-logo-img" class="h-12 sm:h-14 w-auto object-contain hidden rounded" alt="Logo FAE" />
+            <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </div>
+
+          <div class="hidden xs:block border-l border-fae-border pl-3">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-fae-orange block">Cómputo de Pintura</span>
+            <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">Cálculo Estimado de Esmalte</h1>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de cabecera -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="confirmResetApp()" title="Nueva Obra / Limpiar" class="p-2.5 rounded-xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+          <button onclick="openPdfModal()" class="py-2.5 px-3.5 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/25 active:scale-95 transition">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Datos de Obra y Fecha -->
+      <div class="grid grid-cols-12 gap-2.5 mt-3 pt-2.5 border-t border-fae-border/70">
+        <div class="col-span-7 sm:col-span-8">
+          <label for="input-obra" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Obra / Proyecto</label>
+          <input type="text" id="input-obra" placeholder="Ej: Nave Industrial Sector B" oninput="updateMeta('obra', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition" />
+        </div>
+        <div class="col-span-5 sm:col-span-4">
+          <label for="input-fecha" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Fecha</label>
+          <input type="date" id="input-fecha" onchange="updateMeta('fecha', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm text-white outline-none transition" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegación por Pestañas (Táctil, estilo App Nativa) -->
+    <nav class="max-w-3xl mx-auto px-3 pb-2 overflow-x-auto no-scrollbar flex items-center gap-1.5" id="nav-tabs">
+      <button data-tab="largueros" onclick="switchTab('largueros')" class="tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20">
+        <span>1. Largueros</span>
+        <span id="badge-largueros" class="px-1.5 py-0.5 rounded-md bg-black/25 font-mono text-[10px]">0.00</span>
+      </button>
+      <button data-tab="perfiles" onclick="switchTab('perfiles')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>2. Perfiles</span>
+        <span id="badge-perfiles" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0.00</span>
+      </button>
+      <button data-tab="alma" onclick="switchTab('alma')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>3. Alma</span>
+        <span id="badge-alma" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0.00</span>
+      </button>
+      <button data-tab="alas" onclick="switchTab('alas')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>4. Alas</span>
+        <span id="badge-alas" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0.00</span>
+      </button>
+      <button data-tab="resumen" onclick="switchTab('resumen')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>5. Esmalte & Total</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== SECCIÓN 1: LARGUEROS ==================== -->
+    <section id="section-largueros" class="tab-section space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 01</span>
+          <h2 class="text-lg font-extrabold text-white">Largueros (Perfiles C y Z)</h2>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Subtotal Largueros</span>
+          <span id="subtotal-largueros" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
+        </div>
+      </div>
+
+      <!-- Interruptor para incluir Largueros en el Total General -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-white">Incluir Largueros en Total General</p>
+          <p class="text-[11px] text-fae-silver">Suma los m² de largueros al cálculo final de latas</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="toggle-include-largueros" class="sr-only peer" checked onchange="toggleIncludeLargueros(this.checked)">
+          <div class="w-12 h-6 bg-fae-dark border border-fae-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:bg-fae-orange"></div>
+        </label>
+      </div>
+
+      <!-- Lista de tarjetas móviles para Largueros -->
+      <div id="list-largueros" class="space-y-3"></div>
+
+      <button onclick="addRow('largueros')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Fila de Larguero
+      </button>
+    </section>
+
+    <!-- ==================== SECCIÓN 2: PERFILES NORMALIZADOS ==================== -->
+    <section id="section-perfiles" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 02</span>
+          <h2 class="text-lg font-extrabold text-white">Perfiles Normalizados</h2>
+          <p class="text-xs text-fae-silver">UPN, IPN, Perfiles C y Z para Vigas y Columnas</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Subtotal Perfiles</span>
+          <span id="subtotal-perfiles" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
+        </div>
+      </div>
+
+      <div id="list-perfiles" class="space-y-3"></div>
+
+      <button onclick="addRow('perfiles')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Perfil Normalizado
+      </button>
+    </section>
+
+    <!-- ==================== SECCIÓN 3: ALMA (FABRICACIÓN) ==================== -->
+    <section id="section-alma" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 03</span>
+          <h2 class="text-lg font-extrabold text-white">Alma (Fabricación)</h2>
+          <p class="text-xs text-fae-silver">Sección 100 a 1500 mm · Fórmula 2 caras (+0.032)</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Subtotal Alma</span>
+          <span id="subtotal-alma" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
+        </div>
+      </div>
+
+      <div id="list-alma" class="space-y-3"></div>
+
+      <button onclick="addRow('alma')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Fila de Alma
+      </button>
+    </section>
+
+    <!-- ==================== SECCIÓN 4: ALAS (FABRICACIÓN) ==================== -->
+    <section id="section-alas" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Sección 04</span>
+          <h2 class="text-lg font-extrabold text-white">Alas (Fabricación)</h2>
+          <p class="text-xs text-fae-silver">Sección 100 a 500 mm · Fórmula 2 caras (+0.032)</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Subtotal Alas</span>
+          <span id="subtotal-alas" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
+        </div>
+      </div>
+
+      <div id="list-alas" class="space-y-3"></div>
+
+      <button onclick="addRow('alas')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Agregar Fila de Alas
+      </button>
+    </section>
+
+    <!-- ==================== SECCIÓN 5: ESMALTE Y CÁLCULO FINAL ==================== -->
+    <section id="section-resumen" class="tab-section hidden space-y-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Cierre de Cómputo</span>
+        <h2 class="text-lg font-extrabold text-white">Selección de Esmalte y Totales</h2>
+      </div>
+
+      <!-- Configuración de Esmalte y Rendimiento -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-lg">
+        <div>
+          <label for="select-esmalte" class="block text-xs font-bold uppercase tracking-wider text-fae-silver mb-1.5">Tipo de Esmalte / Color</label>
+          <select id="select-esmalte" onchange="handleEsmalteChange(this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-3 text-sm text-white font-medium outline-none transition">
+            <optgroup label='Esmaltes Anticorrosivo 3 en 1 "Sinteplast"'>
+              <option value="Azul Adriático (Mate/Satinado/Brillante) - Sinteplast 3 en 1">Azul Adriático (Mate/Satinado/Brillante) - Sinteplast</option>
+              <option value="Blanco (Mate/Satinado/Brillante) - Sinteplast 3 en 1">Blanco (Mate/Satinado/Brillante) - Sinteplast</option>
+              <option value="Gris (Mate/Satinado/Brillante) - Sinteplast 3 en 1">Gris (Mate/Satinado/Brillante) - Sinteplast</option>
+              <option value="Ocre (Mate/Satinado/Brillante) - Sinteplast 3 en 1">Ocre (Mate/Satinado/Brillante) - Sinteplast</option>
+            </optgroup>
+            <optgroup label='Esmalte Sintético Multiacción "Duracril"'>
+              <option value='Negro Mate "Duracrill" - Sintético Multiacción'>Negro Mate "Duracrill"</option>
+              <option value='Negro Satinado "Duracrill" - Sintético Multiacción'>Negro Satinado "Duracrill"</option>
+            </optgroup>
+            <optgroup label="Otro">
+              <option value="Personalizado / Otro Esmalte">Personalizado / Otro Esmalte</option>
+            </optgroup>
+          </select>
+          <p id="esmalte-ref-note" class="text-[11px] text-fae-silver mt-1.5 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-fae-orange"></span>
+            <span>Ref. Proveedor: 12 m²/L | Base planilla FAE: 10 m²/L</span>
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-fae-border/70">
+          <div>
+            <label for="input-rendimiento" class="block text-[11px] font-bold uppercase tracking-wider text-fae-silver mb-1">Rendimiento (m²/L)</label>
+            <div class="relative">
+              <input type="number" id="input-rendimiento" step="0.5" min="0.1" value="10" oninput="updateRendimiento(this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">m²/L</span>
+            </div>
+          </div>
+          <div class="bg-fae-dark/80 border border-fae-border rounded-xl p-2.5 flex flex-col justify-center">
+            <span class="text-[10px] uppercase font-bold text-fae-silver">Nota Técnica</span>
+            <span class="text-[11px] text-zinc-300 leading-tight mt-0.5">El rendimiento puede editarse según método de aplicación.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desglose de Subtotales por Sección -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-fae-silver mb-2">Desglose de Superficies (1 Mano)</h3>
+        
+        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/50">
+          <div class="flex items-center gap-2">
+            <span class="text-zinc-300">1. Largueros</span>
+            <span id="tag-largueros-status" class="text-[10px] px-1.5 py-0.5 rounded bg-fae-orange/20 text-fae-orange font-bold">Incluido</span>
+          </div>
+          <span id="res-sub-largueros" class="font-mono font-semibold text-white">0.00 m²</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/50">
+          <span class="text-zinc-300">2. Perfiles Normalizados</span>
+          <span id="res-sub-perfiles" class="font-mono font-semibold text-white">0.00 m²</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/50">
+          <span class="text-zinc-300">3. Alma (Fabricación)</span>
+          <span id="res-sub-alma" class="font-mono font-semibold text-white">0.00 m²</span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm py-1">
+          <span class="text-zinc-300">4. Alas (Fabricación)</span>
+          <span id="res-sub-alas" class="font-mono font-semibold text-white">0.00 m²</span>
+        </div>
+      </div>
+
+      <!-- Tarjetas de Resultados Finales de Alto Impacto -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Total M2 -->
+        <div class="col-span-2 bg-gradient-to-br from-fae-card to-fae-dark border border-fae-orange/50 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Total M² a Pintar (1 Mano)</span>
+            <p class="text-[11px] text-fae-silver mt-0.5">Superficie neta total computada</p>
+          </div>
+          <div class="text-right">
+            <span id="res-total-m2" class="text-2xl sm:text-3xl font-mono font-black text-white">0.00</span>
+            <span class="text-xs font-bold text-fae-silver ml-1">m²</span>
+          </div>
+        </div>
+
+        <!-- Litros 1 Mano -->
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-4">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-silver block">Total Lts (1 Mano)</span>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="res-lts-1" class="text-2xl font-mono font-extrabold text-white">0.00</span>
+            <span class="text-xs text-fae-silver font-semibold">Lts</span>
+          </div>
+        </div>
+
+        <!-- Litros 2 Manos -->
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-4">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orangeBright block">Total Lts (2 Manos)</span>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="res-lts-2" class="text-2xl font-mono font-extrabold text-fae-orangeBright">0.00</span>
+            <span class="text-xs text-fae-silver font-semibold">Lts</span>
+          </div>
+        </div>
+
+        <!-- Cantidad de Latas 20 Lts -->
+        <div class="col-span-2 bg-fae-orange text-white rounded-2xl p-4 shadow-xl shadow-fae-orange/20 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-white/90 block">Cantidad de Latas (20 Lts.)</span>
+            <span id="res-latas-exact" class="text-xs font-mono text-white/90 mt-0.5 block">Exacto: 0.00 latas</span>
+          </div>
+          <div class="text-right bg-black/25 px-4 py-2 rounded-xl border border-white/15">
+            <span id="res-latas-ceil" class="text-3xl font-mono font-black leading-none">0</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider block mt-0.5">Latas 20L</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón Principal de Exportar / Compartir PDF -->
+      <button onclick="openPdfModal()" class="w-full py-4 px-5 rounded-2xl bg-white hover:bg-zinc-100 text-fae-black font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl active:scale-[0.98] transition">
+        <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        Generar y Compartir Reporte PDF
+      </button>
+    </section>
+
+    <!-- Pie de página de autoría de la aplicación -->
+    <div class="pt-4 pb-2 text-center">
+      <p class="text-[11px] text-fae-silver/80 border-t border-fae-border/60 pt-3">
+        App generada por <span class="font-semibold text-white">Ing. Andrés Eduardo Altuve Pérez</span>
+      </p>
+    </div>
+
+  </main>
+
+  <!-- BARRA INFERIOR FIJA CON RESUMEN RÁPIDO EN TIEMPO REAL -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-fae-border px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div onclick="switchTab('resumen')" class="cursor-pointer flex items-center gap-3 sm:gap-5">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Total (1 Mano)</span>
+          <span id="bar-total-m2" class="text-sm sm:text-base font-mono font-extrabold text-white">0.00 m²</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">2 Manos</span>
+          <span id="bar-total-lts" class="text-sm sm:text-base font-mono font-extrabold text-fae-orangeBright">0.00 Lts</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Latas 20L</span>
+          <span id="bar-total-latas" class="text-sm sm:text-base font-mono font-extrabold text-white">0</span>
+        </div>
+      </div>
+
+      <button onclick="openPdfModal()" class="py-2.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/30 active:scale-95 transition shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Reporte PDF</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- LÓGICA DE DATOS, CÁLCULOS Y GENERACIÓN DE PDF -->
+  <script>
+    // =========================================================================
+    // 1. CATÁLOGOS EXACTOS DE LA PLANILLA EXCEL FAE
+    // =========================================================================
+
+    const PERFILES_CZ = [
+      { name: 'C80/40/15 1.6', m2: 0.3864 },
+      { name: 'C80/40/15 2', m2: 0.388 },
+      { name: 'C100/50/15 2', m2: 0.468 },
+      { name: 'C120/50/15 2', m2: 0.508 },
+      { name: 'C140/60/20 2', m2: 0.608 },
+      { name: 'C140/60/20 2.5', m2: 0.610 },
+      { name: 'C160/60/20 2', m2: 0.648 },
+      { name: 'C160/60/20 2.5', m2: 0.650 },
+      { name: 'C180/70/25 2', m2: 0.828 },
+      { name: 'C180/70/25 2.5', m2: 0.750 },
+      { name: 'C180/70/25 3.2', m2: 0.7528 },
+      { name: 'C200/80/30/2', m2: 0.848 },
+      { name: 'C200/80/30/2.5', m2: 0.850 },
+      { name: 'C200/80/30/3.2', m2: 0.8528 },
+      { name: 'C220/80/30/2', m2: 0.888 },
+      { name: 'C220/80/30/2.5', m2: 0.890 },
+      { name: 'C220/80/30/3.2', m2: 0.8928 },
+      { name: 'C240/80/30/2.5', m2: 0.930 },
+      { name: 'C240/80/30/3.2', m2: 0.9328 },
+      { name: 'Z220/80/25/2', m2: 0.868 },
+      { name: 'Z240/80/25/2', m2: 0.908 },
+      { name: 'Z260/80/25/2', m2: 0.948 }
+    ];
+
+    const PERFILES_UPN = [
+      { name: 'UPN 80', m2: 0.364 },
+      { name: 'UPN 100', m2: 0.426 },
+      { name: 'UPN 120', m2: 0.487 },
+      { name: 'UPN 140', m2: 0.550 },
+      { name: 'UPN 160', m2: 0.612 },
+      { name: 'UPN 180', m2: 0.673 },
+      { name: 'UPN 200', m2: 0.735 },
+      { name: 'UPN 220', m2: 0.798 },
+      { name: 'UPN 240', m2: 0.859 },
+      { name: 'UPN 260', m2: 0.922 },
+      { name: 'UPN 280', m2: 0.985 },
+      { name: 'UPN 300', m2: 1.048 }
+    ];
+
+    const PERFILES_IPN = [
+      { name: 'IPN 80', m2: 0.3358 },
+      { name: 'IPN 100', m2: 0.409 },
+      { name: 'IPN 120', m2: 0.4822 },
+      { name: 'IPN 140', m2: 0.5554 },
+      { name: 'IPN 160', m2: 0.6286 },
+      { name: 'IPN 180', m2: 0.7018 },
+      { name: 'IPN 200', m2: 0.775 },
+      { name: 'IPN 220', m2: 0.8482 },
+      { name: 'IPN 240', m2: 0.9214 },
+      { name: 'IPN 260', m2: 0.9908 },
+      { name: 'IPN 280', m2: 1.0562 },
+      { name: 'IPN 300', m2: 1.1216 }
+    ];
+
+    // Mapa rápido de búsqueda de m2 x ml
+    const PERFIL_M2_MAP = {};
+    [...PERFILES_CZ, ...PERFILES_UPN, ...PERFILES_IPN].forEach(p => {
+      PERFIL_M2_MAP[p.name] = p.m2;
+    });
+
+    // Generar opciones de secciones en mm (pasos de 25mm)
+    const SECCIONES_ALMA = [];
+    for (let s = 100; s <= 1500; s += 25) SECCIONES_ALMA.push(s);
+
+    const SECCIONES_ALAS = [];
+    for (let s = 100; s <= 500; s += 25) SECCIONES_ALAS.push(s);
+
+    // Fórmula exacta 2 caras para Alma y Alas: ((Seccion * 2) / 1000) + 0.032
+    function calcSeccionM2PerMl(seccionMm) {
+      const val = parseFloat(seccionMm) || 0;
+      if (val <= 0) return 0;
+      return ((val * 2) / 1000) + 0.032;
+    }
+
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN Y PERSISTENCIA
+    // =========================================================================
+    const STORAGE_KEY = 'fae_pintura_app_state_v1';
+
+    function getDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        obra: '',
+        fecha: today,
+        includeLargueros: true,
+        esmalte: 'Azul Adriático (Mate/Satinado/Brillante) - Sinteplast 3 en 1',
+        rendimiento: 10,
+        customLogoDataUrl: null,
+        largueros: [
+          { id: uid(), sector: 'CUBIERTA', posicion: '', perfil: 'C140/60/20 2', longitud: '', cantidad: '' },
+          { id: uid(), sector: 'CERRAMIENTO', posicion: '', perfil: 'C120/50/15 2', longitud: '', cantidad: '' }
+        ],
+        perfiles: [
+          { id: uid(), sector: 'VIGA', posicion: '', perfil: 'IPN 160', longitud: '', cantidad: '' },
+          { id: uid(), sector: 'COLUMNA', posicion: '', perfil: 'UPN 160', longitud: '', cantidad: '' }
+        ],
+        alma: [
+          { id: uid(), sector: 'VIGA', posicion: '', longitud: '', cantidad: '', seccion: 300 },
+          { id: uid(), sector: 'COLUMNA', posicion: '', longitud: '', cantidad: '', seccion: 350 }
+        ],
+        alas: [
+          { id: uid(), sector: 'VIGA', posicion: '', longitud: '', cantidad: '', seccion: 150 },
+          { id: uid(), sector: 'COLUMNA', posicion: '', longitud: '', cantidad: '', seccion: 175 }
+        ]
+      };
+    }
+
+    function uid() {
+      return Math.random().toString(36).substring(2, 9);
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...getDefaultState(), ...parsed };
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. RENDERIZADO DE INTERFAZ Y TARJETAS MÓVILES
+    // =========================================================================
+
+    function buildPerfilOptionsHTML(selectedValue, includeNormalizados = false) {
+      let html = '';
+      if (includeNormalizados) {
+        html += `<optgroup label="Perfiles IPN">`;
+        PERFILES_IPN.forEach(p => {
+          html += `<option value="${p.name}" ${p.name === selectedValue ? 'selected' : ''}>${p.name} (${p.m2} m²/ml)</option>`;
+        });
+        html += `</optgroup>`;
+
+        html += `<optgroup label="Perfiles UPN">`;
+        PERFILES_UPN.forEach(p => {
+          html += `<option value="${p.name}" ${p.name === selectedValue ? 'selected' : ''}>${p.name} (${p.m2} m²/ml)</option>`;
+        });
+        html += `</optgroup>`;
+      }
+
+      html += `<optgroup label="Perfiles C y Z">`;
+      PERFILES_CZ.forEach(p => {
+        html += `<option value="${p.name}" ${p.name === selectedValue ? 'selected' : ''}>${p.name} (${p.m2} m²/ml)</option>`;
+      });
+      html += `</optgroup>`;
+      return html;
+    }
+
+    function buildSeccionOptionsHTML(list, selectedValue) {
+      return list.map(val => {
+        const m2ml = calcSeccionM2PerMl(val).toFixed(3);
+        return `<option value="${val}" ${Number(val) === Number(selectedValue) ? 'selected' : ''}>${val} mm (${m2ml} m²/ml)</option>`;
+      }).join('');
+    }
+
+    function renderAllLists() {
+      renderSectionList('largueros');
+      renderSectionList('perfiles');
+      renderSectionList('alma');
+      renderSectionList('alas');
+      recalculateAll();
+    }
+
+    function renderSectionList(section) {
+      const container = document.getElementById(`list-${section}`);
+      const items = appState[section];
+
+      if (!items || items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-fae-card/40 border border-dashed border-fae-border rounded-2xl p-6 text-center text-xs text-fae-silver">
+            No hay filas cargadas en esta sección. Toca el botón inferior para agregar.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map((row, idx) => {
+        if (section === 'largueros' || section === 'perfiles') {
+          const m2ml = PERFIL_M2_MAP[row.perfil] || 0;
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const totalRowM2 = m2ml * long * cant;
+
+          const sectorOptions = section === 'largueros'
+            ? ['CUBIERTA', 'CERRAMIENTO', 'OTRO']
+            : ['VIGA', 'COLUMNA', 'ARRIOSTRAMIENTO', 'OTRO'];
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <!-- Cabecera de tarjeta: Índice, Sector y Botón Eliminar -->
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <select onchange="updateRow('${section}', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                    ${sectorOptions.map(s => `<option value="${s}" ${row.sector === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                  <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición (ej. P1)" oninput="updateRow('${section}', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+                </div>
+                <button onclick="removeRow('${section}', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Selector de Perfil -->
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Perfil</label>
+                <select onchange="updateRow('${section}', '${row.id}', 'perfil', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none">
+                  ${buildPerfilOptionsHTML(row.perfil, section === 'perfiles')}
+                </select>
+              </div>
+
+              <!-- Longitud, Cantidad y Resultado -->
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-4">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Long. (m)</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.longitud}" oninput="updateRow('${section}', '${row.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-3">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cant.</label>
+                  <input type="number" inputmode="numeric" step="1" min="0" placeholder="0" value="${row.cantidad}" oninput="updateRow('${section}', '${row.id}', 'cantidad', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-5 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-2 text-right">
+                  <span class="text-[9px] font-mono text-fae-silver block">${m2ml.toFixed(4)} m²/ml</span>
+                  <span id="row-m2-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${totalRowM2.toFixed(2)} m²</span>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          // Sección ALMA o ALAS
+          const seccionList = section === 'alma' ? SECCIONES_ALMA : SECCIONES_ALAS;
+          const m2ml = calcSeccionM2PerMl(row.seccion);
+          const long = parseFloat(row.longitud) || 0;
+          const cant = parseFloat(row.cantidad) || 0;
+          const totalRowM2 = m2ml * long * cant;
+
+          return `
+            <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
+              <!-- Cabecera -->
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
+                  <select onchange="updateRow('${section}', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                    <option value="VIGA" ${row.sector === 'VIGA' ? 'selected' : ''}>VIGA</option>
+                    <option value="COLUMNA" ${row.sector === 'COLUMNA' ? 'selected' : ''}>COLUMNA</option>
+                    <option value="OTRO" ${row.sector === 'OTRO' ? 'selected' : ''}>OTRO</option>
+                  </select>
+                  <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición (ej. V1)" oninput="updateRow('${section}', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+                </div>
+                <button onclick="removeRow('${section}', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Selector de Sección en mm -->
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Sección Chapa (mm) — 2 Caras</label>
+                <select onchange="updateRow('${section}', '${row.id}', 'seccion', Number(this.value))" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none">
+                  ${buildSeccionOptionsHTML(seccionList, row.seccion)}
+                </select>
+              </div>
+
+              <!-- Longitud, Cantidad y Resultado -->
+              <div class="grid grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-4">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Long. (m)</label>
+                  <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.longitud}" oninput="updateRow('${section}', '${row.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-3">
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cant.</label>
+                  <input type="number" inputmode="numeric" step="1" min="0" placeholder="0" value="${row.cantidad}" oninput="updateRow('${section}', '${row.id}', 'cantidad', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                </div>
+                <div class="col-span-5 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-2 text-right">
+                  <span id="row-m2ml-${row.id}" class="text-[9px] font-mono text-fae-silver block">${m2ml.toFixed(3)} m²/ml</span>
+                  <span id="row-m2-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${totalRowM2.toFixed(2)} m²</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 4. ACCIONES DE USUARIO Y CÁLCULOS EN TIEMPO REAL
+    // =========================================================================
+
+    function updateMeta(field, value) {
+      appState[field] = value;
+      saveState();
+    }
+
+    function toggleIncludeLargueros(checked) {
+      appState.includeLargueros = checked;
+      saveState();
+      recalculateAll();
+    }
+
+    function handleEsmalteChange(val) {
+      appState.esmalte = val;
+      const noteEl = document.getElementById('esmalte-ref-note');
+      if (val.includes('Duracrill')) {
+        noteEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-fae-orange"></span><span>Ref. Proveedor: 12 a 15 m²/L | Base planilla FAE: 10 m²/L</span>`;
+      } else if (val.includes('Sinteplast')) {
+        noteEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-fae-orange"></span><span>Ref. Proveedor: 12 m²/L | Base planilla FAE: 10 m²/L</span>`;
+      } else {
+        noteEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-fae-orange"></span><span>Ingrese el rendimiento técnico del fabricante</span>`;
+      }
+      saveState();
+    }
+
+    function updateRendimiento(val) {
+      const num = parseFloat(val);
+      appState.rendimiento = num > 0 ? num : 0;
+      saveState();
+      recalculateAll();
+    }
+
+    function addRow(section) {
+      const newId = uid();
+      if (section === 'largueros') {
+        appState.largueros.push({ id: newId, sector: 'CUBIERTA', posicion: '', perfil: 'C140/60/20 2', longitud: '', cantidad: '' });
+      } else if (section === 'perfiles') {
+        appState.perfiles.push({ id: newId, sector: 'VIGA', posicion: '', perfil: 'IPN 160', longitud: '', cantidad: '' });
+      } else if (section === 'alma') {
+        appState.alma.push({ id: newId, sector: 'VIGA', posicion: '', longitud: '', cantidad: '', seccion: 300 });
+      } else if (section === 'alas') {
+        appState.alas.push({ id: newId, sector: 'VIGA', posicion: '', longitud: '', cantidad: '', seccion: 150 });
+      }
+      saveState();
+      renderSectionList(section);
+      recalculateAll();
+      showToast('Fila agregada');
+    }
+
+    function removeRow(section, id) {
+      appState[section] = appState[section].filter(r => r.id !== id);
+      saveState();
+      renderSectionList(section);
+      recalculateAll();
+    }
+
+    function updateRow(section, id, field, value) {
+      const row = appState[section].find(r => r.id === id);
+      if (!row) return;
+      row[field] = value;
+      saveState();
+
+      // Actualizar celda de resultado de la fila sin perder el foco del input
+      let m2ml = 0;
+      if (section === 'largueros' || section === 'perfiles') {
+        m2ml = PERFIL_M2_MAP[row.perfil] || 0;
+      } else {
+        m2ml = calcSeccionM2PerMl(row.seccion);
+        const m2mlEl = document.getElementById(`row-m2ml-${id}`);
+        if (m2mlEl) m2mlEl.textContent = `${m2ml.toFixed(3)} m²/ml`;
+      }
+      const long = parseFloat(row.longitud) || 0;
+      const cant = parseFloat(row.cantidad) || 0;
+      const rowM2 = m2ml * long * cant;
+
+      const rowM2El = document.getElementById(`row-m2-${id}`);
+      if (rowM2El) rowM2El.textContent = `${rowM2.toFixed(2)} m²`;
+
+      recalculateAll();
+    }
+
+    function computeTotals() {
+      const sumLargueros = appState.largueros.reduce((acc, r) => {
+        const m2ml = PERFIL_M2_MAP[r.perfil] || 0;
+        return acc + (m2ml * (parseFloat(r.longitud) || 0) * (parseFloat(r.cantidad) || 0));
+      }, 0);
+
+      const sumPerfiles = appState.perfiles.reduce((acc, r) => {
+        const m2ml = PERFIL_M2_MAP[r.perfil] || 0;
+        return acc + (m2ml * (parseFloat(r.longitud) || 0) * (parseFloat(r.cantidad) || 0));
+      }, 0);
+
+      const sumAlma = appState.alma.reduce((acc, r) => {
+        const m2ml = calcSeccionM2PerMl(r.seccion);
+        return acc + (m2ml * (parseFloat(r.longitud) || 0) * (parseFloat(r.cantidad) || 0));
+      }, 0);
+
+      const sumAlas = appState.alas.reduce((acc, r) => {
+        const m2ml = calcSeccionM2PerMl(r.seccion);
+        return acc + (m2ml * (parseFloat(r.longitud) || 0) * (parseFloat(r.cantidad) || 0));
+      }, 0);
+
+      const totalM2 = (appState.includeLargueros ? sumLargueros : 0) + sumPerfiles + sumAlma + sumAlas;
+      const rend = parseFloat(appState.rendimiento) || 0;
+      const lts1Mano = rend > 0 ? (totalM2 / rend) : 0;
+      const lts2Manos = lts1Mano * 2;
+      const latasExact = lts2Manos / 20;
+      const latasCeil = Math.ceil(latasExact - 0.0001);
+
+      return {
+        sumLargueros,
+        sumPerfiles,
+        sumAlma,
+        sumAlas,
+        totalM2,
+        rend,
+        lts1Mano,
+        lts2Manos,
+        latasExact,
+        latasCeil: latasExact > 0 ? latasCeil : 0
+      };
+    }
+
+    function recalculateAll() {
+      const t = computeTotals();
+
+      // Badges de navegación
+      document.getElementById('badge-largueros').textContent = t.sumLargueros.toFixed(1);
+      document.getElementById('badge-perfiles').textContent = t.sumPerfiles.toFixed(1);
+      document.getElementById('badge-alma').textContent = t.sumAlma.toFixed(1);
+      document.getElementById('badge-alas').textContent = t.sumAlas.toFixed(1);
+
+      // Subtotales en encabezados de cada pestaña
+      document.getElementById('subtotal-largueros').textContent = `${t.sumLargueros.toFixed(2)} m²`;
+      document.getElementById('subtotal-perfiles').textContent = `${t.sumPerfiles.toFixed(2)} m²`;
+      document.getElementById('subtotal-alma').textContent = `${t.sumAlma.toFixed(2)} m²`;
+      document.getElementById('subtotal-alas').textContent = `${t.sumAlas.toFixed(2)} m²`;
+
+      // Pestaña Resumen
+      document.getElementById('res-sub-largueros').textContent = `${t.sumLargueros.toFixed(2)} m²`;
+      document.getElementById('res-sub-perfiles').textContent = `${t.sumPerfiles.toFixed(2)} m²`;
+      document.getElementById('res-sub-alma').textContent = `${t.sumAlma.toFixed(2)} m²`;
+      document.getElementById('res-sub-alas').textContent = `${t.sumAlas.toFixed(2)} m²`;
+
+      const tagLarg = document.getElementById('tag-largueros-status');
+      if (appState.includeLargueros) {
+        tagLarg.textContent = 'Incluido';
+        tagLarg.className = 'text-[10px] px-1.5 py-0.5 rounded bg-fae-orange/20 text-fae-orange font-bold';
+      } else {
+        tagLarg.textContent = 'Excluido';
+        tagLarg.className = 'text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold';
+      }
+
+      document.getElementById('res-total-m2').textContent = t.totalM2.toFixed(2);
+      document.getElementById('res-lts-1').textContent = t.lts1Mano.toFixed(2);
+      document.getElementById('res-lts-2').textContent = t.lts2Manos.toFixed(2);
+      document.getElementById('res-latas-exact').textContent = `Exacto: ${t.latasExact.toFixed(2)} latas`;
+      document.getElementById('res-latas-ceil').textContent = t.latasCeil;
+
+      // Barra inferior fija
+      document.getElementById('bar-total-m2').textContent = `${t.totalM2.toFixed(2)} m²`;
+      document.getElementById('bar-total-lts').textContent = `${t.lts2Manos.toFixed(2)} Lts`;
+      document.getElementById('bar-total-latas').textContent = `${t.latasCeil} (${t.latasExact.toFixed(1)})`;
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN POR PESTAÑAS, TOASTS Y MODALES
+    // =========================================================================
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`section-${tabName}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20';
+          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } else {
+          btn.className = 'tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border hover:text-white';
+        }
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderColor = type === 'error' ? 'border-red-500' : 'border-fae-orange';
+      el.className = `bg-fae-card border ${borderColor} text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center justify-between gap-2 transition-all duration-300`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function confirmResetApp() {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = 'Nueva Obra / Limpiar Datos';
+      document.getElementById('confirm-message').textContent = 'Se borrarán todos los datos cargados actualmente para iniciar un cálculo limpio. ¿Deseas continuar?';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('confirm-cancel').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('confirm-ok').onclick = () => {
+        const preservedLogo = appState.customLogoDataUrl;
+        appState = getDefaultState();
+        appState.customLogoDataUrl = preservedLogo;
+        saveState();
+        syncInputsWithState();
+        renderAllLists();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        switchTab('largueros');
+        showToast('Planilla reiniciada correctamente');
+      };
+    }
+
+    function openPdfModal() {
+      const t = computeTotals();
+      document.getElementById('modal-summary-obra').textContent = appState.obra.trim() || 'Sin especificar';
+      document.getElementById('modal-summary-m2').textContent = `${t.totalM2.toFixed(2)} m²`;
+      document.getElementById('modal-summary-lts').textContent = `${t.lts2Manos.toFixed(2)} Lts`;
+      document.getElementById('modal-summary-latas').textContent = `${t.latasCeil} latas (${t.latasExact.toFixed(2)})`;
+
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePdfModal() {
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        appState.customLogoDataUrl = e.target.result;
+        saveState();
+        applyLogoVisual();
+        showToast('Logotipo actualizado');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyLogoVisual() {
+      const svgEl = document.getElementById('fae-svg-logo');
+      const imgEl = document.getElementById('custom-logo-img');
+      if (appState.customLogoDataUrl) {
+        svgEl.classList.add('hidden');
+        imgEl.src = appState.customLogoDataUrl;
+        imgEl.classList.remove('hidden');
+      } else {
+        svgEl.classList.remove('hidden');
+        imgEl.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 6. GENERACIÓN DE REPORTE PDF PROFESIONAL A4 (jsPDF + AutoTable)
+    // =========================================================================
+
+    function getFaeLogoPngDataUrl() {
+      return new Promise((resolve) => {
+        if (appState.customLogoDataUrl) {
+          resolve(appState.customLogoDataUrl);
+          return;
+        }
+        const svgElement = document.getElementById('fae-svg-logo');
+        const svgData = new XMLSerializer().serializeToString(svgElement);
+        const canvas = document.createElement('canvas');
+        canvas.width = 680;
+        canvas.height = 270;
+        const ctx = canvas.getContext('2d');
+        const img = new Image();
+        const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+
+        img.onload = function() {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = function() {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+        img.src = url;
+      });
+    }
+
+    async function generateAndSharePDF(mode = 'download') {
+      closePdfModal();
+      showToast('Generando reporte PDF...');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const t = computeTotals();
+
+        // 1. BANNER SUPERIOR CORPORATIVO NEGRO + NARANJA FAE
+        doc.setFillColor(10, 10, 10);
+        doc.rect(0, 0, pageWidth, 36, 'F');
+        // Línea naranja característica
+        doc.setFillColor(232, 106, 23);
+        doc.rect(0, 36, pageWidth, 2.2, 'F');
+
+        // Insertar Logo FAE en la esquina superior izquierda
+        const logoPng = await getFaeLogoPngDataUrl();
+        if (logoPng) {
+          doc.addImage(logoPng, 'PNG', 12, 4, 66, 26);
+        } else {
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(18);
+          doc.text('FAE', 14, 18);
+          doc.setFontSize(8);
+          doc.text('FABRICACIÓN DE ESTRUCTURAS S.A.', 14, 24);
+        }
+
+        // Título del documento a la derecha del encabezado
+        doc.setTextColor(232, 106, 23);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('CÓMPUTO TÉCNICO DE PINTURA', pageWidth - 14, 13, { align: 'right' });
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(13.5);
+        doc.text('CÁLCULO ESTIMADO DE ESMALTE', pageWidth - 14, 21, { align: 'right' });
+
+        doc.setTextColor(180, 180, 185);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        const fechaFormateada = appState.fecha ? appState.fecha.split('-').reverse().join('/') : '-';
+        doc.text(`Fecha de emisión: ${fechaFormateada}`, pageWidth - 14, 28, { align: 'right' });
+
+        // 2. CAJA DE DATOS DE OBRA
+        let yPos = 44;
+        doc.setFillColor(245, 245, 247);
+        doc.setDrawColor(220, 220, 225);
+        doc.roundedRect(14, yPos, pageWidth - 28, 16, 2, 2, 'FD');
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.text('OBRA / PROYECTO:', 18, yPos + 6);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(10);
+        doc.text((appState.obra.trim() || 'NO ESPECIFICADA').toUpperCase(), 18, yPos + 12);
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFontSize(8);
+        doc.text('FECHA DE OBRA:', pageWidth - 55, yPos + 6);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(10);
+        doc.text(fechaFormateada, pageWidth - 55, yPos + 12);
+
+        yPos += 22;
+
+        // Función auxiliar para dibujar tablas de cada sección
+        const renderSectionTable = (title, rowsData, subtotalVal, extraNote = '') => {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.setTextColor(20, 20, 22);
+          doc.text(`${title} ${extraNote}`, 14, yPos);
+
+          doc.setTextColor(232, 106, 23);
+          doc.text(`Subtotal: ${subtotalVal.toFixed(2)} m²`, pageWidth - 14, yPos, { align: 'right' });
+          yPos += 2;
+
+          doc.autoTable({
+            startY: yPos,
+            margin: { left: 14, right: 14 },
+            head: [['Sector', 'Posición', 'Detalle / Sección', 'Long. (m)', 'Cant.', 'm² / ml', 'M² (1 mano)']],
+            body: rowsData.length > 0 ? rowsData : [['-', '-', 'Sin ítems cargados', '-', '-', '-', '0.00']],
+            theme: 'grid',
+            styles: { fontSize: 7.8, cellPadding: 2, textColor: [30, 30, 35], lineColor: [220, 220, 225], lineWidth: 0.2 },
+            headStyles: { fillColor: [28, 28, 30], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+            columnStyles: {
+              0: { cellWidth: 26, fontStyle: 'bold' },
+              1: { cellWidth: 22 },
+              2: { cellWidth: 'auto' },
+              3: { cellWidth: 18, halign: 'right' },
+              4: { cellWidth: 14, halign: 'right' },
+              5: { cellWidth: 20, halign: 'right' },
+              6: { cellWidth: 24, halign: 'right', fontStyle: 'bold' }
+            }
+          });
+
+          yPos = doc.lastAutoTable.finalY + 7;
+        };
+
+        // Preparar filas activas (o todas si tienen datos)
+        const mapPerfilRows = (arr) => arr
+          .filter(r => (parseFloat(r.longitud) || 0) > 0 || (parseFloat(r.cantidad) || 0) > 0)
+          .map(r => {
+            const m2ml = PERFIL_M2_MAP[r.perfil] || 0;
+            const l = parseFloat(r.longitud) || 0;
+            const c = parseFloat(r.cantidad) || 0;
+            return [r.sector, r.posicion || '-', r.perfil, l.toFixed(2), c, m2ml.toFixed(4), (m2ml * l * c).toFixed(2)];
+          });
+
+        const mapChapaRows = (arr) => arr
+          .filter(r => (parseFloat(r.longitud) || 0) > 0 || (parseFloat(r.cantidad) || 0) > 0)
+          .map(r => {
+            const m2ml = calcSeccionM2PerMl(r.seccion);
+            const l = parseFloat(r.longitud) || 0;
+            const c = parseFloat(r.cantidad) || 0;
+            return [r.sector, r.posicion || '-', `Sección ${r.seccion} mm (2 caras)`, l.toFixed(2), c, m2ml.toFixed(3), (m2ml * l * c).toFixed(2)];
+          });
+
+        renderSectionTable(
+          '1. LARGUEROS',
+          mapPerfilRows(appState.largueros),
+          t.sumLargueros,
+          appState.includeLargueros ? '(Incluido en Total)' : '(No incluido en Total)'
+        );
+
+        renderSectionTable(
+          '2. PERFILES NORMALIZADOS (Vigas / Columnas)',
+          mapPerfilRows(appState.perfiles),
+          t.sumPerfiles
+        );
+
+        renderSectionTable(
+          '3. ALMA — FABRICACIÓN (Vigas / Columnas)',
+          mapChapaRows(appState.alma),
+          t.sumAlma
+        );
+
+        renderSectionTable(
+          '4. ALAS — FABRICACIÓN (Vigas / Columnas)',
+          mapChapaRows(appState.alas),
+          t.sumAlas
+        );
+
+        // 3. CUADRO FINAL DE ESMALTE Y CONSUMO (Verificar salto de página si queda poco espacio)
+        if (yPos > 230) {
+          doc.addPage();
+          yPos = 20;
+        }
+
+        doc.setFillColor(20, 20, 22);
+        doc.roundedRect(14, yPos, pageWidth - 28, 48, 2.5, 2.5, 'F');
+        // Borde naranja izquierdo
+        doc.setFillColor(232, 106, 23);
+        doc.rect(14, yPos, 3, 48, 'F');
+
+        doc.setTextColor(232, 106, 23);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.text('RESUMEN FINAL DE CONSUMO DE ESMALTE', 21, yPos + 7);
+
+        doc.setTextColor(210, 210, 215);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.text(`Esmalte seleccionado: ${appState.esmalte}`, 21, yPos + 13.5);
+        doc.text(`Rendimiento aplicado: ${t.rend} m² por litro (1 mano)`, 21, yPos + 19);
+
+        // 4 Bloques métricos dentro del resumen final
+        const boxY = yPos + 24;
+        const boxW = (pageWidth - 42) / 4;
+
+        const metrics = [
+          { label: 'TOTAL M² (1 MANO)', val: `${t.totalM2.toFixed(2)} m²`, highlight: false },
+          { label: 'TOTAL LTS (1 MANO)', val: `${t.lts1Mano.toFixed(2)} Lts`, highlight: false },
+          { label: 'TOTAL LTS (2 MANOS)', val: `${t.lts2Manos.toFixed(2)} Lts`, highlight: false },
+          { label: 'LATAS (20 LTS.)', val: `${t.latasCeil} (${t.latasExact.toFixed(2)})`, highlight: true }
+        ];
+
+        metrics.forEach((m, i) => {
+          const bx = 21 + i * (boxW + 2.3);
+          doc.setFillColor(m.highlight ? 232 : 36, m.highlight ? 106 : 36, m.highlight ? 23 : 40);
+          doc.roundedRect(bx, boxY, boxW, 19, 1.5, 1.5, 'F');
+
+          doc.setTextColor(m.highlight ? 255 : 170, m.highlight ? 255 : 170, m.highlight ? 255 : 175);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.5);
+          doc.text(m.label, bx + boxW / 2, boxY + 6.5, { align: 'center' });
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(10);
+          doc.text(m.val, bx + boxW / 2, boxY + 14.5, { align: 'center' });
+        });
+
+        // Pie de página
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+          doc.setPage(i);
+          doc.setFontSize(7.5);
+          doc.setTextColor(130, 130, 135);
+          doc.text(
+            `FAE Fabricación de Estructuras S.A. — Reporte generado automáticamente · Página ${i} de ${pageCount}`,
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 11.5,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(105, 105, 112);
+          doc.text(
+            'App generada por Ing. Andrés Eduardo Altuve Pérez',
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 7,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'normal');
+        }
+
+        const safeObra = (appState.obra.trim() || 'Obra').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `FAE_Calculo_Esmalte_${safeObra}_${appState.fecha || 'reporte'}.pdf`;
+
+        if (mode === 'share' && navigator.share) {
+          const pdfBlob = doc.output('blob');
+          const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `Cálculo de Esmalte - ${appState.obra || 'FAE Estructuras'}`,
+              text: `Reporte de cálculo estimado de pintura (${t.totalM2.toFixed(2)} m² | ${t.lts2Manos.toFixed(2)} Lts | ${t.latasCeil} latas de 20L).`,
+              files: [file]
+            });
+            showToast('Reporte compartido');
+            return;
+          }
+        }
+
+        // Descarga directa (por defecto o si el navegador no soporta compartir archivos)
+        doc.save(fileName);
+        showToast('PDF descargado en tu dispositivo');
+      } catch (err) {
+        console.error('Error al generar PDF:', err);
+        showToast('Hubo un problema al generar el PDF', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 7. INICIALIZACIÓN DE LA APLICACIÓN
+    // =========================================================================
+    function syncInputsWithState() {
+      document.getElementById('input-obra').value = appState.obra || '';
+      document.getElementById('input-fecha').value = appState.fecha || new Date().toISOString().split('T')[0];
+      document.getElementById('toggle-include-largueros').checked = !!appState.includeLargueros;
+      document.getElementById('select-esmalte').value = appState.esmalte;
+      document.getElementById('input-rendimiento').value = appState.rendimiento;
+      applyLogoVisual();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputsWithState();
+      renderAllLists();
+    });
+  </script>
+</body>
+</html>
