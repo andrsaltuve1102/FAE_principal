@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FAE - Aplicaciones</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <style>
+    :root {
+      --naranja: #FF6600;
+      --negro: #111111;
+      --card: #1C1C1C;
+      --blanco: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--negro);
+      color: var(--blanco);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #000000;
+      padding: 16px;
+      text-align: center;
+      border-bottom: 3px solid var(--naranja);
+    }
+    header h1 { font-size: 1.2rem; }
+    header span { color: var(--naranja); }
+
+    .grid-apps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      padding: 18px;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      align-content: start;
+    }
+    .app-btn {
+      background: var(--card);
+      border: 1px solid #333;
+      border-radius: 14px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+    }
+    .app-btn:active {
+      transform: scale(0.97);
+      border-color: var(--naranja);
+    }
+    .app-btn img {
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 6px;
+      margin-bottom: 10px;
+    }
+    .app-btn strong {
+      font-size: 0.9rem;
+      line-height: 1.25;
+    }
+
+    #visor {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #FFFFFF;
+      z-index: 999;
+      flex-direction: column;
+    }
+    .topbar {
+      height: 48px;
+      background: var(--negro);
+      color: var(--blanco);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 2px solid var(--naranja);
+    }
+    .btn-back {
+      background: var(--naranja);
+      color: var(--blanco);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+    }
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 0.78rem;
+      color: #A0A0A0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span>FAE</span> / Herramientas</h1>
+  </header>
+
+  <main class="grid-apps">
+    <!-- Duplica o edita este bloque .app-btn por cada HTML que tengas -->
+    <button class="app-btn" onclick="abrirApp('TU_ARCHIVO_1.html', 'App 1')">
+      <img src="TU_ICONO_1.png" alt="App 1">
+      <strong>App 1</strong>
+    </button>
+
+    <button class="app-btn" onclick="abrirApp('TU_ARCHIVO_2.html', 'App 2')">
+      <img src="TU_ICONO_2.png" alt="App 2">
+      <strong>App 2</strong>
+    </button>
+
+    <button class="app-btn" onclick="abrirApp('TU_ARCHIVO_3.html', 'App 3')">
+      <img src="TU_ICONO_3.png" alt="App 3">
+      <strong>App 3</strong>
+    </button>
+  </main>
+
+  <footer>App desarrollada por Ing. Andrés Eduardo Altuve Pérez</footer>
+
+  <div id="visor">
+    <div class="topbar">
+      <button class="btn-back" onclick="cerrarApp()">← Menú</button>
+      <span id="visor-titulo" style="font-size: 0.9rem; font-weight: 600;"></span>
+      <span style="width: 56px;"></span>
+    </div>
+    <iframe id="visor-frame" src=""></iframe>
+  </div>
+
+  <script>
+    function abrirApp(archivo, titulo) {
+      document.getElementById('visor-titulo').textContent = titulo;
+      document.getElementById('visor-frame').src = archivo;
+      document.getElementById('visor').style.display = 'flex';
+    }
+    function cerrarApp() {
+      document.getElementById('visor').style.display = 'none';
+      document.getElementById('visor-frame').src = '';
+    }
+  </script>
+
+</body>
+</html>
