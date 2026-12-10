@@ -169,8 +169,8 @@
     <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0">
-          <div id="logo-wrapper" onclick="document.getElementById('logo-upload').click()" title="Tocar para personalizar logo" class="cursor-pointer shrink-0 relative group">
-            <img id="fae-official-logo" src="" class="h-11 sm:h-13 w-auto object-contain rounded" alt="Logo FAE" />
+          <div id="logo-wrapper" onclick="document.getElementById('logo-upload').click()" title="Tocar para cambiar o restaurar logo" class="cursor-pointer shrink-0 relative group">
+            <img id="fae-official-logo" src="" class="h-12 sm:h-14 w-auto object-contain rounded border border-fae-border/60" alt="FAE — Fabricación de Estructuras S.A." />
             <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
           </div>
 
@@ -516,7 +516,7 @@
         </div>
       </div>
 
-      <!-- Plan de Corte Detallado por Barra (Colapsable / Visual) -->
+      <!-- Plan de Corte Detallado por Barra -->
       <div id="cutting-plan-box" class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 hidden">
         <div class="flex items-center justify-between border-b border-fae-border/70 pb-2">
           <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Esquema de Aprovechamiento por Barra (12.000 mm)</span>
@@ -569,17 +569,53 @@
 
   <script>
     // =========================================================================
-    // 1. LOGO OFICIAL FAE (SVG Vectorial Nítido + Opción de Logo Personalizado)
+    // 1. LOGO OFICIAL FAE — FABRICACIÓN DE ESTRUCTURAS S.A.
     // =========================================================================
     const DEFAULT_FAE_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 75">
-        <rect width="220" height="75" rx="8" fill="#14171C"/>
-        <path d="M18 16 H58 L52 27 H31 V33 H49 L44 43 H31 V59 H18 Z" fill="#F36F13"/>
-        <path d="M68 16 H84 L100 59 H86 L83 50 H69 L66 59 H53 Z M72 40 H80 L76 27 Z" fill="#FFFFFF"/>
-        <path d="M106 16 H144 V26 H119 V33 H140 V42 H119 V49 H145 V59 H106 Z" fill="#FFFFFF"/>
-        <text x="155" y="33" fill="#9AA3B2" font-family="Arial, sans-serif" font-size="9" font-weight="bold">INGENIERÍA</text>
-        <text x="155" y="45" fill="#9AA3B2" font-family="Arial, sans-serif" font-size="9" font-weight="bold">ESTRUCTURAL</text>
-        <rect x="155" y="51" width="48" height="3" fill="#F36F13"/>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 165">
+        <defs>
+          <linearGradient id="faeGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="55%" stop-color="#F1F3F5"/>
+            <stop offset="100%" stop-color="#C5CCD4"/>
+          </linearGradient>
+          <linearGradient id="faeGradF" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="70%" stop-color="#ECEFF2"/>
+            <stop offset="100%" stop-color="#AEB6C2"/>
+          </linearGradient>
+          <linearGradient id="faeGradE" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#D5DBE2"/>
+          </linearGradient>
+          <filter id="dropShadow" x="-15%" y="-15%" width="135%" height="135%">
+            <feDropShadow dx="-4" dy="3" stdDeviation="3.2" flood-color="#000000" flood-opacity="0.85"/>
+          </filter>
+        </defs>
+
+        <!-- Fondo negro corporativo -->
+        <rect width="440" height="165" fill="#050505"/>
+
+        <!-- Letra F inclinada -->
+        <polygon points="136,22 214,22 204,43 153,43 145,60 190,60 181,79 136,79 112,126 83,126" fill="url(#faeGradF)"/>
+
+        <!-- Letra E inclinada (detrás de A) -->
+        <polygon points="244,22 325,22 315,43 261,43 253,61 299,61 290,80 244,80 235,103 295,103 285,126 202,126" fill="url(#faeGradE)"/>
+
+        <!-- Sombra proyectada sobre la A -->
+        <polygon points="214,22 232,22 192,126 174,126" fill="#050505" opacity="0.55"/>
+
+        <!-- Letra A central entrelazada -->
+        <g filter="url(#dropShadow)">
+          <path d="M214,22 L236,22 L248,126 L221,126 L218,101 L179,101 L166,126 L138,126 Z M189,82 L215,82 L212,48 Z" fill="url(#faeGradA)"/>
+        </g>
+
+        <!-- Subtítulo corporativo -->
+        <text x="83" y="145" fill="#FFFFFF" font-family="'Inter', Arial, sans-serif" font-size="12.5" font-weight="800" letter-spacing="1.4">FABRICACIÓN DE ESTRUCTURAS</text>
+        <text x="342" y="145" fill="#FFFFFF" font-family="'Inter', Arial, sans-serif" font-size="8.5" font-weight="800" letter-spacing="0.6">S.A.</text>
+
+        <!-- Franja naranja inferior -->
+        <rect x="78" y="155" width="362" height="10" fill="#F36F13"/>
       </svg>
     `);
 
@@ -1295,11 +1331,34 @@
       document.getElementById('fae-official-logo').src = appState.customLogoDataUrl || DEFAULT_FAE_LOGO;
     }
 
+    function rasterizeLogoForPDF(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const targetW = 440;
+          const targetH = Math.round((img.height / (img.width || 1)) * targetW) || 165;
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          resolve({
+            pngDataUrl: canvas.toDataURL('image/png'),
+            ratio: targetH / targetW
+          });
+        };
+        img.onerror = function() {
+          resolve(null);
+        };
+        img.src = dataUrl;
+      });
+    }
+
     // =========================================================================
     // 7. DIBUJO VECTORIAL DEL ESQUEMA GEOMÉTRICO EN EL PDF
     // =========================================================================
     function drawGeometricDiagramPDF(doc, x, y, width, height, t) {
-      // Marco oscuro técnico igual a la interfaz FAE
       doc.setFillColor(17, 20, 25);
       doc.setDrawColor(42, 48, 59);
       doc.setLineWidth(0.3);
@@ -1308,14 +1367,12 @@
       const sx = (vx) => x + (vx / 720) * width;
       const sy = (vy) => y + (vy / 350) * height;
 
-      // Encabezado superior de cotas
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(6.8);
       doc.setTextColor(243, 111, 19);
       doc.text('EJE VIGA A', sx(120), sy(23), { align: 'center' });
       doc.text('EJE VIGA B', sx(600), sy(23), { align: 'center' });
 
-      // Notas superiores de cartabón y roscado
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.4);
       doc.setTextColor(185, 195, 210);
@@ -1323,7 +1380,6 @@
       doc.setTextColor(52, 211, 153);
       doc.text(`• Long. roscado: ${fmtInt(t.longRoscado)} mm (c/ext.)`, sx(425), sy(42));
 
-      // Líneas de eje verticales discontinuas
       doc.setDrawColor(243, 111, 19);
       doc.setLineWidth(0.35);
       doc.setLineDashPattern([1.5, 1], 0);
@@ -1331,7 +1387,6 @@
       doc.line(sx(600), sy(30), sx(600), sy(302));
       doc.setLineDashPattern([], 0);
 
-      // Perfil Viga A (Izquierda)
       doc.setFillColor(32, 38, 48);
       doc.setDrawColor(110, 125, 145);
       doc.setLineWidth(0.4);
@@ -1339,7 +1394,6 @@
       doc.setDrawColor(85, 98, 115);
       doc.line(sx(120), sy(48), sx(120), sy(270));
 
-      // Cota Alas en Viga A
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(6.2);
       doc.setTextColor(255, 255, 255);
@@ -1347,14 +1401,12 @@
       doc.setTextColor(243, 111, 19);
       doc.text(`${fmtInt(t.alas)} mm`, sx(102), sy(164), { align: 'center' });
 
-      // Perfil Viga B (Derecha)
       doc.setFillColor(32, 38, 48);
       doc.setDrawColor(110, 125, 145);
       doc.rect(sx(565), sy(48), sx(635) - sx(565), sy(270) - sy(48), 'FD');
       doc.setDrawColor(85, 98, 115);
       doc.line(sx(600), sy(48), sx(600), sy(270));
 
-      // Cartabón Superior Izquierdo
       doc.setFillColor(46, 55, 70);
       doc.setDrawColor(160, 172, 190);
       doc.setLineWidth(0.35);
@@ -1373,7 +1425,6 @@
       doc.setFillColor(243, 111, 19);
       doc.circle(sx(176), sy(93), 1.1, 'F');
 
-      // Cartabón Inferior Derecho
       doc.setFillColor(46, 55, 70);
       doc.setDrawColor(160, 172, 190);
       doc.lines(
@@ -1391,7 +1442,6 @@
       doc.setFillColor(243, 111, 19);
       doc.circle(sx(544), sy(227), 1.1, 'F');
 
-      // Catetos auxiliares C y D (Celeste discontinuo)
       doc.setDrawColor(56, 189, 248);
       doc.setLineWidth(0.35);
       doc.setLineDashPattern([1.2, 1], 0);
@@ -1399,7 +1449,6 @@
       doc.line(sx(544), sy(93), sx(544), sy(227));
       doc.setLineDashPattern([], 0);
 
-      // Etiqueta Cateto C
       doc.setFillColor(11, 12, 14);
       doc.roundedRect(sx(255), sy(72), sx(465) - sx(255), sy(90) - sy(72), 1, 1, 'F');
       doc.setFont('helvetica', 'bold');
@@ -1407,7 +1456,6 @@
       doc.setTextColor(56, 189, 248);
       doc.text(`C = Ejes - Alas - 2×Cartabón (-${fmtInt(t.descuentoEjes)} mm)`, sx(360), sy(83.5), { align: 'center' });
 
-      // Etiqueta Cateto D
       doc.setFillColor(11, 12, 14);
       doc.roundedRect(sx(552), sy(146), sx(706) - sx(552), sy(175) - sy(146), 1, 1, 'F');
       doc.setFontSize(6.1);
@@ -1418,7 +1466,6 @@
       doc.setTextColor(170, 180, 195);
       doc.text('(sentido de viga)', sx(629), sy(169), { align: 'center' });
 
-      // Tensor diagonal (Amarillo) + extremos roscados (Verde esmeralda)
       doc.setDrawColor(250, 204, 21);
       doc.setLineWidth(1.0);
       doc.line(sx(176), sy(93), sx(544), sy(227));
@@ -1428,7 +1475,6 @@
       doc.line(sx(176), sy(93), sx(226), sy(111.2));
       doc.line(sx(494), sy(208.8), sx(544), sy(227));
 
-      // Cuadro central de fórmulas E y F
       doc.setFillColor(11, 12, 14);
       doc.setDrawColor(250, 204, 21);
       doc.setLineWidth(0.35);
@@ -1443,7 +1489,6 @@
       doc.setTextColor(52, 211, 153);
       doc.text(`F = Corte Hierro Liso = E - ${fmtInt(t.descuentoRoscado)} mm`, sx(355), sy(189), { align: 'center' });
 
-      // Cota inferior: Distancia entre ejes
       doc.setDrawColor(255, 255, 255);
       doc.setLineWidth(0.4);
       doc.line(sx(120), sy(316), sx(600), sy(316));
@@ -1481,16 +1526,19 @@
         doc.setFillColor(243, 111, 19);
         doc.rect(0, 34, pageWidth, 2.2, 'F');
 
-        if (appState.customLogoDataUrl) {
-          doc.addImage(appState.customLogoDataUrl, 'JPEG', 12, 4, 44, 26);
-        } else {
-          doc.setTextColor(243, 111, 19);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(22);
-          doc.text('FAE', 14, 20);
-          doc.setTextColor(180, 185, 195);
-          doc.setFontSize(7.5);
-          doc.text('FABRICACIÓN DE ESTRUCTURAS', 14, 26);
+        const logoSource = appState.customLogoDataUrl || DEFAULT_FAE_LOGO;
+        const logoAsset = await rasterizeLogoForPDF(logoSource);
+        if (logoAsset) {
+          const maxW = 54;
+          const maxH = 28;
+          let drawW = maxW;
+          let drawH = maxW * logoAsset.ratio;
+          if (drawH > maxH) {
+            drawH = maxH;
+            drawW = maxH / logoAsset.ratio;
+          }
+          const drawY = 3 + (maxH - drawH) / 2;
+          doc.addImage(logoAsset.pngDataUrl, 'PNG', 12, drawY, drawW, drawH);
         }
 
         doc.setTextColor(243, 111, 19);
@@ -1607,12 +1655,10 @@
 
         yPos = doc.lastAutoTable.finalY + 6;
 
-        // =====================================================================
-        // SECCIÓN ESQUEMA GEOMÉTRICO EN EL REPORTE PDF
-        // =====================================================================
+        // Sección Esquema Geométrico
         if (includeEsquema) {
-          const diagramW = pageWidth - 28; // 182 mm
-          const diagramH = 66; // Proporción técnica compacta y nítida
+          const diagramW = pageWidth - 28;
+          const diagramH = 66;
           if (yPos + diagramH + 10 > pageHeight - 18) {
             doc.addPage();
             yPos = 18;
@@ -1628,9 +1674,7 @@
           yPos += diagramH + 6;
         }
 
-        // =====================================================================
-        // RESUMEN CONSOLIDADO FINAL (4 TARJETAS)
-        // =====================================================================
+        // Resumen Consolidado Final (4 Tarjetas)
         if (yPos + 38 > pageHeight - 18) {
           doc.addPage();
           yPos = 18;
@@ -1674,9 +1718,7 @@
 
         yPos += 41;
 
-        // =====================================================================
-        // DESPIECE DE CORTE POR BARRA DE 12 M (OPCIONAL EN PDF)
-        // =====================================================================
+        // Despiece de Corte por Barra de 12 M
         if (includeDespiece && t.cuttingPlan.bars.length > 0) {
           if (yPos + 24 > pageHeight - 18) {
             doc.addPage();
@@ -1775,14 +1817,14 @@
     // 9. INICIALIZACIÓN Y ATAJOS DE TECLADO
     // =========================================================================
     function syncInputsWithState() {
-      document.getElementById('input-obra').value = appState.obra || '';
-      document.getElementById('input-fecha').value = appState.fecha || new Date().toISOString().split('T')[0];
-      document.getElementById('input-diametro-liso').value = appState.diametroLiso || '';
-      document.getElementById('input-diametro-roscado').value = appState.diametroRoscado || '';
-      document.getElementById('input-longitud-roscado').value = appState.longitudRoscado || '';
-      document.getElementById('input-alas-mm').value = appState.alasMm || '';
-      document.getElementById('input-alma-mm').value = appState.almaMm || '';
-      document.getElementById('input-centro-agujero').value = appState.centroAgujeroMm || '';
+      document.getElementById('input-obra').value = appState.obra ?? '';
+      document.getElementById('input-fecha').value = appState.fecha ?? new Date().toISOString().split('T')[0];
+      document.getElementById('input-diametro-liso').value = appState.diametroLiso ?? '';
+      document.getElementById('input-diametro-roscado').value = appState.diametroRoscado ?? '';
+      document.getElementById('input-longitud-roscado').value = appState.longitudRoscado ?? '';
+      document.getElementById('input-alas-mm').value = appState.alasMm ?? '';
+      document.getElementById('input-alma-mm').value = appState.almaMm ?? '';
+      document.getElementById('input-centro-agujero').value = appState.centroAgujeroMm ?? '';
 
       renderPosiciones();
       applyLogoVisual();
