@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>FAE - Aplicaciones</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#111111">
@@ -13,23 +13,40 @@
       --card: #1C1C1C;
       --blanco: #FFFFFF;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       background: var(--negro);
       color: var(--blanco);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
     }
+
     header {
       background: #000000;
-      padding: 16px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px 16px;
       text-align: center;
       border-bottom: 3px solid var(--naranja);
     }
-    header h1 { font-size: 1.2rem; }
-    header span { color: var(--naranja); }
 
+    header h1 {
+      font-size: 1.25rem;
+      letter-spacing: 0.4px;
+    }
+
+    header span {
+      color: var(--naranja);
+    }
+
+    /* Cuadrícula única de 2 columnas para las 5 apps */
     .grid-apps {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -41,101 +58,128 @@
       flex: 1;
       align-content: start;
     }
+
     .app-btn {
       background: var(--card);
-      border: 1px solid #333;
-      border-radius: 14px;
-      padding: 14px 10px;
+      border: 1px solid #333333;
+      border-radius: 16px;
+      padding: 16px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       text-align: center;
       cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
+
     .app-btn:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
       border-color: var(--naranja);
     }
+
+    /* Si hay 5 apps (número impar), la última ocupa el ancho completo centrado */
+    .app-btn:last-child:nth-child(odd) {
+      grid-column: span 2;
+      max-width: 290px;
+      width: 100%;
+      justify-self: center;
+    }
+
     .app-btn img {
-      width: 82px;
-      height: 82px;
+      width: 84px;
+      height: 84px;
       object-fit: contain;
       background: #FFFFFF;
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 6px;
       margin-bottom: 10px;
     }
+
     .app-btn strong {
       font-size: 0.92rem;
       line-height: 1.25;
       color: var(--naranja);
     }
 
-    /* Visor a pantalla completa con barra fija siempre visible */
+    /* Visor a pantalla completa con barra superior fija */
     #visor {
       display: none;
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100dvh;
       background: #FFFFFF;
       z-index: 9999;
       flex-direction: column;
     }
+
     .topbar {
-      flex: 0 0 52px;
-      height: 52px;
+      flex: 0 0 auto;
+      min-height: 54px;
+      padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
       background: var(--negro);
       color: var(--blanco);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 0 10px;
       border-bottom: 2px solid var(--naranja);
       z-index: 10000;
     }
+
     .btn-home {
       background: var(--naranja);
       color: var(--blanco);
       border: none;
       border-radius: 8px;
-      padding: 7px 12px;
+      padding: 8px 14px;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
-    .btn-home:active { opacity: 0.85; }
+
+    .btn-home:active {
+      opacity: 0.85;
+    }
+
     .btn-reload {
       background: #262626;
       color: var(--blanco);
-      border: 1px solid #444;
+      border: 1px solid #444444;
       border-radius: 8px;
-      padding: 7px 10px;
-      font-weight: 600;
-      font-size: 0.85rem;
+      padding: 8px 11px;
+      font-weight: 700;
+      font-size: 0.9rem;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
+
     #visor-titulo {
       flex: 1;
       text-align: center;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       color: var(--blanco);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
     iframe {
       flex: 1;
       width: 100%;
-      height: calc(100% - 52px);
       border: none;
       display: block;
+      background: #FFFFFF;
     }
+
     footer {
       text-align: center;
-      padding: 14px;
+      padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
       font-size: 0.78rem;
       color: #A0A0A0;
     }
@@ -144,51 +188,45 @@
 <body>
 
   <header>
-    <h1><span>FAE</span> / Herramientas</h1>
+    <h1><span>FAE</span> / Herramientas de Cálculo</h1>
   </header>
 
   <main class="grid-apps">
-    <button class="app-btn" onclick="abrirApp('pedidoalmallena.html', 'Pedido de Materiales Est. Alma Llena')">
+    <button type="button" class="app-btn" onclick="abrirApp('pedidoalmallena.html', 'Pedido de Materiales Est. Alma Llena')">
       <img src="pedidoalmallena.png" alt="Pedido de Materiales Est. Alma Llena">
       <strong>Pedido de Materiales Est. Alma Llena</strong>
     </button>
 
-   <main class="grid-apps">
-    <button class="app-btn" onclick="abrirApp('pedidoreticulado.html', 'Pedido de Materiales Est. Reticuladas')">
+    <button type="button" class="app-btn" onclick="abrirApp('pedidoreticulado.html', 'Pedido de Materiales Est. Reticuladas')">
       <img src="pedidoreticulado.png" alt="Pedido de Materiales Est. Reticuladas">
       <strong>Pedido de Materiales Est. Reticuladas</strong>
     </button>
 
-     <main class="grid-apps">
-    <button class="app-btn" onclick="abrirApp('esmaltealmallena.html', 'Cálculo de Esmalte Est. Alma Llena')">
+    <button type="button" class="app-btn" onclick="abrirApp('esmaltealmallena.html', 'Cálculo de Esmalte Est. Alma Llena')">
       <img src="esmaltealmallena.png" alt="Cálculo de Esmalte Est. Alma Llena">
       <strong>Cálculo de Esmalte Est. Alma Llena</strong>
     </button>
 
-        <main class="grid-apps">
-    <button class="app-btn" onclick="abrirApp('esmaltereticulado.html', 'Cálculo de Esmalte Est. Reticuladas')">
+    <button type="button" class="app-btn" onclick="abrirApp('esmaltereticulado.html', 'Cálculo de Esmalte Est. Reticuladas')">
       <img src="esmaltereticulado.png" alt="Cálculo de Esmalte Est. Reticuladas">
       <strong>Cálculo de Esmalte Est. Reticuladas</strong>
     </button>
 
-           <main class="grid-apps">
-    <button class="app-btn" onclick="abrirApp('consumibles.html', 'Cálculo de Consumibles Varios')">
+    <button type="button" class="app-btn" onclick="abrirApp('consumibles.html', 'Cálculo de Consumibles Varios')">
       <img src="consumibles.png" alt="Cálculo de Consumibles Varios">
       <strong>Cálculo de Consumibles Varios</strong>
     </button>
-
-       
   </main>
 
   <footer>App desarrollada por Ing. Andrés Eduardo Altuve Pérez</footer>
 
   <div id="visor">
     <div class="topbar">
-      <button class="btn-home" onclick="irAlHome()">🏠 Home</button>
+      <button type="button" class="btn-home" onclick="irAlHome()">🏠 Home</button>
       <span id="visor-titulo"></span>
-      <button class="btn-reload" onclick="recargarAppActual()" title="Reiniciar app">↻</button>
+      <button type="button" class="btn-reload" onclick="recargarAppActual()" title="Reiniciar app">↻</button>
     </div>
-    <iframe id="visor-frame" src=""></iframe>
+    <iframe id="visor-frame" src="about:blank"></iframe>
   </div>
 
   <script>
@@ -199,14 +237,19 @@
       document.getElementById('visor-titulo').textContent = titulo;
       document.getElementById('visor-frame').src = archivo;
       document.getElementById('visor').style.display = 'flex';
-      // Guarda un estado en el historial para que el botón Atrás del celular vuelva al Home
-      history.pushState({ appAbierta: true }, '', '#app');
+      document.body.style.overflow = 'hidden';
+
+      if (location.hash !== '#app') {
+        history.pushState({ appAbierta: true }, '', '#app');
+      }
     }
 
     function irAlHome(desdeHistorial = false) {
       document.getElementById('visor').style.display = 'none';
-      document.getElementById('visor-frame').src = '';
+      document.getElementById('visor-frame').src = 'about:blank';
+      document.body.style.overflow = '';
       appActualUrl = '';
+
       if (!desdeHistorial && location.hash === '#app') {
         history.back();
       }
@@ -215,14 +258,23 @@
     function recargarAppActual() {
       if (!appActualUrl) return;
       const frame = document.getElementById('visor-frame');
-      frame.src = '';
-      setTimeout(() => { frame.src = appActualUrl; }, 50);
+      frame.src = 'about:blank';
+      setTimeout(() => {
+        frame.src = appActualUrl;
+      }, 60);
     }
 
-    // Si el usuario presiona el botón "Atrás" de Android o del navegador, vuelve al Home
+    // Regresa al Home si se usa el botón Atrás físico/gestual del celular
     window.addEventListener('popstate', function () {
       if (document.getElementById('visor').style.display === 'flex') {
         irAlHome(true);
+      }
+    });
+
+    // Si se recarga la página con #app en la URL, limpia el hash y muestra el Home
+    window.addEventListener('load', function () {
+      if (location.hash === '#app') {
+        history.replaceState(null, '', location.pathname + location.search);
       }
     });
   </script>
