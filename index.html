@@ -148,32 +148,37 @@
   </header>
 
   <main class="grid-apps">
-    <!-- Duplica o edita este bloque .app-btn por cada HTML que tengas -->
-    <button class="app-btn" onclick="abrirApp('pedidoalmallena.html', 'Pedido Materiales Est. Alma Llena')">
-      <img src="pedidoalmallena.png" alt="Pedido Materiales Est. Alma Llena">
-      <strong>Pedido Materiales Est. Alma Llena</strong>
+    <button class="app-btn" onclick="abrirApp('pedidoalmallena.html', 'Pedido de Materiales Est. Alma Llena')">
+      <img src="pedidoalmallena.png" alt="Pedido de Materiales Est. Alma Llena">
+      <strong>Pedido de Materiales Est. Alma Llena</strong>
     </button>
 
-    <button class="app-btn" onclick="abrirApp('pedidoreticulado.html', 'Pedido Materiales Est. Reticuladas')">
-      <img src="pedidoreticulado.png" alt="Pedido Materiales Est. Reticuladas">
-      <strong>Pedido Materiales Est. Reticuladas</strong>
+   <main class="grid-apps">
+    <button class="app-btn" onclick="abrirApp('pedidoreticulado.html', 'Pedido de Materiales Est. Reticuladas')">
+      <img src="pedidoreticulado.png" alt="Pedido de Materiales Est. Reticuladas">
+      <strong>Pedido de Materiales Est. Reticuladas</strong>
     </button>
 
-     <button class="app-btn" onclick="abrirApp('esmaltealmallena.html', 'Cálculo esmalte Est. Alma Llena')">
-      <img src="esmaltealmallena.png" alt="Cálculo esmalte Est. Alma Llena">
-      <strong>Cálculo esmalte Est. Alma Llena</strong>
+     <main class="grid-apps">
+    <button class="app-btn" onclick="abrirApp('esmaltealmallena.html', 'Cálculo de Esmalte Est. Alma Llena')">
+      <img src="esmaltealmallena.png" alt="Cálculo de Esmalte Est. Alma Llena">
+      <strong>Cálculo de Esmalte Est. Alma Llena</strong>
     </button>
 
-     <button class="app-btn" onclick="abrirApp('esmaltereticulado.html', 'Cálculo esmalte Est. Reticuladas')">
-      <img src="esmaltereticulado.png" alt="Cálculo esmalte Est. Reticuladas">
-      <strong>Cálculo esmalte Est. Reticuladas</strong>
+        <main class="grid-apps">
+    <button class="app-btn" onclick="abrirApp('esmaltereticulado.html', 'Cálculo de Esmalte Est. Reticuladas')">
+      <img src="esmaltereticulado.png" alt="Cálculo de Esmalte Est. Reticuladas">
+      <strong>Cálculo de Esmalte Est. Reticuladas</strong>
     </button>
 
-      <button class="app-btn" onclick="abrirApp('consumibles.html', 'Cálculo de consumibles varios')">
-      <img src="consumibles.png" alt="Cálculo de consumibles varios">
-      <strong>Cálculo de consumibles varios</strong>
+           <main class="grid-apps">
+    <button class="app-btn" onclick="abrirApp('consumibles.html', 'Cálculo de Consumibles Varios')">
+      <img src="consumibles.png" alt="Cálculo de Consumibles Varios">
+      <strong>Cálculo de Consumibles Varios</strong>
     </button>
-    </main>
+
+       
+  </main>
 
   <footer>App desarrollada por Ing. Andrés Eduardo Altuve Pérez</footer>
 
@@ -217,4 +222,10 @@
     // Si el usuario presiona el botón "Atrás" de Android o del navegador, vuelve al Home
     window.addEventListener('popstate', function () {
       if (document.getElementById('visor').style.display === 'flex') {
- 
+        irAlHome(true);
+      }
+    });
+  </script>
+
+</body>
+</html>
