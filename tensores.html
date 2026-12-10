@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FAE | Cálculo de Tensores de Faldones</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- jsPDF y jsPDF-AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            fae: {
+              black: '#0B0C0E',
+              dark: '#14171C',
+              card: '#181C22',
+              cardHover: '#20262F',
+              border: '#2A303B',
+              orange: '#F36F13',
+              orangeBright: '#FF7E22',
+              orangeDark: '#C85608',
+              silver: '#9AA3B2',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #0B0C0E;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+    .glass-bar {
+      background: rgba(20, 23, 28, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-48 selection:bg-fae-orange selection:text-white">
+
+  <!-- Toast / Notificación flotante -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Modal de Confirmación Personalizado -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-fae-card border border-fae-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-fae-orange/20 text-fae-orange flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar acción</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-fae-silver mb-5 leading-relaxed">¿Desea continuar con esta acción?</p>
+      <div class="flex gap-3">
+        <button id="confirm-cancel" class="flex-1 py-3 px-4 rounded-xl bg-fae-dark border border-fae-border text-white font-semibold text-sm active:scale-95 transition">Cancelar</button>
+        <button id="confirm-ok" class="flex-1 py-3 px-4 rounded-xl bg-fae-orange text-white font-bold text-sm shadow-lg shadow-fae-orange/25 active:scale-95 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Opciones PDF / Compartir / Respaldo -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-fae-card border-t sm:border border-fae-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="w-12 h-1.5 bg-fae-border rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Reporte Técnico A4 · Tensores</span>
+          <h3 class="text-xl font-extrabold text-white">Exportar / Compartir</h3>
+        </div>
+        <button onclick="closePdfModal()" class="p-2 rounded-xl bg-fae-dark text-fae-silver hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 mb-5 text-xs text-fae-silver space-y-1.5">
+        <div class="flex justify-between">
+          <span>Obra:</span>
+          <span id="modal-summary-obra" class="text-white font-semibold truncate max-w-[200px]">Sin especificar</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Posiciones / Ítems:</span>
+          <span id="modal-summary-posiciones" class="text-white font-mono font-bold">0 pos. / 0 líneas</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Total Tensores:</span>
+          <span id="modal-summary-tensores" class="text-fae-orangeBright font-mono font-bold">0 unid.</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Barras 12m Reales (Optimizado):</span>
+          <span id="modal-summary-barras" class="text-emerald-400 font-mono font-bold">0 barras</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Peso Total Compra (12m):</span>
+          <span id="modal-summary-peso" class="text-white font-mono font-bold">- kg</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <button onclick="generateAndSharePDF('share')" class="w-full py-3.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-fae-orange/30 active:scale-[0.98] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          Compartir PDF (WhatsApp / Mail / Apps)
+        </button>
+
+        <button onclick="generateAndSharePDF('download')" class="w-full py-3 px-4 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-white font-semibold text-sm flex items-center justify-center gap-2.5 active:scale-[0.98] transition">
+          <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Descargar PDF en el Dispositivo
+        </button>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="exportProjectJSON()" class="py-2.5 px-3 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            Guardar Proyecto
+          </button>
+          <button onclick="document.getElementById('json-upload').click()" class="py-2.5 px-3 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Cargar Proyecto
+          </button>
+          <input type="file" id="json-upload" accept=".json" class="hidden" onchange="importProjectJSON(event)" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO CORPORATIVO FAE -->
+  <header class="bg-fae-black border-b border-fae-border sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="logo-wrapper" onclick="document.getElementById('logo-upload').click()" title="Tocar para personalizar logo" class="cursor-pointer shrink-0 relative group">
+            <img id="fae-official-logo" src="" class="h-11 sm:h-13 w-auto object-contain rounded" alt="Logo FAE" />
+            <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </div>
+
+          <div class="border-l border-fae-border pl-2.5 min-w-0">
+            <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-fae-orange block truncate">Listado Técnico de Taller</span>
+            <h1 class="text-xs sm:text-base font-extrabold text-white leading-tight truncate">Tensores de Faldones</h1>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de cabecera -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="confirmLoadExample()" title="Cargar Datos Planilla Base" class="py-2 px-2.5 rounded-xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white text-[11px] font-semibold active:scale-95 transition inline-flex items-center gap-1">
+            <svg class="w-4 h-4 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span class="hidden sm:inline">Ejemplo</span>
+          </button>
+          <button onclick="confirmResetApp()" title="Nueva Obra / Limpiar" class="p-2 rounded-xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white active:scale-95 transition">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+          <button onclick="openPdfModal()" class="py-2 px-3 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/25 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta Obra y Fecha -->
+      <div class="grid grid-cols-12 gap-2.5 mt-3 pt-2.5 border-t border-fae-border/70">
+        <div class="col-span-7 sm:col-span-8">
+          <label for="input-obra" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Obra</label>
+          <input type="text" id="input-obra" placeholder="Ej: Nave Industrial · Faldones" oninput="updateField('obra', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition" />
+        </div>
+        <div class="col-span-5 sm:col-span-4">
+          <label for="input-fecha" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Fecha</label>
+          <input type="date" id="input-fecha" onchange="updateField('fecha', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm text-white outline-none transition" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegación por Pestañas -->
+    <nav class="max-w-3xl mx-auto px-3 pb-2 overflow-x-auto no-scrollbar flex items-center gap-1.5" id="nav-tabs">
+      <button data-tab="parametros" onclick="switchTab('parametros')" class="tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20">
+        <span>Parámetros</span>
+        <span id="badge-parametros" class="px-1.5 py-0.5 rounded-md bg-black/25 font-mono text-[10px]">D: -</span>
+      </button>
+      <button data-tab="tensores" onclick="switchTab('tensores')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Tensores por Eje</span>
+        <span id="badge-tensores" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0 unid.</span>
+      </button>
+      <button data-tab="esquema" onclick="switchTab('esquema')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Esquema Geométrico</span>
+      </button>
+      <button data-tab="resumen" onclick="switchTab('resumen')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
+        <span>Listado y Corte</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== PESTAÑA 01: PARÁMETROS ==================== -->
+    <section id="section-parametros" class="tab-section space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 01 · Especificación y Cartabones</span>
+          <h2 class="text-lg font-extrabold text-white">Parámetros Generales de Tensores</h2>
+          <p class="text-xs text-fae-silver">Material redondo liso, geometría de viga y descuentos de corte</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Descuento Ejes</span>
+          <span id="subtotal-descuento-ejes" class="text-base font-mono font-extrabold text-fae-orangeBright">-380 mm</span>
+        </div>
+      </div>
+
+      <!-- Bloque 01: Material y Roscado -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-md">
+        <div class="flex items-center justify-between pb-2 border-b border-fae-border/60">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center">01</span>
+            <h3 class="text-sm font-bold text-white">Material y Roscado de Extremos</h3>
+          </div>
+          <span id="info-peso-lineal" class="text-[11px] font-mono font-bold text-sky-400">Peso: - kg/m</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="input-diametro-liso" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Redondo Liso, D</label>
+            <div class="relative">
+              <input type="text" id="input-diametro-liso" placeholder="Ej: 16 ó 5/8&quot;" oninput="updateField('diametroLiso', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">mm / "</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="input-diametro-roscado" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Ø Roscado</label>
+            <div class="relative">
+              <input type="text" id="input-diametro-roscado" placeholder="Ej: M16 ó 5/8&quot;" oninput="updateField('diametroRoscado', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">Ø</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="input-longitud-roscado" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Long. Roscado (c/extremo)</label>
+            <div class="relative">
+              <input type="number" inputmode="decimal" step="1" min="0" id="input-longitud-roscado" placeholder="100" oninput="updateField('longitudRoscado', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-fae-orangeBright outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">mm</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-fae-dark/80 border border-fae-border rounded-xl px-3.5 py-2.5 text-xs text-fae-silver flex flex-wrap items-center justify-between gap-2">
+          <span>Descuento total por roscado (2 × Long. Roscado):</span>
+          <strong id="info-descuento-roscado" class="text-fae-orangeBright font-mono">-200 mm</strong>
+        </div>
+      </div>
+
+      <!-- Bloque 02: Geometría de Vigas y Cartabones -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-md">
+        <div class="flex items-center justify-between pb-2 border-b border-fae-border/60">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center">02</span>
+            <h3 class="text-sm font-bold text-white">Geometría de Vigas y Cartabón</h3>
+          </div>
+          <span class="text-[10px] font-mono text-fae-silver">Valores en mm</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="input-alas-mm" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Alas Viga (mm)</label>
+            <div class="relative">
+              <input type="number" inputmode="decimal" step="1" min="0" id="input-alas-mm" placeholder="300" oninput="updateField('alasMm', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">mm</span>
+            </div>
+            <span class="text-[10px] text-fae-silver mt-1 block">Ancho total de ala (2 × ½ ala)</span>
+          </div>
+
+          <div>
+            <label for="input-alma-mm" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Alma Viga (mm)</label>
+            <div class="relative">
+              <input type="number" inputmode="decimal" step="1" min="0" id="input-alma-mm" placeholder="500" oninput="updateField('almaMm', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">mm</span>
+            </div>
+            <span class="text-[10px] text-fae-silver mt-1 block">Altura de alma de referencia</span>
+          </div>
+
+          <div>
+            <label for="input-centro-agujero" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Centro Agujero Cartabón</label>
+            <div class="relative">
+              <input type="number" inputmode="decimal" step="1" min="0" id="input-centro-agujero" placeholder="40" oninput="updateField('centroAgujeroMm', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">mm</span>
+            </div>
+            <span class="text-[10px] text-fae-silver mt-1 block">Desde filo de ala de viga</span>
+          </div>
+        </div>
+
+        <!-- Fórmulas activas de referencia -->
+        <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 space-y-2 text-xs">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Fórmulas de Cálculo Vinculadas</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[11px]">
+            <div class="bg-fae-card/80 border border-fae-border/70 rounded-lg p-2">
+              <span class="text-fae-silver block text-[9px] uppercase">Cateto Entre Vigas (C)</span>
+              <span class="text-white font-bold">Ejes − Alas − 2×Agujero</span>
+            </div>
+            <div class="bg-fae-card/80 border border-fae-border/70 rounded-lg p-2">
+              <span class="text-fae-silver block text-[9px] uppercase">Medida Terminada (E)</span>
+              <span class="text-amber-400 font-bold">√(C² + D²)</span>
+            </div>
+            <div class="bg-fae-card/80 border border-fae-border/70 rounded-lg p-2">
+              <span class="text-fae-silver block text-[9px] uppercase">Medida a Cortar (F)</span>
+              <span class="text-emerald-400 font-bold">E − 2×Long.Roscado</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="switchTab('tensores')" class="w-full py-3.5 px-4 rounded-2xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <span>Continuar a Cálculo de Tensores por Eje</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 02: TENSORES POR POSICIÓN ==================== -->
+    <section id="section-tensores" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 02 · Listado por Posición</span>
+          <h2 class="text-lg font-extrabold text-white">Cálculo de Tensores de Faldones</h2>
+          <p class="text-xs text-fae-silver">Agrupado por Posición (Ejes) y tramos diagonales en el sentido de la viga</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] uppercase text-fae-silver block">Total Piezas</span>
+          <span id="subtotal-tensores-unid" class="text-base font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+        </div>
+      </div>
+
+      <div id="posiciones-container" class="space-y-4"></div>
+
+      <button onclick="addPosicion()" class="w-full py-3.5 px-4 rounded-2xl bg-fae-dark hover:bg-fae-cardHover border border-dashed border-fae-orange/60 text-fae-orangeBright font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        <span>Agregar Nueva Posición / Ejes</span>
+      </button>
+
+      <button onclick="switchTab('resumen')" class="w-full py-3.5 px-4 rounded-2xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+        <span>Ver Listado Consolidado y Optimización de Corte</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </section>
+
+    <!-- ==================== PESTAÑA 03: ESQUEMA GEOMÉTRICO ==================== -->
+    <section id="section-esquema" class="tab-section hidden space-y-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 03 · Referencia Técnica</span>
+        <h2 class="text-lg font-extrabold text-white">Esquema Geométrico del Tensor en Viga</h2>
+        <p class="text-xs text-fae-silver">Representación de cotas de planilla base: distancia entre ejes, alas, cartabón y roscado</p>
+      </div>
+
+      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 shadow-md space-y-4">
+        <div class="bg-fae-dark border border-fae-border rounded-xl p-3 overflow-x-auto">
+          <svg viewBox="0 0 720 350" class="w-full h-auto min-w-[540px]" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="720" height="350" rx="10" fill="#111419"/>
+            <line x1="120" y1="30" x2="120" y2="305" stroke="#F36F13" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <line x1="600" y1="30" x2="600" y2="305" stroke="#F36F13" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="120" y="22" fill="#F36F13" font-size="11" font-family="JetBrains Mono, monospace" font-weight="bold" text-anchor="middle">EJE VIGA A</text>
+            <text x="600" y="22" fill="#F36F13" font-size="11" font-family="JetBrains Mono, monospace" font-weight="bold" text-anchor="middle">EJE VIGA B</text>
+
+            <rect x="85" y="45" width="70" height="230" fill="#1E242E" stroke="#64748B" stroke-width="1.8"/>
+            <line x1="120" y1="45" x2="120" y2="275" stroke="#475569" stroke-width="2"/>
+            <text x="102" y="160" fill="#9AA3B2" font-size="10" font-family="JetBrains Mono, monospace" transform="rotate(-90 102,160)" text-anchor="middle">ALAS = <tspan id="svg-alas-text" fill="#FFFFFF" font-weight="bold">300 mm</tspan></text>
+
+            <rect x="565" y="45" width="70" height="230" fill="#1E242E" stroke="#64748B" stroke-width="1.8"/>
+            <line x1="600" y1="45" x2="600" y2="275" stroke="#475569" stroke-width="2"/>
+
+            <polygon points="155,70 190,85 190,105 155,115" fill="#2A3240" stroke="#9AA3B2" stroke-width="1.5"/>
+            <circle cx="175" cy="92" r="4" fill="#F36F13"/>
+
+            <polygon points="565,205 530,215 530,235 565,250" fill="#2A3240" stroke="#9AA3B2" stroke-width="1.5"/>
+            <circle cx="545" cy="228" r="4" fill="#F36F13"/>
+
+            <line x1="175" y1="92" x2="545" y2="228" stroke="#FACC15" stroke-width="3.5"/>
+            <line x1="175" y1="92" x2="225" y2="110.4" stroke="#34D399" stroke-width="5"/>
+            <line x1="495" y1="209.6" x2="545" y2="228" stroke="#34D399" stroke-width="5"/>
+
+            <line x1="175" y1="92" x2="545" y2="92" stroke="#38BDF8" stroke-width="1.3" stroke-dasharray="4 3"/>
+            <line x1="545" y1="92" x2="545" y2="228" stroke="#38BDF8" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+            <rect x="265" y="72" width="190" height="18" rx="4" fill="#0B0C0E" opacity="0.9"/>
+            <text x="360" y="84" fill="#38BDF8" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="bold" text-anchor="middle">C = Ejes − Alas − 2×Cartabón</text>
+
+            <rect x="550" y="148" width="155" height="28" rx="4" fill="#0B0C0E" opacity="0.9"/>
+            <text x="627" y="160" fill="#38BDF8" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="bold" text-anchor="middle">D = Entre centros</text>
+            <text x="627" y="171" fill="#9AA3B2" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle">(sentido de viga)</text>
+
+            <rect x="245" y="162" width="215" height="30" rx="5" fill="#0B0C0E" stroke="#FACC15" stroke-width="1"/>
+            <text x="352" y="175" fill="#FACC15" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="bold" text-anchor="middle">E = Medida Terminada √(C²+D²)</text>
+            <text x="352" y="187" fill="#34D399" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="bold" text-anchor="middle">F = Corte Hierro Liso (E − 2×Rosc.)</text>
+
+            <line x1="120" y1="315" x2="600" y2="315" stroke="#FFFFFF" stroke-width="1.5"/>
+            <line x1="120" y1="308" x2="120" y2="322" stroke="#FFFFFF" stroke-width="1.5"/>
+            <line x1="600" y1="308" x2="600" y2="322" stroke="#FFFFFF" stroke-width="1.5"/>
+            <rect x="245" y="304" width="230" height="20" rx="4" fill="#181C22"/>
+            <text x="360" y="318" fill="#FFFFFF" font-size="11" font-family="JetBrains Mono, monospace" font-weight="bold" text-anchor="middle">Distancia entre ejes (mm)</text>
+
+            <text x="200" y="46" fill="#9AA3B2" font-size="10" font-family="JetBrains Mono, monospace">• Agujero desde filo ala: <tspan id="svg-agujero-text" fill="#FFFFFF" font-weight="bold">40 mm</tspan></text>
+            <text x="430" y="46" fill="#9AA3B2" font-size="10" font-family="JetBrains Mono, monospace">• Long. roscado: <tspan id="svg-roscado-text" fill="#34D399" font-weight="bold">100 mm</tspan></text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 04: LISTADO Y OPTIMIZACIÓN DE CORTE ==================== -->
+    <section id="section-resumen" class="tab-section hidden space-y-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 04 · Consolidado y Optimización</span>
+        <h2 class="text-lg font-extrabold text-white">Listado de Taller y Plan de Corte (12 m)</h2>
+      </div>
+
+      <!-- Tabla Resumen de Taller -->
+      <div class="bg-fae-card border border-fae-border rounded-2xl overflow-hidden shadow-lg">
+        <div class="px-4 py-3 border-b border-fae-border flex flex-wrap items-center justify-between gap-2 bg-fae-dark/60">
+          <span class="text-xs font-bold uppercase tracking-wider text-fae-silver">Detalle Completo por Posición</span>
+          <span id="res-spec-header" class="text-[11px] font-mono text-fae-orangeBright font-bold">Redondo Liso</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-fae-dark text-fae-silver border-b border-fae-border text-[10px] uppercase">
+                <th class="py-2.5 px-3">Posición</th>
+                <th class="py-2.5 px-2 text-right">Ejes</th>
+                <th class="py-2.5 px-2 text-right">C (Vigas)</th>
+                <th class="py-2.5 px-2 text-right">D (Sent. Viga)</th>
+                <th class="py-2.5 px-2 text-right text-amber-400">Terminada</th>
+                <th class="py-2.5 px-2 text-right text-emerald-400">A Cortar</th>
+                <th class="py-2.5 px-3 text-right">Cant.</th>
+              </tr>
+            </thead>
+            <tbody id="resumen-table-body" class="divide-y divide-fae-border/50 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tarjetas Consolidadas de Fabricación y Peso -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-gradient-to-br from-fae-card to-fae-dark border border-fae-border rounded-2xl p-4 shadow-lg">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Total Piezas</span>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Tensores completos</p>
+          <div class="mt-2.5 flex items-baseline gap-1.5">
+            <span id="card-total-tensores" class="text-2xl font-mono font-black text-white">0</span>
+            <span class="text-xs font-bold text-fae-silver">unid.</span>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-fae-card to-fae-dark border border-fae-border rounded-2xl p-4 shadow-lg">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-orange block">Metros Netos Corte</span>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Sumatoria sin despunte</p>
+          <div class="mt-2.5 flex items-baseline gap-1.5">
+            <span id="card-total-metros-corte" class="text-2xl font-mono font-black text-fae-orangeBright">0.00</span>
+            <span class="text-xs font-bold text-fae-silver">m</span>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-fae-card to-fae-dark border border-fae-border rounded-2xl p-4 shadow-lg">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400 block">Peso Compra (12 m)</span>
+          <p id="card-peso-neto-sub" class="text-[11px] text-zinc-400 mt-0.5">Neto: - kg</p>
+          <div class="mt-2.5 flex items-baseline gap-1.5">
+            <span id="card-peso-compra" class="text-2xl font-mono font-black text-white">-</span>
+            <span class="text-xs font-bold text-fae-silver">kg</span>
+          </div>
+        </div>
+
+        <!-- Optimización de Barras de 12 metros -->
+        <div class="sm:col-span-3 bg-fae-orange text-white rounded-2xl p-4 shadow-xl shadow-fae-orange/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-white/90">Optimización de Barras Comerciales de 12 m</span>
+              <span id="card-aprovechamiento-badge" class="px-2 py-0.5 rounded-full bg-black/25 text-[10px] font-mono font-bold">0% aprovecha.</span>
+            </div>
+            <span id="card-barras-detalle" class="text-xs font-mono text-white/95 mt-1 block">Cálculo real por corte de barra (merma disco 3 mm)</span>
+          </div>
+          <div class="text-right bg-black/25 px-4 py-2 rounded-xl border border-white/15 shrink-0 self-end sm:self-auto">
+            <span id="card-barras-12m" class="text-2xl sm:text-3xl font-mono font-black leading-none">0</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider block mt-0.5">Barras 12m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plan de Corte Detallado por Barra (Colapsable / Visual) -->
+      <div id="cutting-plan-box" class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3 hidden">
+        <div class="flex items-center justify-between border-b border-fae-border/70 pb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Esquema de Aprovechamiento por Barra (12.000 mm)</span>
+          <span class="text-[10px] font-mono text-fae-silver">Merma corte: 3 mm</span>
+        </div>
+        <div id="cutting-plan-list" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs font-mono"></div>
+      </div>
+
+      <!-- Botón Generar y Compartir PDF -->
+      <button onclick="openPdfModal()" class="w-full py-4 px-5 rounded-2xl bg-white hover:bg-zinc-100 text-fae-black font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl active:scale-[0.98] transition">
+        <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        Generar y Compartir Reporte PDF
+      </button>
+    </section>
+
+    <div class="pt-4 pb-2 text-center">
+      <p class="text-[11px] text-fae-silver/80 border-t border-fae-border/60 pt-3">
+        App generada por <span class="font-semibold text-white">Ing. Andrés Eduardo Altuve Pérez</span>
+      </p>
+    </div>
+
+  </main>
+
+  <!-- BARRA INFERIOR FIJA CON RESUMEN RÁPIDO -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-fae-border px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div onclick="switchTab('resumen')" class="cursor-pointer flex items-center gap-3 sm:gap-5">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Tensores</span>
+          <span id="bar-tensores" class="text-sm sm:text-base font-mono font-extrabold text-fae-orangeBright">0 unid.</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Barras 12m</span>
+          <span id="bar-barras" class="text-sm sm:text-base font-mono font-extrabold text-emerald-400">0 barras</span>
+        </div>
+        <div class="h-7 w-px bg-fae-border"></div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Peso Compra</span>
+          <span id="bar-peso" class="text-sm sm:text-base font-mono font-extrabold text-white">- kg</span>
+        </div>
+      </div>
+
+      <button onclick="openPdfModal()" class="py-2.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/30 active:scale-95 transition shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Reporte PDF</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. LOGO OFICIAL FAE (SVG Vectorial Nítido + Opción de Logo Personalizado)
+    // =========================================================================
+    const DEFAULT_FAE_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 75">
+        <rect width="220" height="75" rx="8" fill="#14171C"/>
+        <path d="M18 16 H58 L52 27 H31 V33 H49 L44 43 H31 V59 H18 Z" fill="#F36F13"/>
+        <path d="M68 16 H84 L100 59 H86 L83 50 H69 L66 59 H53 Z M72 40 H80 L76 27 Z" fill="#FFFFFF"/>
+        <path d="M106 16 H144 V26 H119 V33 H140 V42 H119 V49 H145 V59 H106 Z" fill="#FFFFFF"/>
+        <text x="155" y="33" fill="#9AA3B2" font-family="Arial, sans-serif" font-size="9" font-weight="bold">INGENIERÍA</text>
+        <text x="155" y="45" fill="#9AA3B2" font-family="Arial, sans-serif" font-size="9" font-weight="bold">ESTRUCTURAL</text>
+        <rect x="155" y="51" width="48" height="3" fill="#F36F13"/>
+      </svg>
+    `);
+
+    const STORAGE_KEY = 'fae_tensores_faldones_state_v2';
+    const KERF_MM = 3; // Merma por corte de sierra/disco
+    const STOCK_BAR_MM = 12000;
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function getDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        obra: '',
+        fecha: today,
+        diametroLiso: '16',
+        diametroRoscado: 'M16',
+        longitudRoscado: '100',
+        alasMm: '300',
+        almaMm: '500',
+        centroAgujeroMm: '40',
+        posiciones: [
+          {
+            id: uid(),
+            posicion: 'EJES 1-2',
+            medidaEntreEjes: '8350',
+            tramos: [
+              { id: uid(), medidaSentidoViga: '5160', cantidad: '2' },
+              { id: uid(), medidaSentidoViga: '5915', cantidad: '2' },
+              { id: uid(), medidaSentidoViga: '5435', cantidad: '3' }
+            ]
+          },
+          {
+            id: uid(),
+            posicion: 'EJES 2-7',
+            medidaEntreEjes: '8350',
+            tramos: [
+              { id: uid(), medidaSentidoViga: '5160', cantidad: '2' },
+              { id: uid(), medidaSentidoViga: '5915', cantidad: '2' },
+              { id: uid(), medidaSentidoViga: '5435', cantidad: '2' }
+            ]
+          }
+        ],
+        customLogoDataUrl: null
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('fae_tensores_faldones_state_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            ...getDefaultState(),
+            ...parsed,
+            posiciones: Array.isArray(parsed.posiciones) ? parsed.posiciones : []
+          };
+        }
+      } catch (e) {
+        console.warn('Error leyendo localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Error guardando en localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. PARSEO DE DIÁMETRO Y PESO LINEAL DEL ACERO (7850 kg/m³)
+    // =========================================================================
+    function parseDiameterMm(inputStr) {
+      if (!inputStr) return 0;
+      const clean = String(inputStr).trim().replace(/["”'’mm\s]/gi, '');
+      if (!clean) return 0;
+
+      // Detectar fracción en pulgadas (ej: 5/8, 3/4, 1/2)
+      if (clean.includes('/')) {
+        const parts = clean.split('/');
+        if (parts.length === 2) {
+          const num = parseFloat(parts[0]);
+          const den = parseFloat(parts[1]);
+          if (!isNaN(num) && !isNaN(den) && den !== 0) {
+            return (num / den) * 25.4;
+          }
+        }
+      }
+      const val = parseFloat(clean.replace(',', '.'));
+      return isNaN(val) || val <= 0 ? 0 : val;
+    }
+
+    function getLinearWeightKgPerM(diamMm) {
+      if (diamMm <= 0) return 0;
+      // Área en m² * 7850 kg/m³
+      const radiusM = (diamMm / 1000) / 2;
+      return Math.PI * radiusM * radiusM * 7850;
+    }
+
+    // =========================================================================
+    // 3. OPTIMIZADOR DE CORTE 1D (FIRST-FIT DECREASING PARA BARRAS DE 12 M)
+    // =========================================================================
+    function optimizeCutting1D(piecesMm, stockLength = STOCK_BAR_MM, kerf = KERF_MM) {
+      // Expandir piezas válidas (hasta stockLength)
+      const validPieces = [];
+      const oversizedPieces = [];
+
+      piecesMm.forEach(p => {
+        if (p.length <= 0) return;
+        if (p.length > stockLength) {
+          oversizedPieces.push(p);
+        } else {
+          validPieces.push(p);
+        }
+      });
+
+      // Ordenar de mayor a menor longitud
+      validPieces.sort((a, b) => b.length - a.length);
+
+      const bars = []; // { remaining: number, cuts: [{ label, length }] }
+
+      validPieces.forEach(piece => {
+        let placed = false;
+        for (let i = 0; i < bars.length; i++) {
+          const needed = bars[i].cuts.length === 0 ? piece.length : piece.length + kerf;
+          if (bars[i].remaining >= needed) {
+            bars[i].remaining -= needed;
+            bars[i].cuts.push(piece);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          bars.push({
+            remaining: stockLength - piece.length,
+            cuts: [piece]
+          });
+        }
+      });
+
+      const totalUsedMm = validPieces.reduce((acc, p) => acc + p.length, 0);
+      const totalStockMm = bars.length * stockLength;
+      const efficiency = totalStockMm > 0 ? (totalUsedMm / totalStockMm) * 100 : 0;
+
+      return {
+        bars,
+        barCount: bars.length,
+        efficiency,
+        oversizedPieces
+      };
+    }
+
+    // =========================================================================
+    // 4. GESTIÓN DE POSICIONES Y TRAMOS DINÁMICOS
+    // =========================================================================
+    function addPosicion() {
+      const lastPos = appState.posiciones[appState.posiciones.length - 1];
+      const defaultEjes = lastPos ? lastPos.medidaEntreEjes : '8350';
+      appState.posiciones.push({
+        id: uid(),
+        posicion: `EJES ${appState.posiciones.length + 1}-${appState.posiciones.length + 2}`,
+        medidaEntreEjes: defaultEjes,
+        tramos: [{ id: uid(), medidaSentidoViga: '', cantidad: '2' }]
+      });
+      saveState();
+      renderPosiciones();
+      recalculateAll();
+      showToast('Nueva posición de ejes agregada');
+    }
+
+    function duplicatePosicion(posId) {
+      const orig = appState.posiciones.find(p => p.id === posId);
+      if (!orig) return;
+      const clone = {
+        id: uid(),
+        posicion: `${orig.posicion} (COPIA)`,
+        medidaEntreEjes: orig.medidaEntreEjes,
+        tramos: orig.tramos.map(t => ({
+          id: uid(),
+          medidaSentidoViga: t.medidaSentidoViga,
+          cantidad: t.cantidad
+        }))
+      };
+      appState.posiciones.push(clone);
+      saveState();
+      renderPosiciones();
+      recalculateAll();
+      showToast('Posición duplicada');
+    }
+
+    function removePosicion(posId) {
+      appState.posiciones = appState.posiciones.filter(p => p.id !== posId);
+      saveState();
+      renderPosiciones();
+      recalculateAll();
+    }
+
+    function updatePosicion(posId, field, value) {
+      const pos = appState.posiciones.find(p => p.id === posId);
+      if (pos) {
+        pos[field] = value;
+        saveState();
+        recalculateAll();
+      }
+    }
+
+    function addTramo(posId) {
+      const pos = appState.posiciones.find(p => p.id === posId);
+      if (pos) {
+        pos.tramos.push({ id: uid(), medidaSentidoViga: '', cantidad: '2' });
+        saveState();
+        renderPosiciones();
+        recalculateAll();
+        showToast('Línea de tensor agregada');
+      }
+    }
+
+    function removeTramo(posId, tramoId) {
+      const pos = appState.posiciones.find(p => p.id === posId);
+      if (pos) {
+        if (pos.tramos.length <= 1) {
+          showToast('Cada posición debe tener al menos una fila', 'error');
+          return;
+        }
+        pos.tramos = pos.tramos.filter(t => t.id !== tramoId);
+        saveState();
+        renderPosiciones();
+        recalculateAll();
+      }
+    }
+
+    function updateTramo(posId, tramoId, field, value) {
+      const pos = appState.posiciones.find(p => p.id === posId);
+      if (pos) {
+        const tramo = pos.tramos.find(t => t.id === tramoId);
+        if (tramo) {
+          tramo[field] = value;
+          saveState();
+          recalculateAll();
+        }
+      }
+    }
+
+    function renderPosiciones() {
+      const container = document.getElementById('posiciones-container');
+      if (appState.posiciones.length === 0) {
+        container.innerHTML = `
+          <div class="bg-fae-card border border-dashed border-fae-border rounded-2xl p-6 text-center text-xs text-fae-silver">
+            No hay posiciones cargadas. Presione <strong class="text-white">"Agregar Nueva Posición / Ejes"</strong> para comenzar.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.posiciones.map((pos, pIdx) => `
+        <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-3.5 shadow-md">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-fae-border/70">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">${String(pIdx + 1).padStart(2, '0')}</span>
+              <input type="text" value="${escapeHtml(pos.posicion)}" oninput="updatePosicion('${pos.id}', 'posicion', this.value)" placeholder="Ej: EJES 1-2" class="bg-transparent text-sm sm:text-base font-extrabold text-white border-b border-transparent focus:border-fae-orange outline-none w-full truncate uppercase" />
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="pos-total-unid-${pos.id}" class="text-xs font-mono font-bold text-fae-orangeBright bg-fae-orange/15 px-2.5 py-1 rounded-lg">0 unid.</span>
+              <button onclick="duplicatePosicion('${pos.id}')" title="Duplicar posición" class="p-1.5 rounded-lg bg-fae-dark text-fae-silver hover:text-sky-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              </button>
+              <button onclick="removePosicion('${pos.id}')" title="Eliminar posición" class="p-1.5 rounded-lg bg-fae-dark text-fae-silver hover:text-red-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Medida entre Ejes</label>
+              <div class="relative">
+                <input type="number" inputmode="decimal" step="1" min="0" value="${escapeHtml(pos.medidaEntreEjes)}" placeholder="8350" oninput="updatePosicion('${pos.id}', 'medidaEntreEjes', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-fae-silver font-mono">mm</span>
+              </div>
+            </div>
+
+            <div class="bg-fae-dark border border-fae-border rounded-xl px-3 py-2 flex flex-col justify-center">
+              <span class="text-[9px] font-bold uppercase tracking-wider text-fae-silver block">Entre Centros (Entre Vigas)</span>
+              <span id="pos-cateto-c-${pos.id}" class="text-sm sm:text-base font-mono font-extrabold text-sky-400 mt-0.5 block">0 mm</span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            ${pos.tramos.map((tramo, tIdx) => `
+              <div class="bg-fae-dark/90 border border-fae-border rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver">Tensor #${tIdx + 1} · Tramo en sentido de viga</span>
+                  <button onclick="removeTramo('${pos.id}', '${tramo.id}')" title="Quitar fila" class="text-fae-silver hover:text-red-400 p-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-12 gap-2">
+                  <div class="col-span-7">
+                    <label class="block text-[9px] font-bold uppercase text-fae-silver mb-1">Centros (Sentido Viga)</label>
+                    <div class="relative">
+                      <input type="number" inputmode="decimal" step="1" min="0" value="${escapeHtml(tramo.medidaSentidoViga)}" placeholder="5160" oninput="updateTramo('${pos.id}', '${tramo.id}', 'medidaSentidoViga', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-2 text-sm font-mono font-bold text-white outline-none" />
+                      <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-fae-silver font-mono">mm</span>
+                    </div>
+                  </div>
+                  <div class="col-span-5">
+                    <label class="block text-[9px] font-bold uppercase text-fae-silver mb-1">Cantidad (Unid.)</label>
+                    <input type="number" inputmode="numeric" step="1" min="0" value="${escapeHtml(tramo.cantidad)}" placeholder="2" oninput="updateTramo('${pos.id}', '${tramo.id}', 'cantidad', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-2 text-sm font-mono font-bold text-white outline-none" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                  <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                    <span class="text-[9px] font-bold uppercase text-amber-300">Terminada:</span>
+                    <span id="tramo-terminada-${tramo.id}" class="text-xs font-mono font-extrabold text-amber-400">0.0 mm</span>
+                  </div>
+                  <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                    <span class="text-[9px] font-bold uppercase text-emerald-300">A Cortar:</span>
+                    <span id="tramo-cortar-${tramo.id}" class="text-xs font-mono font-extrabold text-emerald-400">0.0 mm</span>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <button onclick="addTramo('${pos.id}')" class="w-full py-2 px-3 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-xs font-bold text-fae-silver hover:text-fae-orangeBright flex items-center justify-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+            <span>Agregar Tensor a ${escapeHtml(pos.posicion || 'esta posición')}</span>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. CÁLCULOS DE INGENIERÍA, PESO Y OPTIMIZACIÓN DE BARRAS
+    // =========================================================================
+    function computeTotals() {
+      const alas = parseFloat(appState.alasMm) || 0;
+      const alma = parseFloat(appState.almaMm) || 0;
+      const centroAgujero = parseFloat(appState.centroAgujeroMm) || 0;
+      const longRoscado = parseFloat(appState.longitudRoscado) || 0;
+
+      const diamMm = parseDiameterMm(appState.diametroLiso);
+      const pesoLineal = getLinearWeightKgPerM(diamMm);
+
+      const descuentoEjes = alas + 2 * centroAgujero;
+      const descuentoRoscado = 2 * longRoscado;
+
+      let totalTensores = 0;
+      let totalMmCorte = 0;
+      let totalMmTerminada = 0;
+      let totalLineas = 0;
+      const piecesForCutting = [];
+
+      const posicionesCalc = appState.posiciones.map(pos => {
+        const ejes = parseFloat(pos.medidaEntreEjes) || 0;
+        const rawC = ejes - descuentoEjes;
+        const catetoC = Math.max(0, rawC);
+        const invalidEjes = ejes > 0 && rawC <= 0;
+        let posUnidades = 0;
+
+        const tramosCalc = pos.tramos.map(tramo => {
+          const catetoD = parseFloat(tramo.medidaSentidoViga) || 0;
+          const cant = Math.max(0, Math.round(parseFloat(tramo.cantidad) || 0));
+          let terminada = 0;
+          let aCortar = 0;
+
+          if (catetoC > 0 && catetoD > 0) {
+            terminada = Math.hypot(catetoC, catetoD);
+            aCortar = Math.max(0, terminada - descuentoRoscado);
+          }
+
+          posUnidades += cant;
+          totalTensores += cant;
+          totalMmTerminada += terminada * cant;
+          totalMmCorte += aCortar * cant;
+          totalLineas += 1;
+
+          if (aCortar > 0 && cant > 0) {
+            for (let k = 0; k < cant; k++) {
+              piecesForCutting.push({
+                label: pos.posicion || 'POS',
+                length: Math.round(aCortar * 10) / 10
+              });
+            }
+          }
+
+          return { ...tramo, catetoD, cant, terminada, aCortar };
+        });
+
+        return { ...pos, ejes, catetoC, invalidEjes, posUnidades, tramosCalc };
+      });
+
+      const totalMetrosCorte = totalMmCorte / 1000;
+      const cuttingPlan = optimizeCutting1D(piecesForCutting, STOCK_BAR_MM, KERF_MM);
+      const barras12m = cuttingPlan.barCount;
+      const pesoNetoKg = totalMetrosCorte * pesoLineal;
+      const pesoCompraKg = (barras12m * 12) * pesoLineal;
+
+      return {
+        alas,
+        alma,
+        centroAgujero,
+        longRoscado,
+        diamMm,
+        pesoLineal,
+        descuentoEjes,
+        descuentoRoscado,
+        posicionesCalc,
+        totalPosiciones: posicionesCalc.length,
+        totalLineas,
+        totalTensores,
+        totalMmTerminada,
+        totalMmCorte,
+        totalMetrosCorte,
+        cuttingPlan,
+        barras12m,
+        pesoNetoKg,
+        pesoCompraKg
+      };
+    }
+
+    function fmtNum(n, dec = 1) {
+      return n.toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtInt(n) {
+      return Math.round(n).toLocaleString('es-AR');
+    }
+
+    function recalculateAll() {
+      const t = computeTotals();
+
+      const diamLabel = appState.diametroLiso.trim() ? `D:${appState.diametroLiso.trim()}` : 'D: -';
+      document.getElementById('badge-parametros').textContent = diamLabel;
+      document.getElementById('badge-tensores').textContent = `${fmtInt(t.totalTensores)} unid.`;
+
+      document.getElementById('subtotal-descuento-ejes').textContent = `-${fmtInt(t.descuentoEjes)} mm`;
+      document.getElementById('info-descuento-roscado').textContent = `-${fmtInt(t.descuentoRoscado)} mm`;
+      document.getElementById('info-peso-lineal').textContent = t.pesoLineal > 0
+        ? `Ø ${fmtNum(t.diamMm, 1)} mm · ${fmtNum(t.pesoLineal, 2)} kg/m`
+        : 'Peso: - kg/m';
+
+      const svgAlas = document.getElementById('svg-alas-text');
+      const svgAgujero = document.getElementById('svg-agujero-text');
+      const svgRoscado = document.getElementById('svg-roscado-text');
+      if (svgAlas) svgAlas.textContent = `${fmtInt(t.alas)} mm`;
+      if (svgAgujero) svgAgujero.textContent = `${fmtInt(t.centroAgujero)} mm`;
+      if (svgRoscado) svgRoscado.textContent = `${fmtInt(t.longRoscado)} mm`;
+
+      document.getElementById('subtotal-tensores-unid').textContent = `${fmtInt(t.totalTensores)} unid.`;
+
+      t.posicionesCalc.forEach(pos => {
+        const posTotEl = document.getElementById(`pos-total-unid-${pos.id}`);
+        const catCEl = document.getElementById(`pos-cateto-c-${pos.id}`);
+        if (posTotEl) posTotEl.textContent = `${fmtInt(pos.posUnidades)} unid.`;
+        if (catCEl) {
+          if (pos.invalidEjes) {
+            catCEl.textContent = 'Ejes < Descuento';
+            catCEl.className = 'text-xs font-mono font-extrabold text-red-400 mt-0.5 block';
+          } else {
+            catCEl.textContent = `${fmtNum(pos.catetoC, 0)} mm`;
+            catCEl.className = 'text-sm sm:text-base font-mono font-extrabold text-sky-400 mt-0.5 block';
+          }
+        }
+
+        pos.tramosCalc.forEach(tr => {
+          const termEl = document.getElementById(`tramo-terminada-${tr.id}`);
+          const cortEl = document.getElementById(`tramo-cortar-${tr.id}`);
+          if (termEl) termEl.textContent = tr.terminada > 0 ? `${fmtNum(tr.terminada, 1)} mm` : '-';
+          if (cortEl) cortEl.textContent = tr.aCortar > 0 ? `${fmtNum(tr.aCortar, 1)} mm` : '-';
+        });
+      });
+
+      const specParts = [];
+      if (appState.diametroLiso.trim()) specParts.push(`Redondo D: ${appState.diametroLiso.trim()}`);
+      if (appState.diametroRoscado.trim()) specParts.push(`Ø Roscado: ${appState.diametroRoscado.trim()}`);
+      specParts.push(`Roscado: ${fmtInt(t.longRoscado)} mm`);
+      document.getElementById('res-spec-header').textContent = specParts.join(' · ');
+
+      const tbody = document.getElementById('resumen-table-body');
+      let rowsHtml = '';
+      t.posicionesCalc.forEach(pos => {
+        pos.tramosCalc.forEach((tr, idx) => {
+          rowsHtml += `
+            <tr class="hover:bg-fae-cardHover/60">
+              <td class="py-2.5 px-3 font-sans font-bold text-white">${idx === 0 ? escapeHtml(pos.posicion) : ''}</td>
+              <td class="py-2.5 px-2 text-right text-fae-silver">${idx === 0 ? fmtInt(pos.ejes) : ''}</td>
+              <td class="py-2.5 px-2 text-right text-sky-400">${idx === 0 ? fmtInt(pos.catetoC) : ''}</td>
+              <td class="py-2.5 px-2 text-right text-white">${tr.catetoD > 0 ? fmtInt(tr.catetoD) : '-'}</td>
+              <td class="py-2.5 px-2 text-right font-bold text-amber-400">${tr.terminada > 0 ? fmtNum(tr.terminada, 1) : '-'}</td>
+              <td class="py-2.5 px-2 text-right font-bold text-emerald-400">${tr.aCortar > 0 ? fmtNum(tr.aCortar, 1) : '-'}</td>
+              <td class="py-2.5 px-3 text-right font-extrabold text-white">${fmtInt(tr.cant)}</td>
+            </tr>
+          `;
+        });
+      });
+      if (!rowsHtml) {
+        rowsHtml = `<tr><td colspan="7" class="py-6 text-center font-sans text-fae-silver">Sin ítems cargados</td></tr>`;
+      }
+      tbody.innerHTML = rowsHtml;
+
+      document.getElementById('card-total-tensores').textContent = fmtInt(t.totalTensores);
+      document.getElementById('card-total-metros-corte').textContent = fmtNum(t.totalMetrosCorte, 2);
+      document.getElementById('card-peso-compra').textContent = t.pesoCompraKg > 0 ? fmtNum(t.pesoCompraKg, 1) : '-';
+      document.getElementById('card-peso-neto-sub').textContent = t.pesoNetoKg > 0 ? `Neto en piezas: ${fmtNum(t.pesoNetoKg, 1)} kg` : 'Definir Ø liso';
+
+      document.getElementById('card-barras-12m').textContent = fmtInt(t.barras12m);
+      document.getElementById('card-aprovechamiento-badge').textContent = `${fmtNum(t.cuttingPlan.efficiency, 1)}% aprovecha.`;
+      document.getElementById('card-barras-detalle').textContent = t.cuttingPlan.oversizedPieces.length > 0
+        ? `⚠️ ${t.cuttingPlan.oversizedPieces.length} pieza(s) superan los 12.000 mm`
+        : `Total corte neto: ${fmtInt(t.totalMmCorte)} mm · Despunte total: ${fmtInt(Math.max(0, t.barras12m * STOCK_BAR_MM - t.totalMmCorte))} mm`;
+
+      // Render plan de corte por barra
+      const planBox = document.getElementById('cutting-plan-box');
+      const planList = document.getElementById('cutting-plan-list');
+      if (t.cuttingPlan.bars.length > 0) {
+        planBox.classList.remove('hidden');
+        planList.innerHTML = t.cuttingPlan.bars.map((bar, idx) => {
+          const cutsStr = bar.cuts.map(c => `${fmtNum(c.length, 0)}mm (${escapeHtml(c.label)})`).join(' + ');
+          return `
+            <div class="bg-fae-dark border border-fae-border rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div>
+                <span class="text-fae-orange font-bold">Barra #${idx + 1}:</span>
+                <span class="text-white">${cutsStr}</span>
+              </div>
+              <span class="text-fae-silver shrink-0">Sobrante: <strong class="text-amber-400">${fmtNum(bar.remaining, 0)} mm</strong></span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        planBox.classList.add('hidden');
+      }
+
+      // Barra inferior
+      document.getElementById('bar-tensores').textContent = `${fmtInt(t.totalTensores)} unid.`;
+      document.getElementById('bar-barras').textContent = `${fmtInt(t.barras12m)} barras`;
+      document.getElementById('bar-peso').textContent = t.pesoCompraKg > 0 ? `${fmtNum(t.pesoCompraKg, 1)} kg` : `${fmtNum(t.totalMetrosCorte, 2)} m`;
+    }
+
+    function updateField(field, value) {
+      appState[field] = value;
+      saveState();
+      recalculateAll();
+    }
+
+    // =========================================================================
+    // 6. EXPORTACIÓN / IMPORTACIÓN DE PROYECTO (JSON) Y MODALES
+    // =========================================================================
+    function exportProjectJSON() {
+      const safeObra = (appState.obra.trim() || 'Tensores_Faldones').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `FAE_Proyecto_${safeObra}_${appState.fecha || 'backup'}.json`;
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      closePdfModal();
+      showToast('Archivo de proyecto guardado');
+    }
+
+    function importProjectJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || !Array.isArray(imported.posiciones)) {
+            throw new Error('Formato inválido');
+          }
+          appState = { ...getDefaultState(), ...imported };
+          saveState();
+          syncInputsWithState();
+          recalculateAll();
+          closePdfModal();
+          showToast('Proyecto cargado correctamente');
+        } catch (err) {
+          showToast('El archivo JSON no es válido', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`section-${tabName}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20';
+          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } else {
+          btn.className = 'tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border hover:text-white';
+        }
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderColor = type === 'error' ? 'border-red-500' : 'border-fae-orange';
+      el.className = `bg-fae-card border ${borderColor} text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center justify-between gap-2 transition-all duration-300`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      document.getElementById('confirm-cancel').onclick = close;
+      document.getElementById('confirm-ok').onclick = () => {
+        onConfirm();
+        close();
+      };
+    }
+
+    function confirmLoadExample() {
+      openConfirmModal(
+        'Cargar Ejemplo Planilla Base',
+        'Se cargarán los valores de ejemplo (EJES 1-2 y EJES 2-7 con Ejes 8350 mm, Alas 300 mm, Agujero 40 mm y Roscado 100 mm). ¿Deseas continuar?',
+        () => {
+          const preservedLogo = appState.customLogoDataUrl;
+          const preservedObra = appState.obra;
+          appState = { ...getDefaultState(), obra: preservedObra, customLogoDataUrl: preservedLogo };
+          saveState();
+          syncInputsWithState();
+          recalculateAll();
+          showToast('Ejemplo de planilla base cargado');
+        }
+      );
+    }
+
+    function confirmResetApp() {
+      openConfirmModal(
+        'Nueva Obra / Limpiar Datos',
+        'Se limpiarán la obra y las posiciones cargadas manteniendo los parámetros estándar de viga. ¿Deseas continuar?',
+        () => {
+          const preservedLogo = appState.customLogoDataUrl;
+          appState = {
+            ...getDefaultState(),
+            posiciones: [{ id: uid(), posicion: 'EJES 1-2', medidaEntreEjes: '', tramos: [{ id: uid(), medidaSentidoViga: '', cantidad: '' }] }],
+            customLogoDataUrl: preservedLogo
+          };
+          saveState();
+          syncInputsWithState();
+          recalculateAll();
+          switchTab('parametros');
+          showToast('Planilla reiniciada correctamente');
+        }
+      );
+    }
+
+    function openPdfModal() {
+      const t = computeTotals();
+      document.getElementById('modal-summary-obra').textContent = appState.obra.trim() || 'Sin especificar';
+      document.getElementById('modal-summary-posiciones').textContent = `${t.totalPosiciones} pos. / ${t.totalLineas} líneas`;
+      document.getElementById('modal-summary-tensores').textContent = `${fmtInt(t.totalTensores)} unid.`;
+      document.getElementById('modal-summary-barras').textContent = `${fmtInt(t.barras12m)} barras (${fmtNum(t.cuttingPlan.efficiency, 0)}% aprovec.)`;
+      document.getElementById('modal-summary-peso').textContent = t.pesoCompraKg > 0 ? `${fmtNum(t.pesoCompraKg, 1)} kg` : 'Definir Ø liso';
+
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePdfModal() {
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        appState.customLogoDataUrl = e.target.result;
+        saveState();
+        applyLogoVisual();
+        showToast('Logotipo actualizado');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyLogoVisual() {
+      document.getElementById('fae-official-logo').src = appState.customLogoDataUrl || DEFAULT_FAE_LOGO;
+    }
+
+    // =========================================================================
+    // 7. GENERACIÓN DE REPORTE PDF A4 CON PLAN DE CORTE Y PESO
+    // =========================================================================
+    async function generateAndSharePDF(mode = 'download') {
+      closePdfModal();
+      showToast('Generando reporte PDF...');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const t = computeTotals();
+
+        // Encabezado
+        doc.setFillColor(11, 12, 14);
+        doc.rect(0, 0, pageWidth, 34, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(0, 34, pageWidth, 2.2, 'F');
+
+        if (appState.customLogoDataUrl) {
+          doc.addImage(appState.customLogoDataUrl, 'JPEG', 12, 4, 44, 26);
+        } else {
+          doc.setTextColor(243, 111, 19);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(22);
+          doc.text('FAE', 14, 20);
+          doc.setTextColor(180, 185, 195);
+          doc.setFontSize(7.5);
+          doc.text('FABRICACIÓN DE ESTRUCTURAS', 14, 26);
+        }
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('INGENIERÍA Y FABRICACIÓN DE TALLER', pageWidth - 14, 12, { align: 'right' });
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(12.5);
+        doc.text('LISTADO DE TENSORES DE FALDONES', pageWidth - 14, 20, { align: 'right' });
+
+        doc.setTextColor(180, 185, 195);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        const fechaFormateada = appState.fecha ? appState.fecha.split('-').reverse().join('/') : '-';
+        doc.text(`Fecha de emisión: ${fechaFormateada}`, pageWidth - 14, 27, { align: 'right' });
+
+        // Cuadro de Datos de Obra
+        let yPos = 41;
+        doc.setFillColor(245, 245, 247);
+        doc.setDrawColor(220, 220, 225);
+        doc.roundedRect(14, yPos, pageWidth - 28, 28, 2, 2, 'FD');
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.text('OBRA:', 18, yPos + 5.5);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(9.5);
+        doc.text((appState.obra.trim() || 'NO ESPECIFICADA').toUpperCase(), 18, yPos + 10.5);
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFontSize(7.5);
+        doc.text('ESPECIFICACIÓN MATERIAL:', 18, yPos + 16.5);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(8);
+        const dLisoTxt = appState.diametroLiso.trim() ? `${appState.diametroLiso.trim()} (${fmtNum(t.pesoLineal, 2)} kg/m)` : 'A definir';
+        const dRoscTxt = appState.diametroRoscado.trim() ? appState.diametroRoscado.trim() : 'A definir';
+        doc.text(`Redondo D: ${dLisoTxt} | Ø Roscado: ${dRoscTxt} | Roscado: ${fmtInt(t.longRoscado)} mm`, 18, yPos + 21.5);
+
+        doc.setTextColor(100, 100, 110);
+        doc.setFontSize(7.5);
+        doc.text('PARÁMETROS VIGA:', pageWidth - 76, yPos + 5.5);
+        doc.setTextColor(20, 20, 22);
+        doc.setFontSize(8);
+        doc.text(`Alas: ${fmtInt(t.alas)} mm  |  Alma: ${fmtInt(t.alma)} mm`, pageWidth - 76, yPos + 10.5);
+        doc.text(`Centro agujero cartabón: ${fmtInt(t.centroAgujero)} mm`, pageWidth - 76, yPos + 15.5);
+        doc.text(`Descuento entre ejes: -${fmtInt(t.descuentoEjes)} mm`, pageWidth - 76, yPos + 20.5);
+
+        yPos += 34;
+
+        // Tabla de Tensores
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(20, 20, 22);
+        doc.text('PLANILLA DE CORTE Y ARMADO DE TENSORES', 14, yPos);
+        yPos += 2.5;
+
+        const tableRows = [];
+        t.posicionesCalc.forEach(pos => {
+          pos.tramosCalc.forEach((tr, idx) => {
+            tableRows.push([
+              idx === 0 ? pos.posicion : '',
+              idx === 0 ? `${fmtInt(pos.ejes)} mm` : '',
+              idx === 0 ? `${fmtInt(pos.catetoC)} mm` : '',
+              tr.catetoD > 0 ? `${fmtInt(tr.catetoD)} mm` : '-',
+              tr.terminada > 0 ? `${fmtNum(tr.terminada, 1)} mm` : '-',
+              tr.aCortar > 0 ? `${fmtNum(tr.aCortar, 1)} mm` : '-',
+              fmtInt(tr.cant)
+            ]);
+          });
+        });
+
+        if (tableRows.length === 0) {
+          tableRows.push(['Sin datos', '-', '-', '-', '-', '-', '0']);
+        }
+
+        doc.autoTable({
+          startY: yPos,
+          margin: { left: 14, right: 14 },
+          head: [[
+            'Posición',
+            'Medida entre ejes',
+            'Centros agujeros\n(Entre vigas)',
+            'Centros agujeros\n(Sentido viga)',
+            'Medida Terminada\nTensor',
+            'Medida a Cortar\n(Hierro Liso)',
+            'Cantidad\n(Unid.)'
+          ]],
+          body: tableRows,
+          theme: 'grid',
+          styles: {
+            fontSize: 7.8,
+            cellPadding: 2.3,
+            textColor: [30, 30, 35],
+            lineColor: [220, 220, 225],
+            lineWidth: 0.2,
+            halign: 'center',
+            valign: 'middle'
+          },
+          headStyles: {
+            fillColor: [24, 28, 34],
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 7.1
+          },
+          columnStyles: {
+            0: { halign: 'left', fontStyle: 'bold' },
+            4: { fontStyle: 'bold', fillColor: [254, 249, 231], textColor: [161, 98, 7] },
+            5: { fontStyle: 'bold', fillColor: [236, 253, 245], textColor: [4, 120, 87] },
+            6: { fontStyle: 'bold', textColor: [200, 86, 8] }
+          }
+        });
+
+        yPos = doc.lastAutoTable.finalY + 6;
+
+        // Resumen Consolidado Final (4 tarjetas)
+        if (yPos > 235) {
+          doc.addPage();
+          yPos = 20;
+        }
+
+        doc.setFillColor(20, 23, 28);
+        doc.roundedRect(14, yPos, pageWidth - 28, 36, 2.5, 2.5, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(14, yPos, 3, 36, 'F');
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.text(`RESUMEN DE FABRICACIÓN Y COMPRA (APROVECHAMIENTO: ${fmtNum(t.cuttingPlan.efficiency, 1)}%)`, 21, yPos + 7);
+
+        const boxY = yPos + 11;
+        const gap = 2.5;
+        const boxW = (pageWidth - 38 - gap * 3) / 4;
+
+        const metrics = [
+          { label: 'TOTAL PIEZAS', val: `${fmtInt(t.totalTensores)} unid.`, highlight: false },
+          { label: 'CORTE NETO', val: `${fmtNum(t.totalMetrosCorte, 2)} m`, highlight: false },
+          { label: 'PESO COMPRA', val: t.pesoCompraKg > 0 ? `${fmtNum(t.pesoCompraKg, 1)} kg` : '-', highlight: false },
+          { label: 'BARRAS 12 M', val: `${fmtInt(t.barras12m)} barras`, highlight: true }
+        ];
+
+        metrics.forEach((m, i) => {
+          const bx = 21 + i * (boxW + gap);
+          doc.setFillColor(m.highlight ? 243 : 32, m.highlight ? 111 : 37, m.highlight ? 19 : 46);
+          doc.roundedRect(bx, boxY, boxW, 20, 1.5, 1.5, 'F');
+
+          doc.setTextColor(m.highlight ? 255 : 165, m.highlight ? 255 : 172, m.highlight ? 255 : 184);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.2);
+          doc.text(m.label, bx + boxW / 2, boxY + 6.5, { align: 'center' });
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(9);
+          doc.text(m.val, bx + boxW / 2, boxY + 14.5, { align: 'center' });
+        });
+
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+          doc.setPage(i);
+          doc.setFontSize(7.5);
+          doc.setTextColor(130, 135, 145);
+          doc.text(
+            `FAE Fabricación de Estructuras S.A. · Listado de Tensores de Faldones · Página ${i} de ${pageCount}`,
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 11.5,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(105, 110, 120);
+          doc.text(
+            'App generada por Ing. Andrés Eduardo Altuve Pérez',
+            pageWidth / 2,
+            doc.internal.pageSize.getHeight() - 7,
+            { align: 'center' }
+          );
+          doc.setFont('helvetica', 'normal');
+        }
+
+        const safeObra = (appState.obra.trim() || 'Tensores_Faldones').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `FAE_Tensores_Faldones_${safeObra}_${appState.fecha || 'reporte'}.pdf`;
+
+        if (mode === 'share' && navigator.share) {
+          const pdfBlob = doc.output('blob');
+          const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `Tensores de Faldones - ${appState.obra || 'FAE'}`,
+              text: `Listado de tensores (${fmtInt(t.totalTensores)} unid. | ${fmtInt(t.barras12m)} barras de 12m).`,
+              files: [file]
+            });
+            showToast('Reporte compartido');
+            return;
+          }
+        }
+
+        doc.save(fileName);
+        showToast('PDF descargado en tu dispositivo');
+      } catch (err) {
+        console.error('Error al generar PDF:', err);
+        showToast('Hubo un problema al generar el PDF', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 8. INICIALIZACIÓN
+    // =========================================================================
+    function syncInputsWithState() {
+      document.getElementById('input-obra').value = appState.obra || '';
+      document.getElementById('input-fecha').value = appState.fecha || new Date().toISOString().split('T')[0];
+      document.getElementById('input-diametro-liso').value = appState.diametroLiso || '';
+      document.getElementById('input-diametro-roscado').value = appState.diametroRoscado || '';
+      document.getElementById('input-longitud-roscado').value = appState.longitudRoscado || '';
+      document.getElementById('input-alas-mm').value = appState.alasMm || '';
+      document.getElementById('input-alma-mm').value = appState.almaMm || '';
+      document.getElementById('input-centro-agujero').value = appState.centroAgujeroMm || '';
+
+      renderPosiciones();
+      applyLogoVisual();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputsWithState();
+      recalculateAll();
+    });
+  </script>
+</body>
+</html>
