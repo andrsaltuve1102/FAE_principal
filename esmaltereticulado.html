@@ -1,797 +1,1933 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FAE | Cálculo Estimado de Esmalte · Est. Reticuladas</title>
-  <!-- Tailwind CSS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAE · Cálculo Estimado de Esmalte · Estructuras Reticuladas</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <!-- jsPDF y jsPDF-AutoTable -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
           colors: {
             fae: {
               black: '#0B0C0E',
-              dark: '#14171C',
-              card: '#181C22',
-              cardHover: '#20262F',
-              border: '#2A303B',
+              dark: '#14171D',
+              steel: '#1F242D',
               orange: '#F36F13',
-              orangeBright: '#FF7E22',
-              orangeDark: '#C85608',
-              silver: '#9AA3B2',
+              orangeHover: '#D95D08'
             }
           }
         }
       }
-    }
+    };
   </script>
-
   <style>
-    * {
-      -webkit-tap-highlight-color: transparent;
-    }
-    body {
-      background-color: #0B0C0E;
-      color: #FFFFFF;
-      font-family: 'Inter', sans-serif;
-      overscroll-behavior-y: none;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="date"]::-webkit-calendar-picker-indicator {
-      filter: invert(1);
-      cursor: pointer;
-    }
-    .glass-bar {
-      background: rgba(20, 23, 28, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.2s ease-out; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-48 selection:bg-fae-orange selection:text-white">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
 
-  <!-- Toast / Notificación flotante -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
 
-  <!-- Modal de Confirmación Personalizado -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-fae-card border border-fae-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
-      <div class="flex items-center gap-3 mb-3">
-        <div class="w-10 h-10 rounded-xl bg-fae-orange/20 text-fae-orange flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+  <!-- HEADER PRINCIPAL -->
+  <header class="bg-fae-black text-white border-b-2 border-fae-orange sticky top-0 z-30 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button id="btn-go-home" onclick="goHome()" class="hidden bg-fae-steel hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 border border-slate-700">
+          <span>← Obras</span>
+        </button>
+        <div class="relative group cursor-pointer" onclick="document.getElementById('logo-upload-input').click()" title="Clic para cambiar logotipo FAE">
+          <img id="header-logo-img" alt="FAE Logo" class="h-10 w-auto rounded-md border border-slate-700 bg-fae-black object-contain" />
+          <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
         </div>
-        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar acción</h3>
-      </div>
-      <p id="confirm-message" class="text-sm text-fae-silver mb-5 leading-relaxed">¿Desea continuar con esta acción?</p>
-      <div class="flex gap-3">
-        <button id="confirm-cancel" class="flex-1 py-3 px-4 rounded-xl bg-fae-dark border border-fae-border text-white font-semibold text-sm active:scale-95 transition">Cancelar</button>
-        <button id="confirm-ok" class="flex-1 py-3 px-4 rounded-xl bg-fae-orange text-white font-bold text-sm shadow-lg shadow-fae-orange/25 active:scale-95 transition">Confirmar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal de Opciones PDF / Compartir -->
-  <div id="pdf-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-fae-card border-t sm:border border-fae-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl">
-      <div class="w-12 h-1.5 bg-fae-border rounded-full mx-auto mb-4 sm:hidden"></div>
-      <div class="flex items-center justify-between mb-4">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Reporte Técnico A4 · Reticuladas</span>
-          <h3 class="text-xl font-extrabold text-white">Exportar / Compartir PDF</h3>
+          <div class="text-[11px] font-extrabold tracking-widest text-fae-orange uppercase">FAE · Fabricación de Estructuras S.A.</div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight">Cálculo Estimado de Esmalte · Estructuras Reticuladas</h1>
         </div>
-        <button onclick="closePdfModal()" class="p-2 rounded-xl bg-fae-dark text-fae-silver hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </div>
+
+      <!-- ACCIONES VISTA HOME -->
+      <div id="home-header-actions" class="flex items-center gap-2">
+        <button onclick="exportAllBackup()" class="bg-fae-steel hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 transition">
+          💾 Respaldo JSON
+        </button>
+        <label class="bg-fae-steel hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
+          📂 Importar
+          <input type="file" accept=".json" class="hidden" onchange="importAllBackup(event)" />
+        </label>
+        <button onclick="openProjectModal()" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-extrabold px-4 py-2 rounded-lg shadow transition">
+          + Nueva Obra
         </button>
       </div>
 
-      <div class="bg-fae-dark border border-fae-border rounded-xl p-3.5 mb-5 text-xs text-fae-silver space-y-1.5">
-        <div class="flex justify-between">
-          <span>Obra:</span>
-          <span id="modal-summary-obra" class="text-white font-semibold truncate max-w-[200px]">Sin especificar</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Superficie Total (1 mano):</span>
-          <span id="modal-summary-m2" class="text-white font-mono font-bold">0.00 m²</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Consumo Estimado (2 manos):</span>
-          <span id="modal-summary-lts" class="text-fae-orangeBright font-mono font-bold">0.00 Lts</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Latas 20 Lts sugeridas:</span>
-          <span id="modal-summary-latas" class="text-white font-mono font-bold">0 latas</span>
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <button onclick="generateAndSharePDF('share')" class="w-full py-3.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-fae-orange/30 active:scale-[0.98] transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-          Compartir PDF (WhatsApp / Mail / Apps)
-        </button>
-
-        <button onclick="generateAndSharePDF('download')" class="w-full py-3.5 px-4 rounded-xl bg-fae-dark hover:bg-fae-cardHover border border-fae-border text-white font-semibold text-sm flex items-center justify-center gap-2.5 active:scale-[0.98] transition">
-          <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          Descargar PDF en el Teléfono
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ENCABEZADO CORPORATIVO FAE -->
-  <header class="bg-fae-black border-b border-fae-border sticky top-0 z-30">
-    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
-      <div class="flex items-center justify-between gap-3">
-        <!-- Logo FAE SVG Vectorial + Opción de carga personalizada -->
-        <div class="flex items-center gap-3 min-w-0">
-          <div id="logo-wrapper" onclick="document.getElementById('logo-upload').click()" title="Tocar para personalizar logo" class="cursor-pointer shrink-0 relative">
-            <svg id="fae-svg-logo" class="h-12 sm:h-14 w-auto" viewBox="0 0 340 135" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="metalShadowTop" x1="155" y1="15" x2="185" y2="38" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#FFFFFF"/>
-                  <stop offset="65%" stop-color="#D4D4D8"/>
-                  <stop offset="100%" stop-color="#71717A"/>
-                </linearGradient>
-                <linearGradient id="metalShadowMid" x1="115" y1="52" x2="142" y2="52" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#FFFFFF"/>
-                  <stop offset="100%" stop-color="#8E8E93"/>
-                </linearGradient>
-                <linearGradient id="metalShadowRight" x1="185" y1="68" x2="215" y2="85" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#71717A"/>
-                  <stop offset="45%" stop-color="#E4E4E7"/>
-                  <stop offset="100%" stop-color="#FFFFFF"/>
-                </linearGradient>
-              </defs>
-              <rect width="340" height="126" fill="#0B0C0E"/>
-              <path d="M42 86 L96 14 L168 14 L182 33 L112 33 L103 45 L142 45 L131 60 L92 60 L72 86 Z" fill="#FFFFFF"/>
-              <path d="M156 14 L168 14 L182 33 L168 33 Z" fill="url(#metalShadowTop)"/>
-              <path d="M122 45 L142 45 L131 60 L112 60 Z" fill="url(#metalShadowMid)"/>
-              <path d="M97 86 L138 35 L172 35 L209 86 L177 86 L170 75 L137 75 L129 86 Z M146 62 L162 62 L154 50 Z" fill="#FFFFFF"/>
-              <path d="M167 14 L232 14 L245 33 L197 33 L206 45 L247 45 L259 61 L217 61 L226 73 L276 73 L285 86 L211 86 Z" fill="#FFFFFF"/>
-              <path d="M196 68 L211 86 L224 86 L207 64 Z" fill="url(#metalShadowRight)"/>
-              <text x="38" y="109" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="15.2" letter-spacing="0.9">FABRICACIÓN DE ESTRUCTURAS</text>
-              <text x="292" y="109" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="10.5" letter-spacing="0.5">S.A.</text>
-              <rect x="0" y="124" width="38" height="11" fill="#FFFFFF"/>
-              <rect x="38" y="124" width="302" height="7" fill="#F36F13"/>
-              <rect x="38" y="131" width="302" height="4" fill="#FFFFFF"/>
-            </svg>
-            <img id="custom-logo-img" class="h-12 sm:h-14 w-auto object-contain hidden rounded" alt="Logo FAE" />
-            <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
-          </div>
-
-          <div class="hidden xs:block border-l border-fae-border pl-3">
-            <span class="text-[10px] font-bold uppercase tracking-widest text-fae-orange block">Cálculo Estimado de Esmalte</span>
-            <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">Est. Reticuladas</h1>
-          </div>
-        </div>
-
-        <!-- Botones rápidos de cabecera -->
-        <div class="flex items-center gap-2 shrink-0">
-          <button onclick="confirmResetApp()" title="Nueva Obra / Limpiar" class="p-2.5 rounded-xl bg-fae-card hover:bg-fae-cardHover border border-fae-border text-fae-silver hover:text-white active:scale-95 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-          </button>
-          <button onclick="openPdfModal()" class="py-2.5 px-3.5 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/25 active:scale-95 transition">
-            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-            <span>PDF</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Tarjeta Obra y Fecha -->
-      <div class="grid grid-cols-12 gap-2.5 mt-3 pt-2.5 border-t border-fae-border/70">
-        <div class="col-span-7 sm:col-span-8">
-          <label for="input-obra" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Obra</label>
-          <input type="text" id="input-obra" placeholder="Ej: Tinglado Reticulado Nave 1" oninput="updateMeta('obra', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition" />
-        </div>
-        <div class="col-span-5 sm:col-span-4">
-          <label for="input-fecha" class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Fecha</label>
-          <input type="date" id="input-fecha" onchange="updateMeta('fecha', this.value)" class="w-full bg-fae-card border border-fae-border focus:border-fae-orange rounded-xl px-2.5 py-2 text-sm text-white outline-none transition" />
-        </div>
+      <!-- CONTROLES OBRA ACTIVA -->
+      <div id="active-project-controls" class="hidden flex flex-wrap items-center gap-2">
+        <select id="project-select" onchange="switchProject(this.value)" class="bg-fae-steel text-white text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none max-w-[230px] sm:max-w-xs"></select>
+        <input type="date" id="project-date" onchange="updateProjectDate(this.value)" class="bg-fae-steel text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none" />
+        <button onclick="openEditProjectModal()" title="Editar datos de obra" class="bg-fae-steel hover:bg-slate-700 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-bold border border-slate-700 transition">✏️ Obra</button>
+        <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3 py-2 rounded-lg shadow transition">📄 PDF</button>
+        <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-2 rounded-lg shadow transition">📊 Excel</button>
+        <button onclick="shareWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white text-xs font-extrabold px-3 py-2 rounded-lg shadow transition">💬 WhatsApp</button>
       </div>
     </div>
 
-    <!-- Barra de Navegación por Pestañas (4 secciones + Resumen/Reporte) -->
-    <nav class="max-w-3xl mx-auto px-3 pb-2 overflow-x-auto no-scrollbar flex items-center gap-1.5" id="nav-tabs">
-      <button data-tab="largueros" onclick="switchTab('largueros')" class="tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20">
-        <span>Largueros</span>
-        <span id="badge-largueros" class="px-1.5 py-0.5 rounded-md bg-black/25 font-mono text-[10px]">0.00</span>
-      </button>
-      <button data-tab="cordones" onclick="switchTab('cordones')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
-        <span>Cordones</span>
-        <span id="badge-cordones" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0.00</span>
-      </button>
-      <button data-tab="angulos" onclick="switchTab('angulos')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
-        <span>Ángulos</span>
-        <span id="badge-angulos" class="px-1.5 py-0.5 rounded-md bg-black/30 font-mono text-[10px]">0.00</span>
-      </button>
-      <button data-tab="resumen" onclick="switchTab('resumen')" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border">
-        <span>Esmalte y Reporte</span>
-      </button>
-    </nav>
+    <!-- SUBNAVEGACIÓN DE PESTAÑAS -->
+    <div id="project-subnav" class="hidden bg-fae-dark border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1">
+          <button id="tab-btn-calculo" onclick="setActiveTab('calculo')" class="px-4 py-2.5 text-xs border-b-2 border-fae-orange text-white font-bold transition">
+            🎨 Planilla Cálculo de Esmalte
+          </button>
+          <button id="tab-btn-resumen" onclick="setActiveTab('resumen')" class="px-4 py-2.5 text-xs border-b-2 border-transparent text-slate-400 hover:text-white transition">
+            📦 Resumen Consolidado Pintura
+          </button>
+          <button id="tab-btn-database" onclick="setActiveTab('database')" class="px-4 py-2.5 text-xs border-b-2 border-transparent text-slate-400 hover:text-white transition">
+            🗄️ Base de Datos Perfiles y Esmaltes
+          </button>
+        </div>
+        <div id="nav-project-code" class="text-[11px] font-mono font-bold text-fae-orange py-1.5"></div>
+      </div>
+    </div>
   </header>
 
+  <!-- FRANJA DE KPIs OBRA ACTIVA -->
+  <section id="project-kpi-strip" class="hidden bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 border-t-2 border-t-fae-orange">
+        <div class="text-[10px] font-bold text-slate-500 uppercase">Total Sup. a Pintar</div>
+        <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-total-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
+        <div id="kpi-manos-label" class="text-[11px] font-semibold text-fae-orange">1 mano aplicada</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <div class="text-[10px] font-bold text-slate-500 uppercase">Largueros (C)</div>
+        <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-largueros-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
+        <div id="kpi-largueros-ml" class="text-[11px] font-semibold text-slate-600">0,0 ml totales</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <div class="text-[10px] font-bold text-slate-500 uppercase">Cordones (UPN/IPN/C/Z/U)</div>
+        <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-cordones-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
+        <div id="kpi-cordones-ml" class="text-[11px] font-semibold text-indigo-700">0,0 ml totales</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <div class="text-[10px] font-bold text-slate-500 uppercase">Ángulos (L)</div>
+        <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-angulos-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
+        <div id="kpi-angulos-ml" class="text-[11px] font-semibold text-amber-700">0,0 ml totales</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <div class="text-[10px] font-bold text-slate-500 uppercase">Consumo Esmalte</div>
+        <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-total-litros">0,00</span> <span class="text-xs font-bold text-slate-500">Lts</span></div>
+        <div id="kpi-rendimiento" class="text-[11px] font-semibold text-sky-700">Rend: 0 m²/L</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 border-t-2 border-t-emerald-600">
+        <div class="text-[10px] font-bold text-slate-500 uppercase">Latas de 20 Lts</div>
+        <div class="text-base font-extrabold text-emerald-700 mt-0.5"><span id="kpi-latas-exactas">0,00</span> <span class="text-xs font-bold text-slate-500">latas</span></div>
+        <div id="kpi-latas-pedir" class="text-[11px] font-extrabold text-slate-700">A pedir: 0 latas</div>
+      </div>
+    </div>
+  </section>
+
   <!-- CONTENIDO PRINCIPAL -->
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 space-y-5">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
 
-    <!-- ==================== PESTAÑA 1: LARGUEROS ==================== -->
-    <section id="section-largueros" class="tab-section space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 01</span>
-          <h2 class="text-lg font-extrabold text-white">Largueros (Perfiles C y Z)</h2>
-          <p class="text-xs text-fae-silver">CUBIERTA · CERRAMIENTO · Personalizado</p>
+    <!-- VISTA 1: INICIO / CARTERA DE OBRAS -->
+    <div id="view-home" class="space-y-6 animate-fade">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-fae-orange">
+          <div class="text-xs font-bold text-slate-500 uppercase">Obras Registradas</div>
+          <div id="home-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
-        <div class="text-right">
-          <span class="text-[10px] uppercase text-fae-silver block">Subtotal Largueros</span>
-          <span id="subtotal-largueros" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-slate-800">
+          <div class="text-xs font-bold text-slate-500 uppercase">Superficie Acumulada (m²)</div>
+          <div id="home-kpi-m2" class="text-2xl font-extrabold text-fae-orange mt-1">0</div>
         </div>
-      </div>
-
-      <!-- Interruptor para incluir Largueros en el Total General -->
-      <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
-        <div>
-          <p class="text-xs font-bold text-white">Incluir Largueros en Total General</p>
-          <p class="text-[11px] text-fae-silver">Suma el subtotal de Largueros al Total m² a pintar (1 mano)</p>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-sky-600">
+          <div class="text-xs font-bold text-slate-500 uppercase">Esmalte Total (Litros)</div>
+          <div id="home-kpi-litros" class="text-2xl font-extrabold text-sky-700 mt-1">0</div>
         </div>
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input type="checkbox" id="toggle-include-largueros" class="sr-only peer" checked onchange="toggleIncludeLargueros(this.checked)">
-          <div class="w-12 h-6 bg-fae-dark border border-fae-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:bg-fae-orange"></div>
-        </label>
-      </div>
-
-      <div id="list-largueros" class="space-y-3"></div>
-
-      <button onclick="addRow('largueros')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-        Agregar Fila de Larguero
-      </button>
-    </section>
-
-    <!-- ==================== PESTAÑA 2: CORDONES ==================== -->
-    <section id="section-cordones" class="tab-section hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 02</span>
-          <h2 class="text-lg font-extrabold text-white">Cordones (Vigas y Columnas)</h2>
-          <p class="text-xs text-fae-silver">Catálogo de 62 perfiles: UPN, IPN, C, Z y U</p>
-        </div>
-        <div class="text-right">
-          <span class="text-[10px] uppercase text-fae-silver block">TOTAL m² Cordones</span>
-          <span id="subtotal-cordones" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-emerald-600">
+          <div class="text-xs font-bold text-slate-500 uppercase">Latas 20L Acumuladas</div>
+          <div id="home-kpi-latas" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
         </div>
       </div>
 
-      <div id="list-cordones" class="space-y-3"></div>
-
-      <button onclick="addRow('cordones')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-        Agregar Fila de Cordón
-      </button>
-    </section>
-
-    <!-- ==================== PESTAÑA 3: ÁNGULOS ==================== -->
-    <section id="section-angulos" class="tab-section hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 03</span>
-          <h2 class="text-lg font-extrabold text-white">Ángulos (Vigas y Columnas)</h2>
-          <p class="text-xs text-fae-silver">Catálogo de 52 perfiles angulares (L) en BaseDeDatos</p>
-        </div>
-        <div class="text-right">
-          <span class="text-[10px] uppercase text-fae-silver block">TOTAL m² Ángulos</span>
-          <span id="subtotal-angulos" class="text-base font-mono font-extrabold text-fae-orangeBright">0.00 m²</span>
-        </div>
-      </div>
-
-      <div id="list-angulos" class="space-y-3"></div>
-
-      <button onclick="addRow('angulos')" class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-fae-border hover:border-fae-orange bg-fae-card/40 hover:bg-fae-card text-fae-orangeBright font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-        Agregar Fila de Ángulo
-      </button>
-    </section>
-
-    <!-- ==================== PESTAÑA 4: ESMALTE Y REPORTE ==================== -->
-    <section id="section-resumen" class="tab-section hidden space-y-4">
-      <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orange">Pestaña 04 · Cierre de Cómputo</span>
-        <h2 class="text-lg font-extrabold text-white">Esmalte y Reporte Final</h2>
-      </div>
-
-      <!-- Configuración de Esmalte y Rendimiento -->
-      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-4 shadow-lg">
-        <div>
-          <label for="select-esmalte" class="block text-xs font-bold uppercase tracking-wider text-fae-silver mb-1.5">Tipo de Esmalte</label>
-          <select id="select-esmalte" onchange="handleEsmalteChange(this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-3 text-sm text-white font-medium outline-none transition">
-            <optgroup label='Esmaltes Anticorrosivo 3 en 1 "Sinteplast"'>
-              <option value="Azul Adriático (Mate/Satinado/Brillante) [prov: 12]">Azul Adriático (Mate/Satinado/Brillante) [prov: 12]</option>
-              <option value="Blanco (Mate/Satinado/Brillante) [prov: 12]">Blanco (Mate/Satinado/Brillante) [prov: 12]</option>
-              <option value="Gris (Mate/Satinado/Brillante) [prov: 12]">Gris (Mate/Satinado/Brillante) [prov: 12]</option>
-              <option value="Ocre (Mate/Satinado/Brillante) [prov: 12]">Ocre (Mate/Satinado/Brillante) [prov: 12]</option>
-            </optgroup>
-            <optgroup label='Esmalte Sintético Multiacción "Duracrill"'>
-              <option value='Negro Mate "Duracrill" [prov: 12 a 15]'>Negro Mate "Duracrill" [prov: 12 a 15]</option>
-              <option value='Negro Satinado "Duracrill" [prov: 12 a 15]'>Negro Satinado "Duracrill" [prov: 12 a 15]</option>
-            </optgroup>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <input id="home-search" oninput="renderHome()" type="text" placeholder="🔍 Buscar por Nº Contrato / Obra, nombre, cliente o ubicación..." class="flex-1 min-w-[240px] border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold focus:border-fae-orange focus:outline-none" />
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-500">Ordenar:</span>
+          <select id="home-sort" onchange="renderHome()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white focus:border-fae-orange focus:outline-none">
+            <option value="recent">Más recientes</option>
+            <option value="area">Mayor superficie (m²)</option>
+            <option value="name">Nombre A-Z</option>
           </select>
-          <p id="esmalte-ref-note" class="text-[11px] text-fae-silver mt-1.5 flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-fae-orange"></span>
-            <span>Rendimiento proveedor: 12 m²/L | Base planilla por mano: 10 m²/L</span>
-          </p>
         </div>
+      </div>
 
-        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-fae-border/70">
+      <div id="home-projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </div>
+
+    <!-- VISTA 2: PLANILLA CÁLCULO DE ESMALTE -->
+    <div id="tab-calculo" class="hidden space-y-6 animate-fade">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="calculo-project-title" class="text-base font-extrabold text-slate-900"></h2>
+          <p id="calculo-project-meta" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openEditProjectModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg transition">Editar Encabezado</button>
+          <button onclick="setActiveTab('resumen')" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-extrabold px-3.5 py-2 rounded-lg transition">Ver Resumen Pintura →</button>
+        </div>
+      </div>
+
+      <!-- 1. LARGUEROS -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-fae-dark text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
           <div>
-            <label for="input-rendimiento" class="block text-[11px] font-bold uppercase tracking-wider text-fae-silver mb-1">Rendimiento por mano (m²/L)</label>
-            <div class="relative">
-              <input type="number" id="input-rendimiento" step="0.5" min="0.1" value="10" oninput="updateRendimiento(this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3.5 py-2.5 text-base font-mono font-bold text-white outline-none transition" />
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-fae-silver font-mono">m²/L</span>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">1. Largueros (Cubierta y Cerramiento)</h3>
+            <p class="text-[11px] text-slate-400">Perfiles C conformados (BaseDeDatos!A31:B52) · Completar posición, longitud y cantidad</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer" title="En la planilla Excel original G8 suma G6; active esta opción para incluir también Cerramiento en el total">
+              <input type="checkbox" id="chk-include-cerramiento" onchange="toggleIncludeCerramiento(this.checked)" class="accent-fae-orange rounded" />
+              <span>Incluir Cerramiento en Total m²</span>
+            </label>
+            <button onclick="addRow('largueros')" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">+ Agregar Fila</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-2.5 w-36">Sector</th>
+                <th class="py-2.5 px-2.5 w-24">Posición</th>
+                <th class="py-2.5 px-2.5">Perfil (Tipo C)</th>
+                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
+                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
+                <th class="py-2.5 px-3 w-28 text-right">m² x ml</th>
+                <th class="py-2.5 px-3 w-28 text-right bg-orange-50 text-fae-orange">M² (1 mano)</th>
+                <th class="py-2.5 px-2 w-10"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-largueros" class="divide-y divide-slate-200"></tbody>
+            <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
+              <tr>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">TOTAL m² Largueros:</td>
+                <td id="foot-largueros-m2" class="py-2.5 px-3 text-right font-mono text-fae-orange bg-orange-50">0,00 m²</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. CORDONES (VIGAS Y COLUMNAS) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-fae-dark text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">2. Cordones (Vigas y Columnas Reticuladas)</h3>
+            <p class="text-[11px] text-slate-400">Perfiles UPN, IPN, C, Z y U (BaseDeDatos!A1:B77) · Cálculo de superficie a pintar por metro lineal</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="addRow('cordones', 'VIGA')" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">+ Viga</button>
+            <button onclick="addRow('cordones', 'COLUMNA')" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">+ Columna</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-2.5 w-36">Sector</th>
+                <th class="py-2.5 px-2.5 w-24">Posición</th>
+                <th class="py-2.5 px-2.5">Perfil (UPN / IPN / C / Z / U)</th>
+                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
+                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
+                <th class="py-2.5 px-3 w-28 text-right">m² x ml</th>
+                <th class="py-2.5 px-3 w-28 text-right bg-indigo-50 text-indigo-800">M² (1 mano)</th>
+                <th class="py-2.5 px-2 w-10"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cordones" class="divide-y divide-slate-200"></tbody>
+            <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
+              <tr>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">TOTAL m² Cordones:</td>
+                <td id="foot-cordones-m2" class="py-2.5 px-3 text-right font-mono text-indigo-700 bg-indigo-50">0,00 m²</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. ÁNGULOS (DIAGONALES / MONTANTES EN VIGAS Y COLUMNAS) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-fae-dark text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">3. Ángulos L (Vigas y Columnas Reticuladas)</h3>
+            <p class="text-[11px] text-slate-400">Perfiles Ángulo L desde 25,4x3,2 hasta 152,4x19,05 (BaseDeDatos!A79:B132)</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="addRow('angulos', 'VIGA')" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">+ Viga</button>
+            <button onclick="addRow('angulos', 'COLUMNAS')" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">+ Columnas</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-2.5 w-36">Sector</th>
+                <th class="py-2.5 px-2.5 w-24">Posición</th>
+                <th class="py-2.5 px-2.5">Perfil Ángulo (L)</th>
+                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
+                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
+                <th class="py-2.5 px-3 w-28 text-right">m² x ml</th>
+                <th class="py-2.5 px-3 w-28 text-right bg-amber-50 text-amber-800">M² (1 mano)</th>
+                <th class="py-2.5 px-2 w-10"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-angulos" class="divide-y divide-slate-200"></tbody>
+            <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
+              <tr>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">TOTAL m² Ángulos:</td>
+                <td id="foot-angulos-m2" class="py-2.5 px-3 text-right font-mono text-amber-800 bg-amber-50">0,00 m²</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. SELECCIÓN DE ESMALTE Y CÁLCULO DE CONSUMO (FILAS 42-46 EXCEL) -->
+      <div class="bg-white rounded-2xl border-2 border-fae-orange/40 shadow-md overflow-hidden">
+        <div class="bg-fae-dark text-white px-4 py-3 flex items-center justify-between border-b-2 border-fae-orange">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">4. Selección de Esmalte y Cálculo de Consumo</h3>
+            <p class="text-[11px] text-slate-400">Esmaltes Anticorrosivos 3 en 1 "Sinteplast" y Sintético Multiacción "Duracril" (BaseDeDatos!M33:O42)</p>
+          </div>
+          <span class="text-[11px] font-mono font-bold text-fae-orange">Envase estándar: 20 Lts</span>
+        </div>
+        <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-5 space-y-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Color / Tipo de Esmalte *</label>
+              <select id="select-esmalte" onchange="updateProjectEsmalte(this.value)" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold bg-white focus:border-fae-orange focus:outline-none">
+                <option value="">Seleccione esmalte...</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Cantidad de Manos</label>
+                <select id="select-manos" onchange="updateProjectManos(parseInt(this.value)||1)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold bg-white focus:border-fae-orange focus:outline-none">
+                  <option value="1">1 Mano (Planilla Base)</option>
+                  <option value="2">2 Manos (Doble esquema)</option>
+                  <option value="3">3 Manos (Triple esquema)</option>
+                </select>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div class="text-[10px] font-bold text-slate-500 uppercase">Rendimiento Proveedor</div>
+                <div id="box-rend-prov" class="text-xs font-extrabold text-slate-800 mt-1">— m²/L</div>
+              </div>
             </div>
           </div>
-          <div class="bg-fae-dark/80 border border-fae-border rounded-xl p-2.5 flex flex-col justify-center">
-            <span class="text-[10px] uppercase font-bold text-fae-silver">Envase Estándar</span>
-            <span class="text-[11px] text-zinc-300 leading-tight mt-0.5">Latas de 20 litros · Editable según obra.</span>
+
+          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+              <div class="text-[10px] font-bold text-slate-500 uppercase">Total m² a Pintar (1 mano)</div>
+              <div id="res-box-m2-1mano" class="text-lg font-extrabold text-slate-900 mt-1 font-mono">0,00</div>
+              <div class="text-[10px] text-slate-400">m² netos</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+              <div class="text-[10px] font-bold text-slate-500 uppercase">Rendimiento Aplicado</div>
+              <div id="res-box-rend" class="text-lg font-extrabold text-sky-700 mt-1 font-mono">0,0</div>
+              <div class="text-[10px] text-slate-400">m² x 1 Ltro / mano</div>
+            </div>
+            <div class="bg-orange-50 border border-fae-orange/40 rounded-xl p-3.5 text-center">
+              <div class="text-[10px] font-bold text-fae-orange uppercase">Total Litros a Usar</div>
+              <div id="res-box-litros" class="text-lg font-extrabold text-fae-orange mt-1 font-mono">0,00</div>
+              <div id="res-box-litros-sub" class="text-[10px] text-slate-500">1 mano</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3.5 text-center">
+              <div class="text-[10px] font-bold text-emerald-800 uppercase">Latas de 20 Lts</div>
+              <div id="res-box-latas" class="text-lg font-extrabold text-emerald-700 mt-1 font-mono">0,00</div>
+              <div id="res-box-latas-enteras" class="text-[10px] font-extrabold text-emerald-900">Pedir: 0 latas</div>
+            </div>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Desglose de Subtotales -->
-      <div class="bg-fae-card border border-fae-border rounded-2xl p-4 space-y-2.5">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-fae-silver mb-2">Desglose de Superficies (1 Mano)</h3>
-
-        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/50">
-          <div class="flex items-center gap-2">
-            <span class="text-zinc-300">Largueros</span>
-            <span id="tag-largueros-status" class="text-[10px] px-1.5 py-0.5 rounded bg-fae-orange/20 text-fae-orange font-bold">Incluido</span>
-          </div>
-          <span id="res-sub-largueros" class="font-mono font-semibold text-white">0.00 m²</span>
+    <!-- VISTA 3: RESUMEN CONSOLIDADO DE PINTURA -->
+    <div id="tab-resumen" class="hidden space-y-5 animate-fade">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase text-fae-orange">Pedido Consolidado de Esmalte y Cómputo de Superficies</span>
+          <h2 id="resumen-obra-name" class="text-base font-extrabold text-slate-900"></h2>
         </div>
-
-        <div class="flex items-center justify-between text-sm py-1 border-b border-fae-border/50">
-          <span class="text-zinc-300">TOTAL m² Cordones</span>
-          <span id="res-sub-cordones" class="font-mono font-semibold text-white">0.00 m²</span>
-        </div>
-
-        <div class="flex items-center justify-between text-sm py-1">
-          <span class="text-zinc-300">TOTAL m² Ángulos</span>
-          <span id="res-sub-angulos" class="font-mono font-semibold text-white">0.00 m²</span>
+        <div class="flex gap-2">
+          <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-lg transition">📄 Descargar PDF Pedido</button>
+          <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-lg transition">📊 Exportar Excel</button>
         </div>
       </div>
+      <div id="resumen-content" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </div>
 
-      <!-- Tarjetas de Resultados Finales -->
-      <div class="grid grid-cols-2 gap-3">
-        <div class="col-span-2 bg-gradient-to-br from-fae-card to-fae-dark border border-fae-orange/50 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+    <!-- VISTA 4: BASE DE DATOS TÉCNICA -->
+    <div id="tab-database" class="hidden space-y-5 animate-fade">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Total m² a pintar (1 mano)</span>
-            <p class="text-[11px] text-fae-silver mt-0.5">Superficie total computada</p>
+            <h2 class="text-base font-extrabold text-slate-900">Base de Datos Técnica FAE (Perfiles Reticulados y Esmaltes)</h2>
+            <p class="text-xs text-slate-500">Extraída íntegramente de "3. CÁLCULO PINTURA EST. RETICULADAS_PLANILLA BASE.xlsx".</p>
           </div>
-          <div class="text-right">
-            <span id="res-total-m2" class="text-2xl sm:text-3xl font-mono font-black text-white">0.00</span>
-            <span class="text-xs font-bold text-fae-silver ml-1">m²</span>
-          </div>
+          <input id="db-search" oninput="renderDatabaseTab()" type="text" placeholder="🔍 Filtrar perfil, medida o esmalte..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold w-full sm:w-72 focus:border-fae-orange focus:outline-none" />
         </div>
-
-        <div class="bg-fae-card border border-fae-border rounded-2xl p-4">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-silver block">Total Lts a usar (1 mano)</span>
-          <div class="mt-2 flex items-baseline gap-1">
-            <span id="res-lts-1" class="text-2xl font-mono font-extrabold text-white">0.00</span>
-            <span class="text-xs text-fae-silver font-semibold">Lts</span>
-          </div>
-        </div>
-
-        <div class="bg-fae-card border border-fae-border rounded-2xl p-4">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-fae-orangeBright block">Total Lts a usar (2 manos)</span>
-          <div class="mt-2 flex items-baseline gap-1">
-            <span id="res-lts-2" class="text-2xl font-mono font-extrabold text-fae-orangeBright">0.00</span>
-            <span class="text-xs text-fae-silver font-semibold">Lts</span>
-          </div>
-        </div>
-
-        <div class="col-span-2 bg-fae-orange text-white rounded-2xl p-4 shadow-xl shadow-fae-orange/20 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-white/90 block">Cantidad de Latas a usar (20 lts.)</span>
-            <span id="res-latas-exact" class="text-xs font-mono text-white/90 mt-0.5 block">Exacto: 0.00 latas</span>
-          </div>
-          <div class="text-right bg-black/25 px-4 py-2 rounded-xl border border-white/15">
-            <span id="res-latas-ceil" class="text-3xl font-mono font-black leading-none">0</span>
-            <span class="text-[10px] font-bold uppercase tracking-wider block mt-0.5">Redondeado (20L)</span>
-          </div>
-        </div>
+        <div id="db-cat-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
       </div>
-
-      <!-- Botón Generar y Compartir PDF -->
-      <button onclick="openPdfModal()" class="w-full py-4 px-5 rounded-2xl bg-white hover:bg-zinc-100 text-fae-black font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl active:scale-[0.98] transition">
-        <svg class="w-5 h-5 text-fae-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-        Generar y Compartir Reporte PDF
-      </button>
-    </section>
-
-    <!-- Pie de página de autoría -->
-    <div class="pt-4 pb-2 text-center">
-      <p class="text-[11px] text-fae-silver/80 border-t border-fae-border/60 pt-3">
-        App generada por <span class="font-semibold text-white">Ing. Andrés Eduardo Altuve Pérez</span>
-      </p>
+      <div id="db-tables-container" class="space-y-5"></div>
     </div>
 
   </main>
 
-  <!-- BARRA INFERIOR FIJA CON RESUMEN RÁPIDO -->
-  <footer class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-fae-border px-4 py-3">
-    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-      <div onclick="switchTab('resumen')" class="cursor-pointer flex items-center gap-3 sm:gap-5">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Total (1 Mano)</span>
-          <span id="bar-total-m2" class="text-sm sm:text-base font-mono font-extrabold text-white">0.00 m²</span>
-        </div>
-        <div class="h-7 w-px bg-fae-border"></div>
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">2 Manos</span>
-          <span id="bar-total-lts" class="text-sm sm:text-base font-mono font-extrabold text-fae-orangeBright">0.00 Lts</span>
-        </div>
-        <div class="h-7 w-px bg-fae-border"></div>
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-fae-silver block">Latas 20L</span>
-          <span id="bar-total-latas" class="text-sm sm:text-base font-mono font-extrabold text-white">0</span>
-        </div>
-      </div>
-
-      <button onclick="openPdfModal()" class="py-2.5 px-4 rounded-xl bg-fae-orange hover:bg-fae-orangeBright text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-fae-orange/30 active:scale-95 transition shrink-0">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-        <span>Reporte PDF</span>
-      </button>
-    </div>
+  <!-- FOOTER INSTITUCIONAL -->
+  <footer class="bg-fae-black text-slate-400 border-t border-slate-800 py-3 px-4 text-center text-[11px]">
+    <span>FAE · Fabricación de Estructuras S.A. · App generada por <strong class="text-slate-200">Ing. Andrés Eduardo Altuve Pérez</strong></span>
   </footer>
 
-  <!-- LÓGICA DE DATOS DE ESTRUCTURAS RETICULADAS, CÁLCULOS Y PDF -->
+  <!-- MODAL NUEVA / EDITAR OBRA -->
+  <div id="modal-project" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 animate-fade">
+      <div class="bg-fae-dark text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-fae-orange">
+        <h3 id="modal-project-title" class="text-sm font-extrabold uppercase">Nueva Obra / Cálculo Pintura Reticulada</h3>
+        <button onclick="closeProjectModal()" class="text-slate-400 hover:text-white text-base font-bold">✕</button>
+      </div>
+      <form onsubmit="saveProjectForm(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="proj-form-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nº Contrato / Obra *</label>
+            <input id="proj-form-code" required type="text" placeholder="CT-2026-018" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase focus:border-fae-orange focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Fecha de Cómputo *</label>
+            <input id="proj-form-date" required type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold focus:border-fae-orange focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nombre de la Obra *</label>
+          <input id="proj-form-name" required type="text" placeholder="Ej: Nave Reticulada 20x45m" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold focus:border-fae-orange focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Cliente *</label>
+            <input id="proj-form-client" required type="text" placeholder="Razón social del cliente" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold focus:border-fae-orange focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ubicación</label>
+            <input id="proj-form-location" type="text" placeholder="Parque Industrial / Localidad" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Responsable Técnico</label>
+          <input id="proj-form-manager" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
+        </div>
+        <div id="proj-template-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-2.5">
+          <input id="proj-form-template" type="checkbox" checked class="accent-fae-orange w-4 h-4" />
+          <label for="proj-form-template" class="font-semibold text-slate-700 cursor-pointer">Inicializar con estructura base de planilla Excel (Largueros, Cordones y Ángulos)</label>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-lg font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="bg-fae-orange hover:bg-fae-orangeHover text-white font-extrabold px-5 py-2 rounded-lg shadow transition">Guardar Obra</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    // =========================================================================
-    // 1. BASE DE DATOS EXACTA DE ESTRUCTURAS RETICULADAS
-    // =========================================================================
+    /* ============================================================================
+       1. BASE DE DATOS NORMALIZADA (EXTRAÍDA DE 3. CÁLCULO PINTURA EST. RETICULADAS)
+       ============================================================================ */
+    const EXCEL_DB = {"upn": [{"name": "UPN 80", "m2ml": 0.364, "h": 80, "b": 45, "tw": 6, "tf": 8, "r": 4, "area": 11, "peso": 13.4}, {"name": "UPN 100", "m2ml": 0.426, "h": 100, "b": 50, "tw": 6, "tf": 8.5, "r": 4.5, "area": 13.5, "peso": 13.4}, {"name": "UPN 120", "m2ml": 0.487, "h": 120, "b": 55, "tw": 7, "tf": 9, "r": 4.5, "area": 17, "peso": 13.4}, {"name": "UPN 140", "m2ml": 0.55, "h": 140, "b": 60, "tw": 7, "tf": 10, "r": 5, "area": 20.4, "peso": 16}, {"name": "UPN 160", "m2ml": 0.612, "h": 160, "b": 65, "tw": 7.5, "tf": 10.5, "r": 5.5, "area": 24, "peso": 18.8}, {"name": "UPN 180", "m2ml": 0.673, "h": 180, "b": 70, "tw": 8, "tf": 11, "r": 5.5, "area": 28, "peso": 22}, {"name": "UPN 200", "m2ml": 0.735, "h": 200, "b": 75, "tw": 8.5, "tf": 11.5, "r": 6, "area": 32.2, "peso": 25.3}, {"name": "UPN 220", "m2ml": 0.798, "h": 220, "b": 80, "tw": 9, "tf": 12.5, "r": 6.5, "area": 37.4, "peso": 86.4}, {"name": "UPN 240", "m2ml": 0.859, "h": 240, "b": 85, "tw": 9.5, "tf": 13, "r": 6.5, "area": 42.3, "peso": 33.1}, {"name": "UPN 260", "m2ml": 0.922, "h": 260, "b": 90, "tw": 10, "tf": 14, "r": 7, "area": 48.3, "peso": 37.96}, {"name": "UPN 280", "m2ml": 0.985, "h": 280, "b": 95, "tw": 10, "tf": 15, "r": 7.5, "area": 53.3, "peso": 41.8}, {"name": "UPN 300", "m2ml": 1.048, "h": 300, "b": 100, "tw": 10, "tf": 16, "r": 8, "area": 58.8, "peso": 46.2}], "ipn": [{"name": "IPN 80", "m2ml": 0.3358, "h": 80, "b": 42, "tw": null, "tf": null, "r": 3.9, "area": 5.95, "peso": 11.1}, {"name": "IPN 100", "m2ml": 0.409, "h": 100, "b": 50, "tw": null, "tf": null, "r": 4.5, "area": 8.32, "peso": 11.1}, {"name": "IPN 120", "m2ml": 0.4822, "h": 120, "b": 58, "tw": null, "tf": null, "r": 5.1, "area": 11.2, "peso": 11.1}, {"name": "IPN 140", "m2ml": 0.5554, "h": 140, "b": 66, "tw": null, "tf": null, "r": 5.7, "area": 14.4, "peso": 14.3}, {"name": "IPN 160", "m2ml": 0.6286, "h": 160, "b": 74, "tw": null, "tf": null, "r": 6.3, "area": 17.9, "peso": 17}, {"name": "IPN 180", "m2ml": 0.7018, "h": 180, "b": 82, "tw": null, "tf": null, "r": 6.9, "area": 21.9, "peso": 21.9}, {"name": "IPN 200", "m2ml": 0.775, "h": 200, "b": 90, "tw": null, "tf": null, "r": 7.5, "area": 32.2, "peso": 25.2}, {"name": "IPN 220", "m2ml": 0.8482, "h": 220, "b": 98, "tw": null, "tf": null, "r": 8.1, "area": 39.5, "peso": 31.1}, {"name": "IPN 240", "m2ml": 0.9214, "h": 240, "b": 106, "tw": null, "tf": null, "r": 8.7, "area": 46.1, "peso": 36.2}, {"name": "IPN 260", "m2ml": 0.9908, "h": 260, "b": 113, "tw": null, "tf": null, "r": 9.4, "area": 53.3, "peso": 41.9}, {"name": "IPN 280", "m2ml": 1.0562, "h": 280, "b": 119, "tw": null, "tf": null, "r": 10.1, "area": 61, "peso": 48}, {"name": "IPN 300", "m2ml": 1.1216, "h": 300, "b": 125, "tw": null, "tf": null, "r": 10.8, "area": 69, "peso": 54.2}], "c": [{"name": "C80/40/15 1.6", "m2ml": 0.3864, "h": 80, "b": 40, "tw": 15, "tf": null, "r": 1.6, "area": 2.872, "peso": 2.254}, {"name": "C80/40/15 2", "m2ml": 0.388, "h": 80, "b": 40, "tw": 15, "tf": null, "r": 2, "area": 3.537, "peso": 2.776}, {"name": "C100/50/15 2", "m2ml": 0.468, "h": 100, "b": 50, "tw": 15, "tf": null, "r": 2, "area": 4.337, "peso": 3.404}, {"name": "C120/50/15 2", "m2ml": 0.508, "h": 120, "b": 50, "tw": 15, "tf": null, "r": 2, "area": 4.737, "peso": 3.718}, {"name": "C140/60/20 2", "m2ml": 0.608, "h": 140, "b": 60, "tw": 20, "tf": null, "r": 2, "area": 5.737, "peso": 4.503}, {"name": "C140/60/20 2.5", "m2ml": 0.61, "h": 140, "b": 60, "tw": 20, "tf": null, "r": 2.5, "area": 7.089, "peso": 5.565}, {"name": "C160/60/20 2", "m2ml": 0.648, "h": 160, "b": 60, "tw": 20, "tf": null, "r": 2, "area": 6.137, "peso": 4.817}, {"name": "C160/60/20 2.5", "m2ml": 0.65, "h": 160, "b": 60, "tw": 20, "tf": null, "r": 2.5, "area": 7.589, "peso": 5.957}, {"name": "C180/70/25 2", "m2ml": 0.828, "h": 180, "b": 70, "tw": 25, "tf": null, "r": 22, "area": 7.137, "peso": 5.602}, {"name": "C180/70/25 2.5", "m2ml": 0.75, "h": 180, "b": 70, "tw": 25, "tf": null, "r": 2.5, "area": 8.839, "peso": 6.938}, {"name": "C180/70/25 3.2", "m2ml": 0.7528, "h": 180, "b": 70, "tw": 25, "tf": null, "r": 3.2, "area": 11.166, "peso": 8.765}, {"name": "C200/80/30/2", "m2ml": 0.848, "h": 200, "b": 80, "tw": 30, "tf": null, "r": 2, "area": 8.14, "peso": 6.59}, {"name": "C200/80/30/2.5", "m2ml": 0.85, "h": 200, "b": 80, "tw": 30, "tf": null, "r": 2.5, "area": 10.09, "peso": 8.24}, {"name": "C200/80/30/3.2", "m2ml": 0.8528, "h": 200, "b": 80, "tw": 30, "tf": null, "r": 3.2, "area": 12.77, "peso": 10.55}, {"name": "C220/80/30/2", "m2ml": 0.888, "h": 220, "b": 80, "tw": 30, "tf": null, "r": 2, "area": 8.54, "peso": 6.91}, {"name": "C220/80/30/2.5", "m2ml": 0.89, "h": 220, "b": 80, "tw": 30, "tf": null, "r": 2.5, "area": 10.59, "peso": 8.64}, {"name": "C220/80/30/3.2", "m2ml": 0.8928, "h": 220, "b": 80, "tw": 30, "tf": null, "r": 3.2, "area": 13.41, "peso": 11}, {"name": "C240/80/30/2.5", "m2ml": 0.93, "h": 240, "b": 80, "tw": 30, "tf": null, "r": 2.5, "area": 11.09, "peso": 9.03}, {"name": "C240/80/30/3.2", "m2ml": 0.9328, "h": 240, "b": 80, "tw": 30, "tf": null, "r": 3.2, "area": 14.05, "peso": 11.56}], "z": [{"name": "Z220/80/25/2", "m2ml": 0.868, "h": 220, "b": 80, "tw": 25, "tf": null, "r": 2, "area": 7.8, "peso": 6.3}, {"name": "Z240/80/25/2", "m2ml": 0.908, "h": 240, "b": 80, "tw": 25, "tf": null, "r": 2, "area": 8.67, "peso": 6.94}, {"name": "Z260/80/25/2", "m2ml": 0.948, "h": 260, "b": 80, "tw": 25, "tf": null, "r": 2, "area": 9.07, "peso": 7.25}], "u": [{"name": "U100/50/3,2", "m2ml": 0.4184, "h": 100, "b": 50, "tw": 6, "tf": null, "r": 3.2, "area": 6.06, "peso": 4.85}, {"name": "U120/50/3,2", "m2ml": 0.4584, "h": 120, "b": 50, "tw": 6, "tf": null, "r": 3.2, "area": 6.7, "peso": 5.37}, {"name": "U140/60/3,2", "m2ml": 0.5384, "h": 140, "b": 60, "tw": 6, "tf": null, "r": 3.2, "area": 7.98, "peso": 6.39}, {"name": "U160/60/3,2", "m2ml": 0.5794, "h": 160, "b": 60, "tw": 6.5, "tf": null, "r": 3.2, "area": 8.62, "peso": 6.9}, {"name": "U180/60/3,2", "m2ml": 0.6194, "h": 180, "b": 60, "tw": 6.5, "tf": null, "r": 3.2, "area": 9.26, "peso": 7.54}, {"name": "U200/80/3,2", "m2ml": 0.7394, "h": 200, "b": 80, "tw": 6.5, "tf": null, "r": 3.2, "area": 11.18, "peso": 8.95}, {"name": "U200/80/4,8", "m2ml": 0.7436, "h": 200, "b": 80, "tw": 7, "tf": null, "r": 4.8, "area": 16.36, "peso": 12.85}, {"name": "U220/80/3,2", "m2ml": 0.7804, "h": 220, "b": 80, "tw": 7, "tf": null, "r": 3.2, "area": 11.82, "peso": 9.47}, {"name": "U220/80/4,8", "m2ml": 0.7836, "h": 220, "b": 80, "tw": 7, "tf": null, "r": 4.8, "area": 17.31, "peso": 13.34}, {"name": "U240/80/3,2", "m2ml": 0.8214, "h": 240, "b": 80, "tw": 7.5, "tf": null, "r": 3.2, "area": 12.46, "peso": 9.98}, {"name": "U240/80/4,8", "m2ml": 0.8246, "h": 240, "b": 80, "tw": 7.5, "tf": null, "r": 4.8, "area": 18.26, "peso": 14.63}, {"name": "U260/80/3,2", "m2ml": 0.8614, "h": 260, "b": 80, "tw": 7.5, "tf": null, "r": 3.2, "area": 13.1, "peso": 10.49}, {"name": "U260/80/4,8", "m2ml": 0.8656, "h": 260, "b": 80, "tw": 8, "tf": null, "r": 4.8, "area": 19.21, "peso": 15.08}, {"name": "U280/80/3,2", "m2ml": 0.9034, "h": 280, "b": 80, "tw": 8.5, "tf": null, "r": 3.2, "area": 13.74, "peso": 11}, {"name": "U280/80/4,8", "m2ml": 0.9076, "h": 280, "b": 80, "tw": 9, "tf": null, "r": 4.8, "area": 20.16, "peso": 16.14}, {"name": "U300/80/4,8", "m2ml": 0.9496, "h": 300, "b": 80, "tw": 10, "tf": null, "r": 4.8, "area": 21.11, "peso": 17.15}], "angulos": [{"name": "25,4*3,2", "m2ml": 0.1064, "h": 25, "b": 25, "dt": 3.2, "peso": 1.19}, {"name": "25,4*4,8", "m2ml": 0.1096, "h": 25, "b": 25, "dt": 4.8, "peso": 1.71}, {"name": "25,4*6,4", "m2ml": 0.1128, "h": 25, "b": 25, "dt": 6.4, "peso": 2.19}, {"name": "32*3,2", "m2ml": 0.1264, "h": 30, "b": 30, "dt": 3.2, "peso": 1.51}, {"name": "32*4,8", "m2ml": 0.1376, "h": 32, "b": 32, "dt": 4.8, "peso": 2.17}, {"name": "32*6,4", "m2ml": 0.1408, "h": 32, "b": 32, "dt": 6.4, "peso": 2.9}, {"name": "38*3,2", "m2ml": 0.1584, "h": 38, "b": 38, "dt": 3.2, "peso": 1.92}, {"name": "38*4,8", "m2ml": 0.1616, "h": 38, "b": 38, "dt": 4.8, "peso": 2.65}, {"name": "38*6,4", "m2ml": 0.1648, "h": 38, "b": 38, "dt": 6.4, "peso": 3.44}, {"name": "38*7,94", "m2ml": 0.16788, "h": 38, "b": 38, "dt": 7.94, "peso": 4.26}, {"name": "38*9,52", "m2ml": 0.17104, "h": 38, "b": 38, "dt": 9.52, "peso": 4.99}, {"name": "45*3,2", "m2ml": 0.1864, "h": 45, "b": 45, "dt": 3.2, "peso": 2.42}, {"name": "45*4,8", "m2ml": 0.1896, "h": 45, "b": 45, "dt": 4.8, "peso": 3.12}, {"name": "45*6,4", "m2ml": 0.1928, "h": 45, "b": 45, "dt": 6.4, "peso": 4.25}, {"name": "45*7,94", "m2ml": 0.19588, "h": 45, "b": 45, "dt": 7.94, "peso": 5.27}, {"name": "45*9,52", "m2ml": 0.19904, "h": 45, "b": 45, "dt": 9.52, "peso": 5.95}, {"name": "51*3,2", "m2ml": 0.2104, "h": 51, "b": 51, "dt": 3.2, "peso": 2.8}, {"name": "51*4,8", "m2ml": 0.2136, "h": 51, "b": 51, "dt": 4.8, "peso": 3.59}, {"name": "51*6,4", "m2ml": 0.2168, "h": 51, "b": 51, "dt": 6.4, "peso": 4.68}, {"name": "51*7,94", "m2ml": 0.21988, "h": 51, "b": 51, "dt": 7.94, "peso": 5.77}, {"name": "51*9,52", "m2ml": 0.22304, "h": 51, "b": 51, "dt": 9.52, "peso": 6.84}, {"name": "57,15*4,8", "m2ml": 0.2382, "h": 57.15, "b": 57.15, "dt": 4.8, "peso": 4.06}, {"name": "57,15*6,4", "m2ml": 0.2414, "h": 57.15, "b": 57.15, "dt": 6.4, "peso": 5.5}, {"name": "57,15*7,94", "m2ml": 0.24448, "h": 57.15, "b": 57.15, "dt": 7.94, "peso": 6.32}, {"name": "57,15*9,52", "m2ml": 0.24764, "h": 57.15, "b": 57.15, "dt": 9.52, "peso": 7.75}, {"name": "64*4,8", "m2ml": 0.2656, "h": 64, "b": 64, "dt": 4.8, "peso": 4.9}, {"name": "64*6,4", "m2ml": 0.2688, "h": 64, "b": 64, "dt": 6.4, "peso": 6.31}, {"name": "64*7,94", "m2ml": 0.27188, "h": 64, "b": 64, "dt": 7.94, "peso": 7.8}, {"name": "64*9,52", "m2ml": 0.27504, "h": 64, "b": 64, "dt": 9.52, "peso": 8.71}, {"name": "76,2*4,8", "m2ml": 0.3144, "h": 76.2, "b": 76.2, "dt": 4.8, "peso": 5.5}, {"name": "76,2*6,4", "m2ml": 0.3176, "h": 76.2, "b": 76.2, "dt": 6.4, "peso": 7.95}, {"name": "76,2*7,94", "m2ml": 0.32068, "h": 76.2, "b": 76.2, "dt": 7.94, "peso": 9.2}, {"name": "76,2*9,52", "m2ml": 0.32384, "h": 76.2, "b": 76.2, "dt": 9.52, "peso": 10.69}, {"name": "76,2*12,7", "m2ml": 0.3302, "h": 76.2, "b": 76.2, "dt": 12.7, "peso": 13.9}, {"name": "76,2*15,88", "m2ml": 0.33656, "h": 76.2, "b": 76.2, "dt": 15.88, "peso": 16.8}, {"name": "88,9*6,4", "m2ml": 0.3684, "h": 88.9, "b": 88.9, "dt": 6.4, "peso": 8.86}, {"name": "88,9*7,94", "m2ml": 0.37148, "h": 88.9, "b": 88.9, "dt": 7.94, "peso": 11.08}, {"name": "88,9*9,52", "m2ml": 0.37464, "h": 88.9, "b": 88.9, "dt": 9.52, "peso": 13.29}, {"name": "101,6*6,4", "m2ml": 0.4192, "h": 101.6, "b": 101.6, "dt": 6.4, "peso": 10.1}, {"name": "101,6*7,94", "m2ml": 0.42228, "h": 101.6, "b": 101.6, "dt": 7.94, "peso": 13}, {"name": "101,6*9,52", "m2ml": 0.42544, "h": 101.6, "b": 101.6, "dt": 9.52, "peso": 14.4}, {"name": "101,6*12,7", "m2ml": 0.4318, "h": 101.6, "b": 101.6, "dt": 12.7, "peso": 19}, {"name": "101,6*15,88", "m2ml": 0.43816, "h": 101.6, "b": 101.6, "dt": 15.88, "peso": 23.1}, {"name": "101,6*19,05", "m2ml": 0.4445, "h": 101.6, "b": 101.6, "dt": 19.05, "peso": 26.5}, {"name": "127*9,52", "m2ml": 0.52704, "h": 127, "b": 127, "dt": 9.52, "peso": 20.1}, {"name": "127*12,70", "m2ml": 0.5334, "h": 127, "b": 127, "dt": 12.7, "peso": 24.7}, {"name": "127*15,88", "m2ml": 0.53976, "h": 127, "b": 127, "dt": 15.88, "peso": 29.76}, {"name": "127*19,05", "m2ml": 0.5461, "h": 127, "b": 127, "dt": 19.05, "peso": 35.12}, {"name": "152,4*9,52", "m2ml": 0.62864, "h": 152.4, "b": 152.4, "dt": 9.52, "peso": 22.5}, {"name": "152,4*12,70", "m2ml": 0.635, "h": 152.4, "b": 152.4, "dt": 12.7, "peso": 28.3}, {"name": "152,4*15,88", "m2ml": 0.64136, "h": 152.4, "b": 152.4, "dt": 15.88, "peso": 35.6}, {"name": "152,4*19,05", "m2ml": 0.6477, "h": 152.4, "b": 152.4, "dt": 19.05, "peso": 42}], "esmaltes": [{"marca": "ESMALTES ANTICORROSIVO 3 EN 1 \"SINTEPLAST\"", "name": "Azul Adriático  (Mate/Satinado/Brillante)", "rend": 10.0, "prov": "12"}, {"marca": "ESMALTES ANTICORROSIVO 3 EN 1 \"SINTEPLAST\"", "name": "Blanco  (Mate/Satinado/Brillante)", "rend": 10.0, "prov": "12"}, {"marca": "ESMALTES ANTICORROSIVO 3 EN 1 \"SINTEPLAST\"", "name": "Gris  (Mate/Satinado/Brillante)", "rend": 10.0, "prov": "12"}, {"marca": "ESMALTES ANTICORROSIVO 3 EN 1 \"SINTEPLAST\"", "name": "Ocre  (Mate/Satinado/Brillante)", "rend": 10.0, "prov": "12"}, {"marca": "ESMALTE SINTÉTICO MULTIACCIÓN \"DURACRIL\"", "name": "Negro Mate \"Duracrill\"", "rend": 10.0, "prov": "12 a 15"}, {"marca": "ESMALTE SINTÉTICO MULTIACCIÓN \"DURACRIL\"", "name": "Negro Satinado \"Duracrill\"", "rend": 10.0, "prov": "12 a 15"}]};
 
-    // 22 perfiles C y Z para Largueros
-    const PERFILES_LARGUEROS = [
-      { name: 'C80/40/15 1.6', m2: 0.3864 },
-      { name: 'C80/40/15 2', m2: 0.388 },
-      { name: 'C100/50/15 2', m2: 0.468 },
-      { name: 'C120/50/15 2', m2: 0.508 },
-      { name: 'C140/60/20 2', m2: 0.608 },
-      { name: 'C140/60/20 2.5', m2: 0.61 },
-      { name: 'C160/60/20 2', m2: 0.648 },
-      { name: 'C160/60/20 2.5', m2: 0.65 },
-      { name: 'C180/70/25 2', m2: 0.828 },
-      { name: 'C180/70/25 2.5', m2: 0.75 },
-      { name: 'C180/70/25 3.2', m2: 0.7528 },
-      { name: 'C200/80/30/2', m2: 0.848 },
-      { name: 'C200/80/30/2.5', m2: 0.85 },
-      { name: 'C200/80/30/3.2', m2: 0.8528 },
-      { name: 'C220/80/30/2', m2: 0.888 },
-      { name: 'C220/80/30/2.5', m2: 0.89 },
-      { name: 'C220/80/30/3.2', m2: 0.8928 },
-      { name: 'C240/80/30/2.5', m2: 0.93 },
-      { name: 'C240/80/30/3.2', m2: 0.9328 },
-      { name: 'Z220/80/25/2', m2: 0.868 },
-      { name: 'Z240/80/25/2', m2: 0.908 },
-      { name: 'Z260/80/25/2', m2: 0.948 }
+    const CORDONES_PERFILES = [
+      ...EXCEL_DB.upn.map(x => ({ ...x, group: 'Perfiles UPN' })),
+      ...EXCEL_DB.ipn.map(x => ({ ...x, group: 'Perfiles IPN' })),
+      ...EXCEL_DB.c.map(x => ({ ...x, group: 'Perfiles C (Conformados)' })),
+      ...EXCEL_DB.z.map(x => ({ ...x, group: 'Perfiles Z (Conformados)' })),
+      ...EXCEL_DB.u.map(x => ({ ...x, group: 'Perfiles U' }))
     ];
 
-    // 62 perfiles para Cordones (UPN, IPN, C, Z, U)
-    const PERFILES_CORDONES = [
-      { group: 'Perfiles UPN', name: 'UPN 80', m2: 0.364 },
-      { group: 'Perfiles UPN', name: 'UPN 100', m2: 0.426 },
-      { group: 'Perfiles UPN', name: 'UPN 120', m2: 0.487 },
-      { group: 'Perfiles UPN', name: 'UPN 140', m2: 0.55 },
-      { group: 'Perfiles UPN', name: 'UPN 160', m2: 0.612 },
-      { group: 'Perfiles UPN', name: 'UPN 180', m2: 0.673 },
-      { group: 'Perfiles UPN', name: 'UPN 200', m2: 0.735 },
-      { group: 'Perfiles UPN', name: 'UPN 220', m2: 0.798 },
-      { group: 'Perfiles UPN', name: 'UPN 240', m2: 0.859 },
-      { group: 'Perfiles UPN', name: 'UPN 260', m2: 0.922 },
-      { group: 'Perfiles UPN', name: 'UPN 280', m2: 0.985 },
-      { group: 'Perfiles UPN', name: 'UPN 300', m2: 1.048 },
+    const STORAGE_KEY = 'fae_pintura_reticuladas_v1';
 
-      { group: 'Perfiles IPN', name: 'IPN 80', m2: 0.3358 },
-      { group: 'Perfiles IPN', name: 'IPN 100', m2: 0.409 },
-      { group: 'Perfiles IPN', name: 'IPN 120', m2: 0.4822 },
-      { group: 'Perfiles IPN', name: 'IPN 140', m2: 0.5554 },
-      { group: 'Perfiles IPN', name: 'IPN 160', m2: 0.6286 },
-      { group: 'Perfiles IPN', name: 'IPN 180', m2: 0.7018 },
-      { group: 'Perfiles IPN', name: 'IPN 200', m2: 0.775 },
-      { group: 'Perfiles IPN', name: 'IPN 220', m2: 0.8482 },
-      { group: 'Perfiles IPN', name: 'IPN 240', m2: 0.9214 },
-      { group: 'Perfiles IPN', name: 'IPN 260', m2: 0.9908 },
-      { group: 'Perfiles IPN', name: 'IPN 280', m2: 1.0562 },
-      { group: 'Perfiles IPN', name: 'IPN 300', m2: 1.1216 },
+    const DEFAULT_FAE_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 96" width="260" height="96">
+      <rect width="260" height="96" rx="10" fill="#0B0C0E"/>
+      <polygon points="18,18 68,18 56,34 36,34 36,42 52,42 44,56 36,56 36,78 18,78" fill="#F36F13"/>
+      <polygon points="62,78 86,18 106,18 130,78 110,78 105,64 87,64 82,78" fill="#FFFFFF"/>
+      <polygon points="96,36 91,51 101,51" fill="#0B0C0E"/>
+      <polygon points="136,18 188,18 188,33 155,33 155,41 182,41 182,55 155,55 155,63 189,63 189,78 136,78" fill="#FFFFFF"/>
+      <rect x="198" y="18" width="44" height="60" rx="6" fill="#1F242D" stroke="#F36F13" stroke-width="2"/>
+      <path d="M208 66 L220 30 L232 66 M212 54 L228 54" stroke="#F36F13" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <text x="130" y="90" font-family="Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#94A3B8" text-anchor="middle" letter-spacing="2">FABRICACIÓN DE ESTRUCTURAS</text>
+    </svg>`;
 
-      { group: 'Perfiles C y Z', name: 'C80/40/15 1.6', m2: 0.3864 },
-      { group: 'Perfiles C y Z', name: 'C80/40/15 2', m2: 0.388 },
-      { group: 'Perfiles C y Z', name: 'C100/50/15 2', m2: 0.468 },
-      { group: 'Perfiles C y Z', name: 'C120/50/15 2', m2: 0.508 },
-      { group: 'Perfiles C y Z', name: 'C140/60/20 2', m2: 0.608 },
-      { group: 'Perfiles C y Z', name: 'C140/60/20 2.5', m2: 0.61 },
-      { group: 'Perfiles C y Z', name: 'C160/60/20 2', m2: 0.648 },
-      { group: 'Perfiles C y Z', name: 'C160/60/20 2.5', m2: 0.65 },
-      { group: 'Perfiles C y Z', name: 'C180/70/25 2', m2: 0.828 },
-      { group: 'Perfiles C y Z', name: 'C180/70/25 2.5', m2: 0.75 },
-      { group: 'Perfiles C y Z', name: 'C180/70/25 3.2', m2: 0.7528 },
-      { group: 'Perfiles C y Z', name: 'C200/80/30/2', m2: 0.848 },
-      { group: 'Perfiles C y Z', name: 'C200/80/30/2.5', m2: 0.85 },
-      { group: 'Perfiles C y Z', name: 'C200/80/30/3.2', m2: 0.8528 },
-      { group: 'Perfiles C y Z', name: 'C220/80/30/2', m2: 0.888 },
-      { group: 'Perfiles C y Z', name: 'C220/80/30/2.5', m2: 0.89 },
-      { group: 'Perfiles C y Z', name: 'C220/80/30/3.2', m2: 0.8928 },
-      { group: 'Perfiles C y Z', name: 'C240/80/30/2.5', m2: 0.93 },
-      { group: 'Perfiles C y Z', name: 'C240/80/30/3.2', m2: 0.9328 },
-      { group: 'Perfiles C y Z', name: 'Z220/80/25/2', m2: 0.868 },
-      { group: 'Perfiles C y Z', name: 'Z240/80/25/2', m2: 0.908 },
-      { group: 'Perfiles C y Z', name: 'Z260/80/25/2', m2: 0.948 },
-
-      { group: 'Perfiles U (Plegados)', name: 'U100/50/3,2', m2: 0.4184 },
-      { group: 'Perfiles U (Plegados)', name: 'U120/50/3,2', m2: 0.4584 },
-      { group: 'Perfiles U (Plegados)', name: 'U140/60/3,2', m2: 0.5384 },
-      { group: 'Perfiles U (Plegados)', name: 'U160/60/3,2', m2: 0.5794 },
-      { group: 'Perfiles U (Plegados)', name: 'U180/60/3,2', m2: 0.6194 },
-      { group: 'Perfiles U (Plegados)', name: 'U200/80/3,2', m2: 0.7394 },
-      { group: 'Perfiles U (Plegados)', name: 'U200/80/4,8', m2: 0.7436 },
-      { group: 'Perfiles U (Plegados)', name: 'U220/80/3,2', m2: 0.7804 },
-      { group: 'Perfiles U (Plegados)', name: 'U220/80/4,8', m2: 0.7836 },
-      { group: 'Perfiles U (Plegados)', name: 'U240/80/3,2', m2: 0.8214 },
-      { group: 'Perfiles U (Plegados)', name: 'U240/80/4,8', m2: 0.8246 },
-      { group: 'Perfiles U (Plegados)', name: 'U260/80/3,2', m2: 0.8614 },
-      { group: 'Perfiles U (Plegados)', name: 'U260/80/4,8', m2: 0.8656 },
-      { group: 'Perfiles U (Plegados)', name: 'U280/80/3,2', m2: 0.9034 },
-      { group: 'Perfiles U (Plegados)', name: 'U280/80/4,8', m2: 0.9076 },
-      { group: 'Perfiles U (Plegados)', name: 'U300/80/4,8', m2: 0.9496 }
-    ];
-
-    // 52 perfiles Ángulos (L) en BaseDeDatos
-    const PERFILES_ANGULOS = [
-      { name: '25,4*3,2', m2: 0.1064 },
-      { name: '25,4*4,8', m2: 0.1096 },
-      { name: '25,4*6,4', m2: 0.1128 },
-      { name: '32*3,2', m2: 0.1264 },
-      { name: '32*4,8', m2: 0.1376 },
-      { name: '32*6,4', m2: 0.1408 },
-      { name: '38*3,2', m2: 0.1584 },
-      { name: '38*4,8', m2: 0.1616 },
-      { name: '38*6,4', m2: 0.1648 },
-      { name: '38*7,94', m2: 0.16788 },
-      { name: '38*9,52', m2: 0.17104 },
-      { name: '45*3,2', m2: 0.1864 },
-      { name: '45*4,8', m2: 0.1896 },
-      { name: '45*6,4', m2: 0.1928 },
-      { name: '45*7,94', m2: 0.19588 },
-      { name: '45*9,52', m2: 0.19904 },
-      { name: '51*3,2', m2: 0.2104 },
-      { name: '51*4,8', m2: 0.2136 },
-      { name: '51*6,4', m2: 0.2168 },
-      { name: '51*7,94', m2: 0.21988 },
-      { name: '51*9,52', m2: 0.22304 },
-      { name: '57,15*4,8', m2: 0.2382 },
-      { name: '57,15*6,4', m2: 0.2414 },
-      { name: '57,15*7,94', m2: 0.24448 },
-      { name: '57,15*9,52', m2: 0.24764 },
-      { name: '64*4,8', m2: 0.2656 },
-      { name: '64*6,4', m2: 0.2688 },
-      { name: '64*7,94', m2: 0.27188 },
-      { name: '64*9,52', m2: 0.27504 },
-      { name: '76,2*4,8', m2: 0.3144 },
-      { name: '76,2*6,4', m2: 0.3176 },
-      { name: '76,2*7,94', m2: 0.32068 },
-      { name: '76,2*9,52', m2: 0.32384 },
-      { name: '76,2*12,7', m2: 0.3302 },
-      { name: '76,2*15,88', m2: 0.33656 },
-      { name: '88,9*6,4', m2: 0.3684 },
-      { name: '88,9*7,94', m2: 0.37148 },
-      { name: '88,9*9,52', m2: 0.37464 },
-      { name: '101,6*6,4', m2: 0.4192 },
-      { name: '101,6*7,94', m2: 0.42228 },
-      { name: '101,6*9,52', m2: 0.42544 },
-      { name: '101,6*12,7', m2: 0.4318 },
-      { name: '101,6*15,88', m2: 0.43816 },
-      { name: '101,6*19,05', m2: 0.4445 },
-      { name: '127*9,52', m2: 0.52704 },
-      { name: '127*12,70', m2: 0.5334 },
-      { name: '127*15,88', m2: 0.53976 },
-      { name: '127*19,05', m2: 0.5461 },
-      { name: '152,4*9,52', m2: 0.62864 },
-      { name: '152,4*12,70', m2: 0.635 },
-      { name: '152,4*15,88', m2: 0.64136 },
-      { name: '152,4*19,05', m2: 0.6477 }
-    ];
-
-    const M2_MAP = {
-      largueros: Object.fromEntries(PERFILES_LARGUEROS.map(p => [p.name, p.m2])),
-      cordones: Object.fromEntries(PERFILES_CORDONES.map(p => [p.name, p.m2])),
-      angulos: Object.fromEntries(PERFILES_ANGULOS.map(p => [p.name, p.m2]))
+    let appState = {
+      currentView: 'calculo',
+      activeTab: 'calculo',
+      activeProjectId: null,
+      dbActiveCat: 'all',
+      customLogoDataUrl: null,
+      projects: []
     };
 
-    // =========================================================================
-    // 2. ESTADO Y PERSISTENCIA (localStorage)
-    // =========================================================================
-    const STORAGE_KEY = 'fae_reticuladas_app_state_v1';
-
     function uid() {
-      return Math.random().toString(36).substring(2, 9);
+      return 'id-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now().toString(36);
     }
 
-    function getDefaultState() {
-      const today = new Date().toISOString().split('T')[0];
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateShort(str) {
+      if (!str) return '--/--/----';
+      const [y, m, d] = str.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getBaseTemplateItems(withSampleData = false) {
+      if (withSampleData) {
+        return {
+          includeCerramiento: true,
+          esmalte: 'Gris  (Mate/Satinado/Brillante)',
+          manos: 2,
+          largueros: [
+            { id: uid(), sector: 'CUBIERTA', posicion: 'LC-01', perfil: 'C140/60/20 2', longitud: 6, cantidad: 48 },
+            { id: uid(), sector: 'CERRAMIENTO', posicion: 'LL-01', perfil: 'C120/50/15 2', longitud: 6, cantidad: 32 }
+          ],
+          cordones: [
+            { id: uid(), sector: 'VIGA', posicion: 'CS-V1', perfil: 'UPN 120', longitud: 24, cantidad: 12 },
+            { id: uid(), sector: 'VIGA', posicion: 'CI-V1', perfil: 'UPN 100', longitud: 24, cantidad: 12 },
+            { id: uid(), sector: 'COLUMNA', posicion: 'CC-01', perfil: 'UPN 140', longitud: 7.5, cantidad: 24 }
+          ],
+          angulos: [
+            { id: uid(), sector: 'VIGA', posicion: 'DV-01', perfil: '38*4,8', longitud: 1.2, cantidad: 240 },
+            { id: uid(), sector: 'COLUMNAS', posicion: 'DC-01', perfil: '45*4,8', longitud: 0.95, cantidad: 160 }
+          ]
+        };
+      }
+
       return {
-        obra: '',
-        fecha: today,
-        includeLargueros: true,
-        esmalte: 'Azul Adriático (Mate/Satinado/Brillante) [prov: 12]',
-        rendimiento: 10,
-        customLogoDataUrl: null,
+        includeCerramiento: true,
+        esmalte: '',
+        manos: 1,
         largueros: [
-          { id: uid(), sector: 'CUBIERTA', posicion: '', perfil: 'C140/60/20 2', longitud: '', cantidad: '' },
-          { id: uid(), sector: 'CERRAMIENTO', posicion: '', perfil: 'C120/50/15 2', longitud: '', cantidad: '' }
+          { id: uid(), sector: 'CUBIERTA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+          { id: uid(), sector: 'CERRAMIENTO', posicion: '', perfil: '', longitud: 0, cantidad: 0 }
         ],
         cordones: [
-          { id: uid(), sector: 'VIGAS', posicion: '', perfil: 'UPN 120', longitud: '', cantidad: '' },
-          { id: uid(), sector: 'COLUMNAS', posicion: '', perfil: 'UPN 160', longitud: '', cantidad: '' }
+          { id: uid(), sector: 'VIGA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+          { id: uid(), sector: 'VIGA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+          { id: uid(), sector: 'COLUMNA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+          { id: uid(), sector: 'COLUMNA', posicion: '', perfil: '', longitud: 0, cantidad: 0 }
         ],
         angulos: [
-          { id: uid(), sector: 'VIGAS', posicion: '', perfil: '51*4,8', longitud: '', cantidad: '' },
-          { id: uid(), sector: 'COLUMNAS', posicion: '', perfil: '64*6,4', longitud: '', cantidad: '' }
+          { id: uid(), sector: 'VIGA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+          { id: uid(), sector: 'VIGA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+          { id: uid(), sector: 'COLUMNAS', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+          { id: uid(), sector: 'COLUMNAS', posicion: '', perfil: '', longitud: 0, cantidad: 0 }
         ]
       };
     }
 
-    let appState = loadState();
+    function seedInitialProjects() {
+      const todayStr = toISODate(new Date());
+      const p1 = {
+        id: 'obra-fae-pint-ret-01',
+        code: 'CT-2026-018',
+        name: 'Nave Reticulada 24x36m - Esquema Anticorrosivo',
+        client: 'Agroindustrial Pampeana S.A.',
+        location: 'Parque Industrial Pilar, Buenos Aires',
+        manager: 'Ing. Andrés Eduardo Altuve Pérez',
+        date: todayStr,
+        updatedAt: Date.now(),
+        ...getBaseTemplateItems(true)
+      };
+
+      const p2 = {
+        id: 'obra-fae-pint-ret-base',
+        code: 'CT-2026-019',
+        name: 'Planilla Base Nueva (Vacía para Cómputo)',
+        client: 'Cliente a definir',
+        location: 'En planta FAE',
+        manager: 'Ing. Andrés Eduardo Altuve Pérez',
+        date: todayStr,
+        updatedAt: Date.now() - 3600000,
+        ...getBaseTemplateItems(false)
+      };
+
+      appState.projects = [p1, p2];
+      appState.activeProjectId = p1.id;
+      saveState();
+    }
 
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          return { ...getDefaultState(), ...JSON.parse(saved) };
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+            appState = { ...appState, ...parsed };
+            if (!appState.activeProjectId || !appState.projects.find(p => p.id === appState.activeProjectId)) {
+              appState.activeProjectId = appState.projects[0].id;
+            }
+            return;
+          }
         }
       } catch (e) {
         console.warn('Error leyendo localStorage:', e);
       }
-      return getDefaultState();
+      seedInitialProjects();
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
-        console.warn('Error guardando en localStorage:', e);
+        showToast('Advertencia: No se pudo guardar en almacenamiento local.', 'error');
       }
     }
 
-    // =========================================================================
-    // 3. RENDERIZADO DE TARJETAS Y CÁLCULOS
-    // =========================================================================
-
-    function buildPerfilOptions(section, selectedValue) {
-      if (section === 'largueros') {
-        return PERFILES_LARGUEROS.map(p =>
-          `<option value="${escapeHtml(p.name)}" ${p.name === selectedValue ? 'selected' : ''}>${escapeHtml(p.name)} (${p.m2} m²/ml)</option>`
-        ).join('');
-      }
-      if (section === 'cordones') {
-        const groups = [...new Set(PERFILES_CORDONES.map(p => p.group))];
-        return groups.map(grp => {
-          const opts = PERFILES_CORDONES
-            .filter(p => p.group === grp)
-            .map(p => `<option value="${escapeHtml(p.name)}" ${p.name === selectedValue ? 'selected' : ''}>${escapeHtml(p.name)} (${p.m2} m²/ml)</option>`)
-            .join('');
-          return `<optgroup label="${escapeHtml(grp)}">${opts}</optgroup>`;
-        }).join('');
-      }
-      return PERFILES_ANGULOS.map(p =>
-        `<option value="${escapeHtml(p.name)}" ${p.name === selectedValue ? 'selected' : ''}>L ${escapeHtml(p.name)} (${p.m2} m²/ml)</option>`
-      ).join('');
+    function getActiveProject() {
+      return appState.projects.find(p => p.id === appState.activeProjectId) || appState.projects[0];
     }
 
-    function renderAllLists() {
-      renderSectionList('largueros');
-      renderSectionList('cordones');
-      renderSectionList('angulos');
-      recalculateAll();
+    function lookupLargueroM2Ml(perfilName) {
+      if (!perfilName) return 0;
+      const found = EXCEL_DB.c.find(p => p.name === perfilName);
+      return found ? Number(found.m2ml) || 0 : 0;
     }
 
-    function renderSectionList(section) {
-      const container = document.getElementById(`list-${section}`);
-      const items = appState[section];
+    function lookupCordonM2Ml(perfilName) {
+      if (!perfilName) return 0;
+      const found = CORDONES_PERFILES.find(p => p.name === perfilName);
+      return found ? Number(found.m2ml) || 0 : 0;
+    }
 
-      if (!items || items.length === 0) {
-        container.innerHTML = `
-          <div class="bg-fae-card/40 border border-dashed border-fae-border rounded-2xl p-6 text-center text-xs text-fae-silver">
-            No hay filas cargadas en esta sección. Toca el botón inferior para agregar.
-          </div>
-        `;
+    function lookupAnguloM2Ml(perfilName) {
+      if (!perfilName) return 0;
+      const found = EXCEL_DB.angulos.find(p => p.name === perfilName);
+      return found ? Number(found.m2ml) || 0 : 0;
+    }
+
+    function lookupEsmalte(esmalteName) {
+      if (!esmalteName) return null;
+      return EXCEL_DB.esmaltes.find(e => e.name === esmalteName) || null;
+    }
+
+    function computeProjectTotals(proj) {
+      const includeCerr = proj.includeCerramiento !== false;
+      let larguerosM2 = 0;
+      let larguerosMl = 0;
+      const larguerosComputed = (proj.largueros || []).map(r => {
+        const m2ml = lookupLargueroM2Ml(r.perfil);
+        const long = Number(r.longitud) || 0;
+        const cant = Number(r.cantidad) || 0;
+        const ml = long * cant;
+        const m2 = m2ml * ml;
+        const isCerr = (r.sector || '').toUpperCase().includes('CERRAMIENTO');
+        if (!isCerr || includeCerr) {
+          larguerosM2 += m2;
+          larguerosMl += ml;
+        }
+        return { ...r, m2ml, ml, m2, excludedFromTotal: isCerr && !includeCerr };
+      });
+
+      let cordonesM2 = 0;
+      let cordonesMl = 0;
+      const cordonesComputed = (proj.cordones || []).map(r => {
+        const m2ml = lookupCordonM2Ml(r.perfil);
+        const long = Number(r.longitud) || 0;
+        const cant = Number(r.cantidad) || 0;
+        const ml = long * cant;
+        const m2 = m2ml * ml;
+        cordonesM2 += m2;
+        cordonesMl += ml;
+        return { ...r, m2ml, ml, m2 };
+      });
+
+      let angulosM2 = 0;
+      let angulosMl = 0;
+      const angulosComputed = (proj.angulos || []).map(r => {
+        const m2ml = lookupAnguloM2Ml(r.perfil);
+        const long = Number(r.longitud) || 0;
+        const cant = Number(r.cantidad) || 0;
+        const ml = long * cant;
+        const m2 = m2ml * ml;
+        angulosM2 += m2;
+        angulosMl += ml;
+        return { ...r, m2ml, ml, m2 };
+      });
+
+      const totalM2_1Mano = larguerosM2 + cordonesM2 + angulosM2;
+      const manos = Math.max(1, Number(proj.manos) || 1);
+      const totalM2_Aplicado = totalM2_1Mano * manos;
+      const esmInfo = lookupEsmalte(proj.esmalte);
+      const rendimiento = esmInfo ? Number(esmInfo.rend) || 0 : 0;
+      const rendProv = esmInfo ? esmInfo.prov : '—';
+      const litros1Mano = rendimiento > 0 ? totalM2_1Mano / rendimiento : 0;
+      const litrosTotales = litros1Mano * manos;
+      const latas20L = litrosTotales / 20;
+
+      return {
+        largueros: larguerosComputed,
+        larguerosM2,
+        larguerosMl,
+        cordones: cordonesComputed,
+        cordonesM2,
+        cordonesMl,
+        angulos: angulosComputed,
+        angulosM2,
+        angulosMl,
+        totalM2_1Mano,
+        manos,
+        totalM2_Aplicado,
+        esmInfo,
+        rendimiento,
+        rendProv,
+        litros1Mano,
+        litrosTotales,
+        latas20L
+      };
+    }
+
+    function buildConsolidatedSummary(proj, totals) {
+      const perfilesMap = {};
+      const addItem = (rubro, item) => {
+        if (!item.perfil || item.m2 <= 0) return;
+        const key = `${rubro}::${item.perfil}`;
+        if (!perfilesMap[key]) {
+          perfilesMap[key] = {
+            rubro,
+            perfil: item.perfil,
+            ml: 0,
+            m2ml: item.m2ml,
+            m2_1mano: 0,
+            excluded: !!item.excludedFromTotal
+          };
+        }
+        perfilesMap[key].ml += item.ml;
+        perfilesMap[key].m2_1mano += item.m2;
+      };
+
+      totals.largueros.forEach(r => addItem('Largueros', r));
+      totals.cordones.forEach(r => addItem('Cordones', r));
+      totals.angulos.forEach(r => addItem('Ángulos', r));
+
+      return {
+        items: Object.values(perfilesMap)
+      };
+    }
+
+    function renderAll() {
+      const headerLogo = document.getElementById('header-logo-img');
+      if (appState.customLogoDataUrl) {
+        headerLogo.src = appState.customLogoDataUrl;
+      } else {
+        headerLogo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_FAE_LOGO_SVG);
+      }
+
+      const isHome = appState.currentView === 'home';
+      document.getElementById('view-home').classList.toggle('hidden', !isHome);
+      document.getElementById('home-header-actions').classList.toggle('hidden', !isHome);
+      document.getElementById('home-header-actions').classList.toggle('flex', isHome);
+
+      document.getElementById('active-project-controls').classList.toggle('hidden', isHome);
+      document.getElementById('project-subnav').classList.toggle('hidden', isHome);
+      document.getElementById('project-kpi-strip').classList.toggle('hidden', isHome);
+      document.getElementById('btn-go-home').classList.toggle('hidden', isHome);
+
+      if (isHome) {
+        ['calculo', 'resumen', 'database'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.add('hidden');
+        });
+        renderHome();
         return;
       }
 
-      container.innerHTML = items.map((row, idx) => {
-        const m2ml = M2_MAP[section][row.perfil] || 0;
-        const long = parseFloat(row.longitud) || 0;
-        const cant = parseFloat(row.cantidad) || 0;
-        const totalRowM2 = m2ml * long * cant;
+      const projSelect = document.getElementById('project-select');
+      projSelect.innerHTML = appState.projects.map(p =>
+        `<option value="${p.id}" ${p.id === appState.activeProjectId ? 'selected' : ''}>${escapeHtml(p.code)} · ${escapeHtml(p.name)}</option>`
+      ).join('');
 
-        const sectorHTML = section === 'largueros'
-          ? `
-            <select onchange="updateRow('${section}', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
-              <option value="CUBIERTA" ${row.sector === 'CUBIERTA' ? 'selected' : ''}>CUBIERTA</option>
-              <option value="CERRAMIENTO" ${row.sector === 'CERRAMIENTO' ? 'selected' : ''}>CERRAMIENTO</option>
-              <option value="${escapeHtml(row.sector)}" ${!['CUBIERTA', 'CERRAMIENTO'].includes(row.sector) ? 'selected' : ''}>${escapeHtml(row.sector)}</option>
-            </select>
-          `
-          : `
-            <select onchange="updateRow('${section}', '${row.id}', 'sector', this.value)" class="bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
-              <option value="VIGAS" ${row.sector === 'VIGAS' ? 'selected' : ''}>VIGAS</option>
-              <option value="COLUMNAS" ${row.sector === 'COLUMNAS' ? 'selected' : ''}>COLUMNAS</option>
-            </select>
-          `;
+      const proj = getActiveProject();
+      if (!proj) return;
 
-        return `
-          <div class="bg-fae-card border border-fae-border rounded-2xl p-3.5 shadow-md space-y-3" data-row-id="${row.id}">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-fae-border/60">
-              <div class="flex items-center gap-2 flex-1">
-                <span class="w-6 h-6 rounded-lg bg-fae-dark border border-fae-border text-[11px] font-mono font-bold text-fae-orange flex items-center justify-center shrink-0">#${idx + 1}</span>
-                ${sectorHTML}
-                <input type="text" value="${escapeHtml(row.posicion)}" placeholder="Posición" oninput="updateRow('${section}', '${row.id}', 'posicion', this.value)" class="w-full max-w-[130px] bg-fae-dark border border-fae-border focus:border-fae-orange rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
-              </div>
-              <button onclick="removeRow('${section}', '${row.id}')" title="Eliminar fila" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-              </button>
+      const totals = computeProjectTotals(proj);
+
+      document.getElementById('project-date').value = proj.date || toISODate(new Date());
+      document.getElementById('nav-project-code').textContent = `Nº Contrato / Obra: ${proj.code} · ${proj.client}`;
+
+      document.getElementById('kpi-total-m2').textContent = fmtNum(totals.totalM2_1Mano, 2);
+      document.getElementById('kpi-manos-label').textContent = totals.manos > 1
+        ? `${totals.manos} manos (${fmtNum(totals.totalM2_Aplicado, 1)} m² tot.)`
+        : '1 mano aplicada';
+
+      document.getElementById('kpi-largueros-m2').textContent = fmtNum(totals.larguerosM2, 2);
+      document.getElementById('kpi-largueros-ml').textContent = `${fmtNum(totals.larguerosMl, 1)} ml totales`;
+
+      document.getElementById('kpi-cordones-m2').textContent = fmtNum(totals.cordonesM2, 2);
+      document.getElementById('kpi-cordones-ml').textContent = `${fmtNum(totals.cordonesMl, 1)} ml totales`;
+
+      document.getElementById('kpi-angulos-m2').textContent = fmtNum(totals.angulosM2, 2);
+      document.getElementById('kpi-angulos-ml').textContent = `${fmtNum(totals.angulosMl, 1)} ml totales`;
+
+      document.getElementById('kpi-total-litros').textContent = fmtNum(totals.litrosTotales, 2);
+      document.getElementById('kpi-rendimiento').textContent = `Rend: ${fmtNum(totals.rendimiento, 1)} m²/L`;
+
+      document.getElementById('kpi-latas-exactas').textContent = fmtNum(totals.latas20L, 2);
+      document.getElementById('kpi-latas-pedir').textContent = `A pedir: ${Math.ceil(totals.latas20L)} latas`;
+
+      ['calculo', 'resumen', 'database'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const active = t === appState.activeTab;
+        el.classList.toggle('hidden', !active);
+        btn.classList.toggle('border-fae-orange', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (appState.activeTab === 'calculo') renderCalculoTab(proj, totals);
+      if (appState.activeTab === 'resumen') renderResumenTab(proj, totals);
+      if (appState.activeTab === 'database') renderDatabaseTab();
+    }
+
+    function renderHome() {
+      const query = (document.getElementById('home-search').value || '').toLowerCase().trim();
+      const sortBy = document.getElementById('home-sort').value;
+
+      let sumM2 = 0;
+      let sumLitros = 0;
+      let sumLatas = 0;
+
+      const enriched = appState.projects.map(p => {
+        const totals = computeProjectTotals(p);
+        sumM2 += totals.totalM2_1Mano;
+        sumLitros += totals.litrosTotales;
+        sumLatas += Math.ceil(totals.latas20L);
+        return { project: p, totals };
+      });
+
+      document.getElementById('home-kpi-total').textContent = appState.projects.length;
+      document.getElementById('home-kpi-m2').textContent = fmtNum(sumM2, 1);
+      document.getElementById('home-kpi-litros').textContent = fmtNum(sumLitros, 1);
+      document.getElementById('home-kpi-latas').textContent = sumLatas;
+
+      let filtered = enriched.filter(({ project }) => {
+        return !query ||
+          project.name.toLowerCase().includes(query) ||
+          project.client.toLowerCase().includes(query) ||
+          project.code.toLowerCase().includes(query) ||
+          (project.location || '').toLowerCase().includes(query);
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'area') return b.totals.totalM2_1Mano - a.totals.totalM2_1Mano;
+        if (sortBy === 'name') return a.project.name.localeCompare(b.project.name);
+        return (b.project.updatedAt || 0) - (a.project.updatedAt || 0);
+      });
+
+      const grid = document.getElementById('home-projects-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200">
+          <p class="text-slate-500 text-sm mb-3">No se encontraron obras con la búsqueda aplicada.</p>
+          <button onclick="openProjectModal()" class="bg-fae-orange text-white text-xs font-bold px-4 py-2 rounded-lg">+ Crear Nueva Obra</button>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(({ project, totals }) => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden group">
+          <div>
+            <div class="bg-fae-dark px-5 py-3.5 flex items-center justify-between border-b-2 border-fae-orange">
+              <span class="font-mono text-xs font-extrabold text-fae-orange">Nº ${escapeHtml(project.code)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-slate-200">${formatDateShort(project.date)}</span>
             </div>
+            <div class="p-5">
+              <h3 onclick="openProject('${project.id}')" class="text-base font-extrabold text-slate-900 group-hover:text-fae-orange transition cursor-pointer leading-snug">
+                ${escapeHtml(project.name)}
+              </h3>
+              <p class="text-xs font-semibold text-slate-600 mt-1">🏢 ${escapeHtml(project.client)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">📍 ${escapeHtml(project.location || 'Sin ubicación')}</p>
+              <p class="text-[11px] font-semibold text-slate-500 mt-1">🎨 ${escapeHtml(project.esmalte || 'Sin esmalte seleccionado')} (${totals.manos} mano${totals.manos > 1 ? 's' : ''})</p>
 
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Perfil</label>
-              <select onchange="updateRow('${section}', '${row.id}', 'perfil', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none">
-                ${buildPerfilOptions(section, row.perfil)}
-              </select>
-            </div>
-
-            <div class="grid grid-cols-12 gap-2.5 items-end">
-              <div class="col-span-4">
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Longitud (m)</label>
-                <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${row.longitud}" oninput="updateRow('${section}', '${row.id}', 'longitud', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
-              </div>
-              <div class="col-span-3">
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-fae-silver mb-1">Cantidad</label>
-                <input type="number" inputmode="numeric" step="1" min="0" placeholder="0" value="${row.cantidad}" oninput="updateRow('${section}', '${row.id}', 'cantidad', this.value)" class="w-full bg-fae-dark border border-fae-border focus:border-fae-orange rounded-xl px-3 py-2 text-sm font-mono font-bold text-white outline-none" />
-              </div>
-              <div class="col-span-5 bg-fae-dark/90 border border-fae-border rounded-xl px-3 py-2 text-right">
-                <span class="text-[9px] font-mono text-fae-silver block">${m2ml.toFixed(4)} m²/ml</span>
-                <span id="row-m2-${row.id}" class="text-sm font-mono font-extrabold text-fae-orangeBright">${totalRowM2.toFixed(2)} m²</span>
+              <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-xs">
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <div class="text-[10px] text-slate-400 uppercase font-bold">Sup. 1 Mano</div>
+                  <div class="font-extrabold text-fae-orange mt-0.5">${fmtNum(totals.totalM2_1Mano, 1)} m²</div>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <div class="text-[10px] text-slate-400 uppercase font-bold">Litros Tot.</div>
+                  <div class="font-extrabold text-sky-700 mt-0.5">${fmtNum(totals.litrosTotales, 1)} L</div>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <div class="text-[10px] text-slate-400 uppercase font-bold">Latas 20L</div>
+                  <div class="font-extrabold text-emerald-700 mt-0.5">${Math.ceil(totals.latas20L)} un.</div>
+                </div>
               </div>
             </div>
           </div>
-        `;
+
+          <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+            <button onclick="openProject('${project.id}')" class="bg-fae-black hover:bg-fae-orange text-white text-xs font-bold px-3.5 py-2 rounded-lg transition flex items-center gap-1.5">
+              <span>Abrir Cálculo</span>
+              <span>→</span>
+            </button>
+            <div class="flex items-center gap-1">
+              <button onclick="exportToPDF('${project.id}')" title="Exportar PDF Pedido" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">PDF</button>
+              <button onclick="exportToExcel('${project.id}')" title="Exportar Excel Formal" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">XLSX</button>
+              <button onclick="duplicateProject('${project.id}')" title="Duplicar Obra" class="p-2 rounded-lg hover:bg-slate-200 text-slate-600 text-xs transition">📋</button>
+              <button onclick="deleteProject('${project.id}')" title="Eliminar Obra" class="p-2 rounded-lg hover:bg-rose-100 text-rose-600 text-xs transition">🗑️</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function buildLargueroOptions(selectedVal) {
+      let html = `<option value="">Seleccione perfil...</option>`;
+      EXCEL_DB.c.forEach(item => {
+        const sel = item.name === selectedVal ? 'selected' : '';
+        html += `<option value="${escapeHtml(item.name)}" ${sel}>${escapeHtml(item.name)} (${fmtNum(item.m2ml, 3)} m²/ml)</option>`;
+      });
+      return html;
+    }
+
+    function buildCordonOptions(selectedVal) {
+      const groups = [
+        { label: 'Perfiles UPN', list: EXCEL_DB.upn },
+        { label: 'Perfiles IPN', list: EXCEL_DB.ipn },
+        { label: 'Perfiles C (Conformados)', list: EXCEL_DB.c },
+        { label: 'Perfiles Z (Conformados)', list: EXCEL_DB.z },
+        { label: 'Perfiles U', list: EXCEL_DB.u }
+      ];
+      let html = `<option value="">Seleccione perfil...</option>`;
+      groups.forEach(g => {
+        html += `<optgroup label="${g.label}">`;
+        g.list.forEach(item => {
+          const sel = item.name === selectedVal ? 'selected' : '';
+          html += `<option value="${escapeHtml(item.name)}" ${sel}>${escapeHtml(item.name)} (${fmtNum(item.m2ml, 3)} m²/ml)</option>`;
+        });
+        html += `</optgroup>`;
+      });
+      return html;
+    }
+
+    function buildAnguloOptions(selectedVal) {
+      let html = `<option value="">Seleccione perfil ángulo...</option>`;
+      EXCEL_DB.angulos.forEach(item => {
+        const sel = item.name === selectedVal ? 'selected' : '';
+        html += `<option value="${escapeHtml(item.name)}" ${sel}>L ${escapeHtml(item.name)} (${fmtNum(item.m2ml, 4)} m²/ml)</option>`;
+      });
+      return html;
+    }
+
+    function buildEsmalteOptions(selectedVal) {
+      const brands = [...new Set(EXCEL_DB.esmaltes.map(e => e.marca))];
+      let html = `<option value="">Seleccione esmalte...</option>`;
+      brands.forEach(b => {
+        html += `<optgroup label="${escapeHtml(b)}">`;
+        EXCEL_DB.esmaltes.filter(e => e.marca === b).forEach(e => {
+          const sel = e.name === selectedVal ? 'selected' : '';
+          html += `<option value="${escapeHtml(e.name)}" ${sel}>${escapeHtml(e.name)} · Rend: ${e.rend} m²/L</option>`;
+        });
+        html += `</optgroup>`;
+      });
+      return html;
+    }
+
+    function renderCalculoTab(proj, totals) {
+      document.getElementById('calculo-project-title').textContent = `Nº ${proj.code} · ${proj.name}`;
+      document.getElementById('calculo-project-meta').textContent = `Cliente: ${proj.client}  ·  Ubicación: ${proj.location || 'N/A'}  ·  Fecha: ${formatDateShort(proj.date)}`;
+      document.getElementById('chk-include-cerramiento').checked = proj.includeCerramiento !== false;
+
+      document.getElementById('tbody-largueros').innerHTML = totals.largueros.map(r => `
+        <tr class="hover:bg-slate-50 transition ${r.excludedFromTotal ? 'opacity-60 bg-slate-50/70' : ''}">
+          <td class="py-2 px-2.5">
+            <input type="text" value="${escapeHtml(r.sector)}" onchange="updateRowField('largueros', '${r.id}', 'sector', this.value)" placeholder="CUBIERTA / CERRAMIENTO" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold uppercase focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="text" value="${escapeHtml(r.posicion)}" onchange="updateRowField('largueros', '${r.id}', 'posicion', this.value)" placeholder="Pos." class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-mono focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-2.5">
+            <select onchange="updateRowField('largueros', '${r.id}', 'perfil', this.value)" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-white focus:border-fae-orange focus:outline-none">
+              ${buildLargueroOptions(r.perfil)}
+            </select>
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="number" step="0.01" min="0" value="${r.longitud || ''}" onchange="updateRowField('largueros', '${r.id}', 'longitud', parseFloat(this.value)||0)" placeholder="0.00" class="w-full text-center border border-slate-300 rounded px-2 py-1 text-xs font-bold focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="number" step="1" min="0" value="${r.cantidad || ''}" onchange="updateRowField('largueros', '${r.id}', 'cantidad', parseFloat(this.value)||0)" placeholder="0" class="w-full text-center border border-slate-300 rounded px-2 py-1 text-xs font-bold focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-3 text-right font-mono text-xs text-slate-600">${fmtNum(r.m2ml, 3)}</td>
+          <td class="py-2 px-3 text-right font-mono text-xs font-extrabold text-fae-orange bg-orange-50/40" title="${r.excludedFromTotal ? 'Excluido del total según checkbox' : ''}">${fmtNum(r.m2, 2)}</td>
+          <td class="py-2 px-2 text-center">
+            <button onclick="deleteRow('largueros', '${r.id}')" title="Eliminar fila" class="text-slate-400 hover:text-rose-600 text-xs p-1">✕</button>
+          </td>
+        </tr>
+      `).join('');
+      document.getElementById('foot-largueros-m2').textContent = `${fmtNum(totals.larguerosM2, 2)} m²`;
+
+      document.getElementById('tbody-cordones').innerHTML = totals.cordones.map(r => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2 px-2.5">
+            <select onchange="updateRowField('cordones', '${r.id}', 'sector', this.value)" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold bg-white focus:border-fae-orange focus:outline-none">
+              <option value="VIGA" ${r.sector === 'VIGA' ? 'selected' : ''}>VIGA</option>
+              <option value="COLUMNA" ${r.sector === 'COLUMNA' ? 'selected' : ''}>COLUMNA</option>
+              <option value="MÉNSULA" ${r.sector === 'MÉNSULA' ? 'selected' : ''}>MÉNSULA</option>
+            </select>
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="text" value="${escapeHtml(r.posicion)}" onchange="updateRowField('cordones', '${r.id}', 'posicion', this.value)" placeholder="Pos." class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-mono focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-2.5">
+            <select onchange="updateRowField('cordones', '${r.id}', 'perfil', this.value)" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-white focus:border-fae-orange focus:outline-none">
+              ${buildCordonOptions(r.perfil)}
+            </select>
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="number" step="0.01" min="0" value="${r.longitud || ''}" onchange="updateRowField('cordones', '${r.id}', 'longitud', parseFloat(this.value)||0)" placeholder="0.00" class="w-full text-center border border-slate-300 rounded px-2 py-1 text-xs font-bold focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="number" step="1" min="0" value="${r.cantidad || ''}" onchange="updateRowField('cordones', '${r.id}', 'cantidad', parseFloat(this.value)||0)" placeholder="0" class="w-full text-center border border-slate-300 rounded px-2 py-1 text-xs font-bold focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-3 text-right font-mono text-xs text-slate-600">${fmtNum(r.m2ml, 3)}</td>
+          <td class="py-2 px-3 text-right font-mono text-xs font-extrabold text-indigo-700 bg-indigo-50/40">${fmtNum(r.m2, 2)}</td>
+          <td class="py-2 px-2 text-center">
+            <button onclick="deleteRow('cordones', '${r.id}')" title="Eliminar fila" class="text-slate-400 hover:text-rose-600 text-xs p-1">✕</button>
+          </td>
+        </tr>
+      `).join('');
+      document.getElementById('foot-cordones-m2').textContent = `${fmtNum(totals.cordonesM2, 2)} m²`;
+
+      document.getElementById('tbody-angulos').innerHTML = totals.angulos.map(r => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2 px-2.5">
+            <select onchange="updateRowField('angulos', '${r.id}', 'sector', this.value)" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold bg-white focus:border-fae-orange focus:outline-none">
+              <option value="VIGA" ${r.sector === 'VIGA' ? 'selected' : ''}>VIGA</option>
+              <option value="COLUMNAS" ${r.sector === 'COLUMNAS' || r.sector === 'COLUMNA' ? 'selected' : ''}>COLUMNAS</option>
+              <option value="ARRIOSTRAMIENTO" ${r.sector === 'ARRIOSTRAMIENTO' ? 'selected' : ''}>ARRIOSTRAMIENTO</option>
+            </select>
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="text" value="${escapeHtml(r.posicion)}" onchange="updateRowField('angulos', '${r.id}', 'posicion', this.value)" placeholder="Pos." class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-mono focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-2.5">
+            <select onchange="updateRowField('angulos', '${r.id}', 'perfil', this.value)" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-white focus:border-fae-orange focus:outline-none">
+              ${buildAnguloOptions(r.perfil)}
+            </select>
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="number" step="0.01" min="0" value="${r.longitud || ''}" onchange="updateRowField('angulos', '${r.id}', 'longitud', parseFloat(this.value)||0)" placeholder="0.00" class="w-full text-center border border-slate-300 rounded px-2 py-1 text-xs font-bold focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-2.5">
+            <input type="number" step="1" min="0" value="${r.cantidad || ''}" onchange="updateRowField('angulos', '${r.id}', 'cantidad', parseFloat(this.value)||0)" placeholder="0" class="w-full text-center border border-slate-300 rounded px-2 py-1 text-xs font-bold focus:border-fae-orange focus:outline-none" />
+          </td>
+          <td class="py-2 px-3 text-right font-mono text-xs text-slate-600">${fmtNum(r.m2ml, 4)}</td>
+          <td class="py-2 px-3 text-right font-mono text-xs font-extrabold text-amber-800 bg-amber-50/40">${fmtNum(r.m2, 2)}</td>
+          <td class="py-2 px-2 text-center">
+            <button onclick="deleteRow('angulos', '${r.id}')" title="Eliminar fila" class="text-slate-400 hover:text-rose-600 text-xs p-1">✕</button>
+          </td>
+        </tr>
+      `).join('');
+      document.getElementById('foot-angulos-m2').textContent = `${fmtNum(totals.angulosM2, 2)} m²`;
+
+      const selEsmalte = document.getElementById('select-esmalte');
+      selEsmalte.innerHTML = buildEsmalteOptions(proj.esmalte);
+      document.getElementById('select-manos').value = String(totals.manos);
+      document.getElementById('box-rend-prov').textContent = totals.rendProv ? `${totals.rendProv} m²/L` : '— m²/L';
+
+      document.getElementById('res-box-m2-1mano').textContent = fmtNum(totals.totalM2_1Mano, 2);
+      document.getElementById('res-box-rend').textContent = fmtNum(totals.rendimiento, 1);
+      document.getElementById('res-box-litros').textContent = fmtNum(totals.litrosTotales, 2);
+      document.getElementById('res-box-litros-sub').textContent = `${totals.manos} mano${totals.manos > 1 ? 's' : ''} (${fmtNum(totals.litros1Mano, 2)} L/mano)`;
+      document.getElementById('res-box-latas').textContent = fmtNum(totals.latas20L, 2);
+      document.getElementById('res-box-latas-enteras').textContent = `Pedir: ${Math.ceil(totals.latas20L)} latas`;
+    }
+
+    function renderResumenTab(proj, totals) {
+      document.getElementById('resumen-obra-name').textContent = `${proj.code} · ${proj.name}`;
+      const sum = buildConsolidatedSummary(proj, totals);
+
+      const container = document.getElementById('resumen-content');
+      container.innerHTML = `
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <div class="bg-fae-dark text-white px-4 py-3 flex items-center justify-between border-b-2 border-fae-orange">
+            <span class="font-extrabold text-xs uppercase">1. Consolidado por Perfil y Rubro</span>
+            <span class="text-xs font-bold text-fae-orange">${fmtNum(totals.totalM2_1Mano, 2)} m² (1 mano)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase text-[10px]">
+                <tr>
+                  <th class="py-2 px-3">Rubro</th>
+                  <th class="py-2 px-3">Perfil</th>
+                  <th class="py-2 px-3 text-right">Metros Lineales</th>
+                  <th class="py-2 px-3 text-right">m² / ml</th>
+                  <th class="py-2 px-3 text-right bg-orange-50 text-fae-orange">Sup. 1 Mano (m²)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${sum.items.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-400">Sin perfiles cargados en el cómputo.</td></tr>` :
+                  sum.items.map(item => `
+                    <tr class="${item.excluded ? 'opacity-50' : ''}">
+                      <td class="py-2 px-3 font-bold text-slate-600">${escapeHtml(item.rubro)}</td>
+                      <td class="py-2 px-3 font-extrabold text-slate-900">${escapeHtml(item.perfil)}</td>
+                      <td class="py-2 px-3 text-right font-mono">${fmtNum(item.ml, 2)} ml</td>
+                      <td class="py-2 px-3 text-right font-mono text-slate-500">${fmtNum(item.m2ml, 3)}</td>
+                      <td class="py-2 px-3 text-right font-mono font-extrabold text-fae-orange bg-orange-50/40">${fmtNum(item.m2_1mano, 2)} m²</td>
+                    </tr>
+                  `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <div class="bg-fae-dark text-white px-4 py-3 flex items-center justify-between border-b-2 border-fae-orange">
+            <span class="font-extrabold text-xs uppercase">2. Pedido Consolidado de Pintura / Esmalte</span>
+            <span class="text-xs font-bold text-emerald-400">${Math.ceil(totals.latas20L)} latas x 20L</span>
+          </div>
+          <div class="p-4 space-y-3 text-xs">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between"><span class="text-slate-500 font-bold">Esmalte Seleccionado:</span><span class="font-extrabold text-slate-900">${escapeHtml(proj.esmalte || 'Sin seleccionar')}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500 font-bold">Línea / Fabricante:</span><span class="font-semibold text-slate-700">${escapeHtml(totals.esmInfo ? totals.esmInfo.marca : '—')}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500 font-bold">Rendimiento Cálculo:</span><span class="font-mono font-bold text-sky-700">${fmtNum(totals.rendimiento, 1)} m² / litro por mano</span></div>
+              <div class="flex justify-between"><span class="text-slate-500 font-bold">Rendimiento Proveedor:</span><span class="font-mono text-slate-600">${escapeHtml(totals.rendProv)} m² / litro</span></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[10px] text-slate-500 uppercase font-bold">Largueros</div>
+                <div class="font-mono font-extrabold text-slate-900 mt-1">${fmtNum(totals.larguerosM2, 2)} m²</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[10px] text-slate-500 uppercase font-bold">Cordones</div>
+                <div class="font-mono font-extrabold text-indigo-700 mt-1">${fmtNum(totals.cordonesM2, 2)} m²</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[10px] text-slate-500 uppercase font-bold">Ángulos</div>
+                <div class="font-mono font-extrabold text-amber-800 mt-1">${fmtNum(totals.angulosM2, 2)} m²</div>
+              </div>
+            </div>
+
+            <div class="bg-orange-50 border border-fae-orange/40 rounded-xl p-3.5 space-y-1.5">
+              <div class="flex justify-between"><span class="font-bold text-slate-700">Total m² a Pintar (1 mano):</span><span class="font-mono font-extrabold text-slate-900">${fmtNum(totals.totalM2_1Mano, 2)} m²</span></div>
+              <div class="flex justify-between"><span class="font-bold text-slate-700">Total m² Aplicados (${totals.manos} mano${totals.manos > 1 ? 's' : ''}):</span><span class="font-mono font-extrabold text-slate-900">${fmtNum(totals.totalM2_Aplicado, 2)} m²</span></div>
+              <div class="flex justify-between"><span class="font-bold text-fae-orange">Total Litros a Usar:</span><span class="font-mono font-extrabold text-fae-orange text-sm">${fmtNum(totals.litrosTotales, 2)} Lts</span></div>
+              <div class="flex justify-between pt-1.5 border-t border-fae-orange/20"><span class="font-extrabold text-emerald-800">Cantidad de Latas (20 Lts):</span><span class="font-mono font-extrabold text-emerald-700 text-sm">${fmtNum(totals.latas20L, 2)} → Pedir ${Math.ceil(totals.latas20L)} latas</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDatabaseTab() {
+      const categories = [
+        { id: 'all', label: 'Todas las Tablas' },
+        { id: 'upn', label: `Perfiles UPN (${EXCEL_DB.upn.length})` },
+        { id: 'ipn', label: `Perfiles IPN (${EXCEL_DB.ipn.length})` },
+        { id: 'c', label: `Perfiles C (${EXCEL_DB.c.length})` },
+        { id: 'z', label: `Perfiles Z (${EXCEL_DB.z.length})` },
+        { id: 'u', label: `Perfiles U (${EXCEL_DB.u.length})` },
+        { id: 'angulos', label: `Ángulos L (${EXCEL_DB.angulos.length})` },
+        { id: 'esmaltes', label: `Esmaltes (${EXCEL_DB.esmaltes.length})` }
+      ];
+
+      document.getElementById('db-cat-pills').innerHTML = categories.map(c => {
+        const active = appState.dbActiveCat === c.id;
+        return `<button onclick="setDbCat('${c.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-fae-orange text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${c.label}</button>`;
       }).join('');
+
+      const q = (document.getElementById('db-search').value || '').toLowerCase().trim();
+      const cat = appState.dbActiveCat;
+      const blocks = [];
+
+      function renderPerfilTable(title, list) {
+        const filtered = list.filter(x => !q || x.name.toLowerCase().includes(q));
+        if (filtered.length === 0) return '';
+        return `
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <div class="bg-fae-dark text-white px-4 py-2.5 flex justify-between items-center border-b-2 border-fae-orange">
+              <span class="font-extrabold text-xs uppercase">${title}</span>
+              <span class="text-[11px] text-slate-300">${filtered.length} registros</span>
+            </div>
+            <div class="max-h-72 overflow-y-auto custom-scroll">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] sticky top-0">
+                  <tr>
+                    <th class="py-2 px-4">Perfil</th>
+                    <th class="py-2 px-4 text-right">A pintar (m² x ml)</th>
+                    <th class="py-2 px-4 text-right">h (mm)</th>
+                    <th class="py-2 px-4 text-right">b (mm)</th>
+                    <th class="py-2 px-4 text-right">Área (cm²)</th>
+                    <th class="py-2 px-4 text-right">Peso (kg/ml)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${filtered.map(item => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-1.5 px-4 font-bold text-slate-900">${escapeHtml(item.name)}</td>
+                      <td class="py-1.5 px-4 text-right font-mono text-fae-orange font-extrabold">${fmtNum(item.m2ml, 4)}</td>
+                      <td class="py-1.5 px-4 text-right font-mono text-slate-600">${item.h ?? '-'}</td>
+                      <td class="py-1.5 px-4 text-right font-mono text-slate-600">${item.b ?? '-'}</td>
+                      <td class="py-1.5 px-4 text-right font-mono text-slate-600">${item.area != null ? fmtNum(item.area, 2) : '-'}</td>
+                      <td class="py-1.5 px-4 text-right font-mono text-slate-700 font-semibold">${item.peso != null ? fmtNum(item.peso, 2) : '-'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      if (cat === 'all' || cat === 'upn') blocks.push(renderPerfilTable('Perfiles UPN', EXCEL_DB.upn));
+      if (cat === 'all' || cat === 'ipn') blocks.push(renderPerfilTable('Perfiles IPN', EXCEL_DB.ipn));
+      if (cat === 'all' || cat === 'c') blocks.push(renderPerfilTable('Perfiles C (Largueros y Cordones)', EXCEL_DB.c));
+      if (cat === 'all' || cat === 'z') blocks.push(renderPerfilTable('Perfiles Z', EXCEL_DB.z));
+      if (cat === 'all' || cat === 'u') blocks.push(renderPerfilTable('Perfiles U', EXCEL_DB.u));
+      if (cat === 'all' || cat === 'angulos') blocks.push(renderPerfilTable('Ángulos L (Vigas y Columnas Reticuladas)', EXCEL_DB.angulos));
+
+      if (cat === 'all' || cat === 'esmaltes') {
+        const filtEsm = EXCEL_DB.esmaltes.filter(e => !q || e.name.toLowerCase().includes(q) || e.marca.toLowerCase().includes(q));
+        if (filtEsm.length > 0) {
+          blocks.push(`
+            <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+              <div class="bg-fae-dark text-white px-4 py-2.5 flex justify-between items-center border-b-2 border-fae-orange">
+                <span class="font-extrabold text-xs uppercase">Esmaltes y Rendimientos (BaseDeDatos!M32:O42)</span>
+                <span class="text-[11px] text-slate-300">${filtEsm.length} registros</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-100 text-slate-600 uppercase text-[10px]">
+                    <tr>
+                      <th class="py-2 px-4">Línea / Marca</th>
+                      <th class="py-2 px-4">Color / Esmalte</th>
+                      <th class="py-2 px-4 text-right">Rendimiento Cálculo (m²/L)</th>
+                      <th class="py-2 px-4 text-right">Rendimiento Proveedor (m²/L)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${filtEsm.map(e => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-4 text-slate-600 font-semibold">${escapeHtml(e.marca)}</td>
+                        <td class="py-2 px-4 font-bold text-slate-900">${escapeHtml(e.name)}</td>
+                        <td class="py-2 px-4 text-right font-mono font-extrabold text-fae-orange">${fmtNum(e.rend, 1)} m²/L</td>
+                        <td class="py-2 px-4 text-right font-mono text-slate-600">${escapeHtml(e.prov)} m²/L</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      document.getElementById('db-tables-container').innerHTML = blocks.join('');
+    }
+
+    function goHome() {
+      appState.currentView = 'home';
+      saveState();
+      renderAll();
+    }
+
+    function openProject(projectId) {
+      appState.activeProjectId = projectId;
+      appState.currentView = 'calculo';
+      appState.activeTab = 'calculo';
+      saveState();
+      renderAll();
+    }
+
+    function switchProject(projectId) {
+      appState.activeProjectId = projectId;
+      saveState();
+      renderAll();
+    }
+
+    function setActiveTab(tab) {
+      appState.activeTab = tab;
+      saveState();
+      renderAll();
+    }
+
+    function setDbCat(cat) {
+      appState.dbActiveCat = cat;
+      renderDatabaseTab();
+    }
+
+    function updateProjectDate(val) {
+      const proj = getActiveProject();
+      if (!proj || !val) return;
+      proj.date = val;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function toggleIncludeCerramiento(checked) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      proj.includeCerramiento = checked;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function updateProjectEsmalte(val) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      proj.esmalte = val;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function updateProjectManos(val) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      proj.manos = val;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function addRow(section, defaultSector = '') {
+      const proj = getActiveProject();
+      if (!proj) return;
+      if (!proj[section]) proj[section] = [];
+
+      const templates = {
+        largueros: { id: uid(), sector: 'CUBIERTA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+        cordones: { id: uid(), sector: defaultSector || 'VIGA', posicion: '', perfil: '', longitud: 0, cantidad: 0 },
+        angulos: { id: uid(), sector: defaultSector || 'VIGA', posicion: '', perfil: '', longitud: 0, cantidad: 0 }
+      };
+
+      proj[section].push(templates[section]);
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function updateRowField(section, rowId, field, value) {
+      const proj = getActiveProject();
+      if (!proj || !proj[section]) return;
+      const row = proj[section].find(r => r.id === rowId);
+      if (!row) return;
+      row[field] = value;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function deleteRow(section, rowId) {
+      const proj = getActiveProject();
+      if (!proj || !proj[section]) return;
+      proj[section] = proj[section].filter(r => r.id !== rowId);
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function openProjectModal() {
+      document.getElementById('modal-project-title').textContent = 'Nueva Obra / Cálculo Pintura Reticulada';
+      document.getElementById('proj-form-id').value = '';
+      document.getElementById('proj-form-code').value = `CT-2026-${String(appState.projects.length + 18).padStart(3, '0')}`;
+      document.getElementById('proj-form-name').value = '';
+      document.getElementById('proj-form-client').value = '';
+      document.getElementById('proj-form-location').value = '';
+      document.getElementById('proj-form-date').value = toISODate(new Date());
+      document.getElementById('proj-form-manager').value = 'Ing. Andrés Eduardo Altuve Pérez';
+      document.getElementById('proj-template-box').classList.remove('hidden');
+      document.getElementById('modal-project').classList.remove('hidden');
+      document.getElementById('modal-project').classList.add('flex');
+    }
+
+    function openEditProjectModal() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      document.getElementById('modal-project-title').textContent = 'Editar Datos de Obra';
+      document.getElementById('proj-form-id').value = proj.id;
+      document.getElementById('proj-form-code').value = proj.code;
+      document.getElementById('proj-form-name').value = proj.name;
+      document.getElementById('proj-form-client').value = proj.client;
+      document.getElementById('proj-form-location').value = proj.location || '';
+      document.getElementById('proj-form-date').value = proj.date || toISODate(new Date());
+      document.getElementById('proj-form-manager').value = proj.manager || '';
+      document.getElementById('proj-template-box').classList.add('hidden');
+      document.getElementById('modal-project').classList.remove('hidden');
+      document.getElementById('modal-project').classList.add('flex');
+    }
+
+    function closeProjectModal() {
+      document.getElementById('modal-project').classList.add('hidden');
+      document.getElementById('modal-project').classList.remove('flex');
+    }
+
+    function saveProjectForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('proj-form-id').value;
+      const code = document.getElementById('proj-form-code').value.trim().toUpperCase();
+      const name = document.getElementById('proj-form-name').value.trim();
+      const client = document.getElementById('proj-form-client').value.trim();
+      const location = document.getElementById('proj-form-location').value.trim();
+      const date = document.getElementById('proj-form-date').value;
+      const manager = document.getElementById('proj-form-manager').value.trim();
+
+      if (id) {
+        const existing = appState.projects.find(p => p.id === id);
+        if (existing) {
+          existing.code = code;
+          existing.name = name;
+          existing.client = client;
+          existing.location = location;
+          existing.date = date;
+          existing.manager = manager;
+          existing.updatedAt = Date.now();
+        }
+        showToast('Datos de obra actualizados.', 'success');
+      } else {
+        const useTpl = document.getElementById('proj-form-template').checked;
+        const newProj = {
+          id: uid(),
+          code,
+          name,
+          client,
+          location,
+          date,
+          manager,
+          updatedAt: Date.now(),
+          ...(useTpl ? getBaseTemplateItems(false) : { includeCerramiento: true, esmalte: '', manos: 1, largueros: [], cordones: [], angulos: [] })
+        };
+        appState.projects.unshift(newProj);
+        appState.activeProjectId = newProj.id;
+        appState.currentView = 'calculo';
+        appState.activeTab = 'calculo';
+        showToast('Nueva obra creada y guardada.', 'success');
+      }
+
+      closeProjectModal();
+      saveState();
+      renderAll();
+    }
+
+    function duplicateProject(projectId) {
+      const orig = appState.projects.find(p => p.id === projectId);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = uid();
+      copy.code = orig.code + '-COPIA';
+      copy.name = orig.name + ' (Copia)';
+      copy.updatedAt = Date.now();
+      appState.projects.unshift(copy);
+      saveState();
+      renderAll();
+      showToast('Obra duplicada correctamente.', 'success');
+    }
+
+    function deleteProject(projectId) {
+      if (appState.projects.length <= 1) {
+        showToast('Debe mantener al menos una obra en el sistema.', 'error');
+        return;
+      }
+      if (!confirm('¿Eliminar permanentemente esta obra y su cálculo de pintura?')) return;
+      appState.projects = appState.projects.filter(p => p.id !== projectId);
+      if (appState.activeProjectId === projectId) {
+        appState.activeProjectId = appState.projects[0].id;
+      }
+      saveState();
+      renderAll();
+      showToast('Obra eliminada.', 'info');
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        appState.customLogoDataUrl = reader.result;
+        saveState();
+        renderAll();
+        showToast('Logotipo actualizado.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function exportAllBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `FAE_Respaldo_Pintura_Reticuladas_${toISODate(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.', 'success');
+    }
+
+    function importAllBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.projects)) {
+            appState = { ...appState, ...parsed };
+            saveState();
+            renderAll();
+            showToast('Respaldo restaurado con éxito.', 'success');
+          }
+        } catch (err) {
+          showToast('Archivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function shareWhatsApp() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const totals = computeProjectTotals(proj);
+
+      let txt = `*FAE · FABRICACIÓN DE ESTRUCTURAS S.A.*
+`;
+      txt += `*CÁLCULO ESTIMADO DE ESMALTE · RETICULADAS*
+`;
+      txt += `• *Nº Contrato / Obra:* ${proj.code}
+`;
+      txt += `• *Obra:* ${proj.name}
+`;
+      txt += `• *Cliente:* ${proj.client}
+`;
+      txt += `• *Fecha:* ${formatDateShort(proj.date)}
+
+`;
+      txt += `*SUPERFICIES A PINTAR (1 MANO):*
+`;
+      txt += `▪ Largueros: *${fmtNum(totals.larguerosM2, 2)} m²*
+`;
+      txt += `▪ Cordones: *${fmtNum(totals.cordonesM2, 2)} m²*
+`;
+      txt += `▪ Ángulos: *${fmtNum(totals.angulosM2, 2)} m²*
+`;
+      txt += `▪ Total 1 mano: *${fmtNum(totals.totalM2_1Mano, 2)} m²*
+
+`;
+      txt += `*CONSUMO DE ESMALTE (${totals.manos} MANO${totals.manos > 1 ? 'S' : ''}):*
+`;
+      txt += `▪ Color: *${proj.esmalte || 'Sin seleccionar'}*
+`;
+      txt += `▪ Rendimiento: *${fmtNum(totals.rendimiento, 1)} m²/L*
+`;
+      txt += `▪ Total Litros: *${fmtNum(totals.litrosTotales, 2)} Lts*
+`;
+      txt += `▪ Latas de 20 Lts: *${fmtNum(totals.latas20L, 2)}* → *Pedir ${Math.ceil(totals.latas20L)} latas*
+`;
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+    }
+
+    function getLogoPngDataUrl() {
+      return new Promise((resolve) => {
+        if (appState.customLogoDataUrl) {
+          resolve(appState.customLogoDataUrl);
+          return;
+        }
+        const img = new Image();
+        const svgBlob = new Blob([DEFAULT_FAE_LOGO_SVG], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 520;
+          canvas.height = 192;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      });
+    }
+
+    async function exportToPDF(targetProjectId = null) {
+      const proj = targetProjectId ? appState.projects.find(p => p.id === targetProjectId) : getActiveProject();
+      if (!proj) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Librería jsPDF no disponible.', 'error');
+        return;
+      }
+
+      showToast('Generando PDF de Cálculo de Esmalte...', 'info');
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const totals = computeProjectTotals(proj);
+        const logoPng = await getLogoPngDataUrl();
+
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const margin = 12;
+
+        doc.setFillColor(11, 12, 14);
+        doc.rect(0, 0, pageW, 28, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(0, 27, pageW, 1.5, 'F');
+        if (logoPng) doc.addImage(logoPng, 'PNG', margin, 4.5, 34, 12.5);
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('FAE · FABRICACIÓN DE ESTRUCTURAS S.A.', margin + 38, 9.5);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(12.5);
+        doc.text('CÁLCULO ESTIMADO DE ESMALTE · RETICULADAS', margin + 38, 16);
+
+        doc.setTextColor(203, 213, 225);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.text(`Nº Contrato / Obra: ${proj.code}  |  Fecha: ${formatDateShort(proj.date)}  |  Resp.: ${proj.manager || 'Oficina Técnica FAE'}`, margin + 38, 21.5);
+
+        let y = 33;
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(margin, y, pageW - margin * 2, 14, 2, 2, 'FD');
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(100, 116, 139);
+        doc.text('OBRA:', margin + 4, y + 5.5);
+        doc.text('CLIENTE:', margin + 4, y + 11);
+        doc.setTextColor(15, 23, 42);
+        doc.text(proj.name, margin + 22, y + 5.5);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`${proj.client}  (${proj.location || 'En planta'})`, margin + 22, y + 11);
+
+        y += 18;
+        const kpis = [
+          { lbl: 'TOTAL m² (1 MANO)', val: `${fmtNum(totals.totalM2_1Mano, 2)} m²` },
+          { lbl: 'ESQUEMA APLICADO', val: `${totals.manos} mano${totals.manos > 1 ? 's' : ''}` },
+          { lbl: 'RENDIMIENTO', val: `${fmtNum(totals.rendimiento, 1)} m²/L` },
+          { lbl: 'LITROS TOTALES', val: `${fmtNum(totals.litrosTotales, 2)} Lts` },
+          { lbl: 'LATAS 20 LTS', val: `${Math.ceil(totals.latas20L)} latas` }
+        ];
+        const cardW = (pageW - margin * 2 - 4 * 3) / 5;
+        kpis.forEach((k, i) => {
+          const cx = margin + i * (cardW + 3);
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(203, 213, 225);
+          doc.roundedRect(cx, y, cardW, 14, 1.5, 1.5, 'FD');
+          doc.setFillColor(243, 111, 19);
+          doc.rect(cx, y, cardW, 1.3, 'F');
+          doc.setFontSize(6.5);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(100, 116, 139);
+          doc.text(k.lbl, cx + cardW / 2, y + 5, { align: 'center' });
+          doc.setFontSize(9.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text(k.val, cx + cardW / 2, y + 11, { align: 'center' });
+        });
+
+        y += 18;
+        const rows = [];
+        totals.largueros.filter(r => r.perfil && r.m2 > 0).forEach(r => {
+          rows.push(['LARGUEROS', `${r.sector} ${r.posicion}`, r.perfil, `${r.longitud}m x ${r.cantidad}un`, `${fmtNum(r.m2ml, 3)}`, `${fmtNum(r.m2, 2)} m²`]);
+        });
+        totals.cordones.filter(r => r.perfil && r.m2 > 0).forEach(r => {
+          rows.push(['CORDONES', `${r.sector} ${r.posicion}`, r.perfil, `${r.longitud}m x ${r.cantidad}un`, `${fmtNum(r.m2ml, 3)}`, `${fmtNum(r.m2, 2)} m²`]);
+        });
+        totals.angulos.filter(r => r.perfil && r.m2 > 0).forEach(r => {
+          rows.push(['ÁNGULOS', `${r.sector} ${r.posicion}`, `L ${r.perfil}`, `${r.longitud}m x ${r.cantidad}un`, `${fmtNum(r.m2ml, 4)}`, `${fmtNum(r.m2, 2)} m²`]);
+        });
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin, bottom: 16 },
+          head: [['Rubro', 'Sector / Pos.', 'Perfil', 'Long. x Cant.', 'm² / ml', 'M² (1 mano)']],
+          body: rows.length > 0 ? rows : [['—', '—', 'Sin ítems cargados en el cálculo', '—', '—', '—']],
+          theme: 'grid',
+          headStyles: { fillColor: [11, 12, 14], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: 'bold' },
+          styles: { fontSize: 7, cellPadding: 2, textColor: [30, 41, 59] },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          columnStyles: {
+            0: { cellWidth: 24, fontStyle: 'bold' },
+            1: { cellWidth: 32 },
+            2: { cellWidth: 46 },
+            3: { cellWidth: 30, halign: 'center' },
+            4: { cellWidth: 24, halign: 'right' },
+            5: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
+          }
+        });
+
+        let nextY = doc.lastAutoTable.finalY + 8;
+        if (nextY > pageH - 55) { doc.addPage(); nextY = 18; }
+
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text('RESUMEN DE PINTURA Y PEDIDO DE LATAS (20 LTS)', margin, nextY);
+
+        doc.autoTable({
+          startY: nextY + 3,
+          margin: { left: margin, right: margin, bottom: 16 },
+          head: [['Concepto', 'Detalle / Valor']],
+          body: [
+            ['Esmalte Seleccionado', proj.esmalte || 'Sin seleccionar'],
+            ['Línea / Fabricante', totals.esmInfo ? totals.esmInfo.marca : '—'],
+            ['Subtotal Largueros / Cordones / Ángulos', `${fmtNum(totals.larguerosM2, 2)} m²  /  ${fmtNum(totals.cordonesM2, 2)} m²  /  ${fmtNum(totals.angulosM2, 2)} m²`],
+            ['Total m² a Pintar (1 mano)', `${fmtNum(totals.totalM2_1Mano, 2)} m²`],
+            ['Rendimiento de Esmalte (m² x 1 Ltro por mano)', `${fmtNum(totals.rendimiento, 1)} m²/L (Proveedor: ${totals.rendProv})`],
+            [`Total Litros a Usar (${totals.manos} mano${totals.manos > 1 ? 's' : ''})`, `${fmtNum(totals.litrosTotales, 2)} Lts`],
+            ['Cantidad de Latas a Usar (20 Lts)', `${fmtNum(totals.latas20L, 2)} latas  →  PEDIR ${Math.ceil(totals.latas20L)} LATAS DE 20 LTS`]
+          ],
+          theme: 'grid',
+          headStyles: { fillColor: [31, 36, 45], textColor: [255, 255, 255], fontSize: 7.5 },
+          styles: { fontSize: 7.5, cellPadding: 2.2 },
+          columnStyles: {
+            0: { cellWidth: 75, fontStyle: 'bold' },
+            1: { fontStyle: 'bold', textColor: [243, 111, 19] }
+          }
+        });
+
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+          doc.setFontSize(7);
+          doc.setTextColor(100, 116, 139);
+          doc.text('FAE Fabricación de Estructuras S.A. · App generada por Ing. Andrés Eduardo Altuve Pérez', margin, pageH - 6);
+          doc.text(`Página ${p} de ${totalPages}`, pageW - margin, pageH - 6, { align: 'right' });
+        }
+
+        const safeName = proj.name.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]/g, '_').substring(0, 35);
+        doc.save(`FAE_${proj.code}_${safeName}_Calculo_Esmalte.pdf`);
+        showToast('PDF de Cálculo de Esmalte generado.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al generar PDF: ' + err.message, 'error');
+      }
+    }
+
+    async function exportToExcel(targetProjectId = null) {
+      const proj = targetProjectId ? appState.projects.find(p => p.id === targetProjectId) : getActiveProject();
+      if (!proj) return;
+      if (typeof ExcelJS === 'undefined') {
+        showToast('ExcelJS no disponible.', 'error');
+        return;
+      }
+
+      showToast('Generando Excel Formal (.xlsx) con Base de Datos...', 'info');
+      try {
+        const totals = computeProjectTotals(proj);
+        const logoPng = await getLogoPngDataUrl();
+
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'FAE Fabricación de Estructuras S.A.';
+        wb.created = new Date();
+        const logoImgId = logoPng ? wb.addImage({ base64: logoPng, extension: 'png' }) : null;
+
+        const fillDark = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B0C0E' } };
+        const fillSteel = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F242D' } };
+        const fillOrange = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF36F13' } };
+        const fillZebra = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        const fillWhite = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+        const borderThin = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+
+        const ws1 = wb.addWorksheet('HojaDeCálculo', { properties: { tabColor: { argb: 'FFF36F13' } } });
+        ws1.columns = [
+          { width: 18 }, { width: 16 }, { width: 28 }, { width: 15 }, { width: 15 }, { width: 16 }, { width: 18 }
+        ];
+
+        ws1.mergeCells('A1:G1');
+        ws1.mergeCells('A2:G2');
+        ws1.getRow(1).height = 28;
+        ws1.getRow(2).height = 20;
+        ws1.getCell('A1').value = '      FAE · CÁLCULO ESTIMADO DE ESMALTE (ESTRUCTURAS RETICULADAS)';
+        ws1.getCell('A1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+        ws1.getCell('A1').fill = fillDark;
+        ws1.getCell('A1').alignment = { vertical: 'middle', indent: 8 };
+
+        ws1.getCell('A2').value = `      Nº Contrato: ${proj.code}  ·  Obra: ${proj.name}  ·  Cliente: ${proj.client}  ·  Fecha: ${formatDateShort(proj.date)}`;
+        ws1.getCell('A2').font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FFE2E8F0' } };
+        ws1.getCell('A2').fill = fillSteel;
+        ws1.getCell('A2').alignment = { vertical: 'middle', indent: 8 };
+
+        if (logoImgId !== null) {
+          ws1.addImage(logoImgId, { tl: { col: 0.1, row: 0.1 }, ext: { width: 105, height: 38 } });
+        }
+
+        let r = 4;
+        function addSectionTitle(title) {
+          ws1.mergeCells(`A${r}:G${r}`);
+          const c = ws1.getCell(`A${r}`);
+          c.value = title;
+          c.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.fill = fillOrange;
+          c.alignment = { vertical: 'middle', indent: 1 };
+          ws1.getRow(r).height = 22;
+          r++;
+        }
+
+        function addTableHeaders(headers) {
+          const row = ws1.getRow(r++);
+          row.height = 22;
+          headers.forEach((h, i) => {
+            const cell = row.getCell(i + 1);
+            cell.value = h;
+            cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = fillDark;
+            cell.border = borderThin;
+            cell.alignment = { horizontal: i >= 3 ? 'right' : 'left', vertical: 'middle' };
+          });
+        }
+
+        addSectionTitle('1. LARGUEROS');
+        addTableHeaders(['Sector', 'Posición', 'Perfil', 'Longitud (m)', 'Cantidad', 'm2 x ml', 'M2 (1 mano)']);
+        totals.largueros.forEach((item, idx) => {
+          const row = ws1.getRow(r++);
+          [item.sector, item.posicion, item.perfil, item.longitud, item.cantidad, item.m2ml, item.m2].forEach((val, ci) => {
+            const c = row.getCell(ci + 1);
+            c.value = val;
+            c.border = borderThin;
+            c.fill = idx % 2 === 0 ? fillWhite : fillZebra;
+            if (ci >= 3) c.numFmt = '#,##0.000';
+          });
+        });
+        r++;
+
+        addSectionTitle('2. CORDONES (VIGAS Y COLUMNAS)');
+        addTableHeaders(['Sector', 'Posición', 'Perfil', 'Longitud (m)', 'Cantidad', 'm2 x ml', 'M2 (1 mano)']);
+        totals.cordones.forEach((item, idx) => {
+          const row = ws1.getRow(r++);
+          [item.sector, item.posicion, item.perfil, item.longitud, item.cantidad, item.m2ml, item.m2].forEach((val, ci) => {
+            const c = row.getCell(ci + 1);
+            c.value = val;
+            c.border = borderThin;
+            c.fill = idx % 2 === 0 ? fillWhite : fillZebra;
+            if (ci >= 3) c.numFmt = '#,##0.000';
+          });
+        });
+        r++;
+
+        addSectionTitle('3. ÁNGULOS (VIGAS Y COLUMNAS)');
+        addTableHeaders(['Sector', 'Posición', 'Perfil', 'Longitud (m)', 'Cantidad', 'm2 x ml', 'M2 (1 mano)']);
+        totals.angulos.forEach((item, idx) => {
+          const row = ws1.getRow(r++);
+          [item.sector, item.posicion, item.perfil, item.longitud, item.cantidad, item.m2ml, item.m2].forEach((val, ci) => {
+            const c = row.getCell(ci + 1);
+            c.value = val;
+            c.border = borderThin;
+            c.fill = idx % 2 === 0 ? fillWhite : fillZebra;
+            if (ci >= 3) c.numFmt = '#,##0.0000';
+          });
+        });
+        r++;
+
+        addSectionTitle('4. RESUMEN DE ESMALTE Y LATAS (20 LTS)');
+        const resumenRows = [
+          ['Color / Esmalte', proj.esmalte || 'Sin seleccionar'],
+          ['Cantidad de Manos', totals.manos],
+          ['TOTAL M2 A PINTAR (1 MANO)', totals.totalM2_1Mano],
+          ['RENDIMIENTO DE ESMALTE (m2 x 1 Ltro por mano)', totals.rendimiento],
+          [`Total Litros a Usar (${totals.manos} mano/s)`, totals.litrosTotales],
+          ['Cantidad de Latas a Usar (20 Lts)', totals.latas20L],
+          ['Latas Enteras a Pedir (20 Lts)', Math.ceil(totals.latas20L)]
+        ];
+        resumenRows.forEach((rr, idx) => {
+          const row = ws1.getRow(r++);
+          const c1 = row.getCell(1);
+          ws1.mergeCells(`A${r-1}:E${r-1}`);
+          c1.value = rr[0];
+          c1.font = { bold: true };
+          c1.border = borderThin;
+          c1.fill = idx % 2 === 0 ? fillWhite : fillZebra;
+
+          const c2 = row.getCell(6);
+          ws1.mergeCells(`F${r-1}:G${r-1}`);
+          c2.value = rr[1];
+          c2.font = { bold: true, color: { argb: 'FFF36F13' } };
+          c2.alignment = { horizontal: 'right' };
+          c2.border = borderThin;
+          if (typeof rr[1] === 'number') c2.numFmt = '#,##0.00';
+        });
+
+        const ws2 = wb.addWorksheet('BaseDeDatos', { properties: { tabColor: { argb: 'FF1E293B' } } });
+        ws2.columns = [{ width: 22 }, { width: 16 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 18 }];
+        ws2.getRow(1).values = ['Perfil', 'A pintar (m2/ml)', 'h (mm)', 'b (mm)', 'Área (cm2)', 'Peso (kg/ml)', 'Categoría'];
+        ws2.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        ws2.getRow(1).fill = fillDark;
+        let r2 = 2;
+        [
+          ...EXCEL_DB.upn.map(x => ({ ...x, cat: 'UPN' })),
+          ...EXCEL_DB.ipn.map(x => ({ ...x, cat: 'IPN' })),
+          ...EXCEL_DB.c.map(x => ({ ...x, cat: 'C' })),
+          ...EXCEL_DB.z.map(x => ({ ...x, cat: 'Z' })),
+          ...EXCEL_DB.u.map(x => ({ ...x, cat: 'U' })),
+          ...EXCEL_DB.angulos.map(x => ({ ...x, cat: 'Ángulo L' }))
+        ].forEach(p => {
+          ws2.getRow(r2++).values = [p.name, p.m2ml, p.h, p.b, p.area || '', p.peso, p.cat];
+        });
+
+        r2 += 2;
+        ws2.getRow(r2++).values = ['Esmalte', 'Rendimiento (m2/L)', 'Rend. Proveedor', 'Línea'];
+        EXCEL_DB.esmaltes.forEach(e => {
+          ws2.getRow(r2++).values = [e.name, e.rend, e.prov, e.marca];
+        });
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeName = proj.name.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]/g, '_').substring(0, 35);
+        a.download = `FAE_${proj.code}_${safeName}_Calculo_Pintura_Reticuladas.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Excel Formal (.xlsx) descargado con éxito.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al exportar Excel: ' + err.message, 'error');
+      }
+    }
+
+    function fmtNum(val, decimals = 2) {
+      const n = Number(val) || 0;
+      return n.toLocaleString('es-AR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
 
     function escapeHtml(str) {
-      if (!str) return '';
+      if (str === null || str === undefined) return '';
       return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -799,514 +1935,22 @@
         .replace(/"/g, '&quot;');
     }
 
-    function updateMeta(field, value) {
-      appState[field] = value;
-      saveState();
-    }
-
-    function toggleIncludeLargueros(checked) {
-      appState.includeLargueros = checked;
-      saveState();
-      recalculateAll();
-    }
-
-    function handleEsmalteChange(val) {
-      appState.esmalte = val;
-      const noteEl = document.getElementById('esmalte-ref-note');
-      if (val.includes('Duracrill')) {
-        noteEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-fae-orange"></span><span>Rendimiento proveedor: 12 a 15 m²/L | Base planilla por mano: 10 m²/L</span>`;
-      } else {
-        noteEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-fae-orange"></span><span>Rendimiento proveedor: 12 m²/L | Base planilla por mano: 10 m²/L</span>`;
-      }
-      saveState();
-    }
-
-    function updateRendimiento(val) {
-      const num = parseFloat(val);
-      appState.rendimiento = num > 0 ? num : 0;
-      saveState();
-      recalculateAll();
-    }
-
-    function addRow(section) {
-      const newId = uid();
-      if (section === 'largueros') {
-        appState.largueros.push({ id: newId, sector: 'CUBIERTA', posicion: '', perfil: 'C140/60/20 2', longitud: '', cantidad: '' });
-      } else if (section === 'cordones') {
-        appState.cordones.push({ id: newId, sector: 'VIGAS', posicion: '', perfil: 'UPN 120', longitud: '', cantidad: '' });
-      } else if (section === 'angulos') {
-        appState.angulos.push({ id: newId, sector: 'VIGAS', posicion: '', perfil: '51*4,8', longitud: '', cantidad: '' });
-      }
-      saveState();
-      renderSectionList(section);
-      recalculateAll();
-      showToast('Fila agregada');
-    }
-
-    function removeRow(section, id) {
-      appState[section] = appState[section].filter(r => r.id !== id);
-      saveState();
-      renderSectionList(section);
-      recalculateAll();
-    }
-
-    function updateRow(section, id, field, value) {
-      const row = appState[section].find(r => r.id === id);
-      if (!row) return;
-      row[field] = value;
-      saveState();
-
-      const m2ml = M2_MAP[section][row.perfil] || 0;
-      const long = parseFloat(row.longitud) || 0;
-      const cant = parseFloat(row.cantidad) || 0;
-      const rowM2 = m2ml * long * cant;
-
-      const rowM2El = document.getElementById(`row-m2-${id}`);
-      if (rowM2El) rowM2El.textContent = `${rowM2.toFixed(2)} m²`;
-
-      recalculateAll();
-    }
-
-    function computeTotals() {
-      const sumSection = (sec) => appState[sec].reduce((acc, r) => {
-        const m2ml = M2_MAP[sec][r.perfil] || 0;
-        return acc + (m2ml * (parseFloat(r.longitud) || 0) * (parseFloat(r.cantidad) || 0));
-      }, 0);
-
-      const sumLargueros = sumSection('largueros');
-      const sumCordones = sumSection('cordones');
-      const sumAngulos = sumSection('angulos');
-
-      const totalM2 = (appState.includeLargueros ? sumLargueros : 0) + sumCordones + sumAngulos;
-      const rend = parseFloat(appState.rendimiento) || 0;
-      const lts1Mano = rend > 0 ? (totalM2 / rend) : 0;
-      const lts2Manos = lts1Mano * 2;
-      const latasExact = lts2Manos / 20;
-      const latasCeil = latasExact > 0 ? Math.ceil(latasExact - 0.0001) : 0;
-
-      return {
-        sumLargueros,
-        sumCordones,
-        sumAngulos,
-        totalM2,
-        rend,
-        lts1Mano,
-        lts2Manos,
-        latasExact,
-        latasCeil
-      };
-    }
-
-    function recalculateAll() {
-      const t = computeTotals();
-
-      document.getElementById('badge-largueros').textContent = t.sumLargueros.toFixed(1);
-      document.getElementById('badge-cordones').textContent = t.sumCordones.toFixed(1);
-      document.getElementById('badge-angulos').textContent = t.sumAngulos.toFixed(1);
-
-      document.getElementById('subtotal-largueros').textContent = `${t.sumLargueros.toFixed(2)} m²`;
-      document.getElementById('subtotal-cordones').textContent = `${t.sumCordones.toFixed(2)} m²`;
-      document.getElementById('subtotal-angulos').textContent = `${t.sumAngulos.toFixed(2)} m²`;
-
-      document.getElementById('res-sub-largueros').textContent = `${t.sumLargueros.toFixed(2)} m²`;
-      document.getElementById('res-sub-cordones').textContent = `${t.sumCordones.toFixed(2)} m²`;
-      document.getElementById('res-sub-angulos').textContent = `${t.sumAngulos.toFixed(2)} m²`;
-
-      const tagLarg = document.getElementById('tag-largueros-status');
-      if (appState.includeLargueros) {
-        tagLarg.textContent = 'Incluido';
-        tagLarg.className = 'text-[10px] px-1.5 py-0.5 rounded bg-fae-orange/20 text-fae-orange font-bold';
-      } else {
-        tagLarg.textContent = 'Excluido';
-        tagLarg.className = 'text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold';
-      }
-
-      document.getElementById('res-total-m2').textContent = t.totalM2.toFixed(2);
-      document.getElementById('res-lts-1').textContent = t.lts1Mano.toFixed(2);
-      document.getElementById('res-lts-2').textContent = t.lts2Manos.toFixed(2);
-      document.getElementById('res-latas-exact').textContent = `Exacto: ${t.latasExact.toFixed(2)} latas`;
-      document.getElementById('res-latas-ceil').textContent = t.latasCeil;
-
-      document.getElementById('bar-total-m2').textContent = `${t.totalM2.toFixed(2)} m²`;
-      document.getElementById('bar-total-lts').textContent = `${t.lts2Manos.toFixed(2)} Lts`;
-      document.getElementById('bar-total-latas').textContent = `${t.latasCeil} (${t.latasExact.toFixed(1)})`;
-    }
-
-    // =========================================================================
-    // 4. NAVEGACIÓN, MODALES Y LOGO
-    // =========================================================================
-
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
-      const activeSec = document.getElementById(`section-${tabName}`);
-      if (activeSec) activeSec.classList.remove('hidden');
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        if (btn.dataset.tab === tabName) {
-          btn.className = 'tab-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-orange text-white shadow-md shadow-fae-orange/20';
-          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-        } else {
-          btn.className = 'tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-fae-card text-fae-silver border border-fae-border hover:text-white';
-        }
-      });
-    }
-
-    function showToast(message, type = 'info') {
+    function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const borderColor = type === 'error' ? 'border-red-500' : 'border-fae-orange';
-      el.className = `bg-fae-card border ${borderColor} text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center justify-between gap-2 transition-all duration-300`;
-      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-fae-dark text-white border border-fae-orange'
+      };
+      el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold animate-fade ${colors[type] || colors.info}`;
+      el.textContent = msg;
       container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-8px)';
-        setTimeout(() => el.remove(), 300);
-      }, 2600);
+      setTimeout(() => { el.remove(); }, 3200);
     }
 
-    function confirmResetApp() {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = 'Nueva Obra / Limpiar Datos';
-      document.getElementById('confirm-message').textContent = 'Se borrarán todos los datos cargados de Estructuras Reticuladas para iniciar una nueva obra. ¿Deseas continuar?';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      document.getElementById('confirm-cancel').onclick = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      document.getElementById('confirm-ok').onclick = () => {
-        const preservedLogo = appState.customLogoDataUrl;
-        appState = getDefaultState();
-        appState.customLogoDataUrl = preservedLogo;
-        saveState();
-        syncInputsWithState();
-        renderAllLists();
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        switchTab('largueros');
-        showToast('Planilla reiniciada correctamente');
-      };
-    }
-
-    function openPdfModal() {
-      const t = computeTotals();
-      document.getElementById('modal-summary-obra').textContent = appState.obra.trim() || 'Sin especificar';
-      document.getElementById('modal-summary-m2').textContent = `${t.totalM2.toFixed(2)} m²`;
-      document.getElementById('modal-summary-lts').textContent = `${t.lts2Manos.toFixed(2)} Lts`;
-      document.getElementById('modal-summary-latas').textContent = `${t.latasCeil} latas (${t.latasExact.toFixed(2)})`;
-
-      const modal = document.getElementById('pdf-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closePdfModal() {
-      const modal = document.getElementById('pdf-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function handleLogoUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        appState.customLogoDataUrl = e.target.result;
-        saveState();
-        applyLogoVisual();
-        showToast('Logotipo actualizado');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function applyLogoVisual() {
-      const svgEl = document.getElementById('fae-svg-logo');
-      const imgEl = document.getElementById('custom-logo-img');
-      if (appState.customLogoDataUrl) {
-        svgEl.classList.add('hidden');
-        imgEl.src = appState.customLogoDataUrl;
-        imgEl.classList.remove('hidden');
-      } else {
-        svgEl.classList.remove('hidden');
-        imgEl.classList.add('hidden');
-      }
-    }
-
-    // =========================================================================
-    // 5. GENERACIÓN DE REPORTE PDF A4 Y COMPARTIDO
-    // =========================================================================
-
-    function getFaeLogoPngDataUrl() {
-      return new Promise((resolve) => {
-        if (appState.customLogoDataUrl) {
-          resolve(appState.customLogoDataUrl);
-          return;
-        }
-        const svgElement = document.getElementById('fae-svg-logo');
-        const svgData = new XMLSerializer().serializeToString(svgElement);
-        const canvas = document.createElement('canvas');
-        canvas.width = 680;
-        canvas.height = 270;
-        const ctx = canvas.getContext('2d');
-        const img = new Image();
-        const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(svgBlob);
-
-        img.onload = function() {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          URL.revokeObjectURL(url);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.onerror = function() {
-          URL.revokeObjectURL(url);
-          resolve(null);
-        };
-        img.src = url;
-      });
-    }
-
-    async function generateAndSharePDF(mode = 'download') {
-      closePdfModal();
-      showToast('Generando reporte PDF...');
-
-      try {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const t = computeTotals();
-
-        // Encabezado FAE
-        doc.setFillColor(11, 12, 14);
-        doc.rect(0, 0, pageWidth, 36, 'F');
-        doc.setFillColor(243, 111, 19);
-        doc.rect(0, 36, pageWidth, 2.2, 'F');
-
-        const logoPng = await getFaeLogoPngDataUrl();
-        if (logoPng) {
-          doc.addImage(logoPng, 'PNG', 12, 4, 66, 26);
-        } else {
-          doc.setTextColor(255, 255, 255);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(18);
-          doc.text('FAE', 14, 18);
-          doc.setFontSize(8);
-          doc.text('FABRICACIÓN DE ESTRUCTURAS S.A.', 14, 24);
-        }
-
-        doc.setTextColor(243, 111, 19);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.text('ESTRUCTURAS RETICULADAS', pageWidth - 14, 13, { align: 'right' });
-
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(13);
-        doc.text('CÁLCULO ESTIMADO DE ESMALTE', pageWidth - 14, 21, { align: 'right' });
-
-        doc.setTextColor(180, 185, 195);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.5);
-        const fechaFormateada = appState.fecha ? appState.fecha.split('-').reverse().join('/') : '-';
-        doc.text(`Fecha de emisión: ${fechaFormateada}`, pageWidth - 14, 28, { align: 'right' });
-
-        // Datos de Obra
-        let yPos = 44;
-        doc.setFillColor(245, 245, 247);
-        doc.setDrawColor(220, 220, 225);
-        doc.roundedRect(14, yPos, pageWidth - 28, 16, 2, 2, 'FD');
-
-        doc.setTextColor(100, 100, 110);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.text('OBRA:', 18, yPos + 6);
-        doc.setTextColor(20, 20, 22);
-        doc.setFontSize(10);
-        doc.text((appState.obra.trim() || 'NO ESPECIFICADA').toUpperCase(), 18, yPos + 12);
-
-        doc.setTextColor(100, 100, 110);
-        doc.setFontSize(8);
-        doc.text('FECHA:', pageWidth - 55, yPos + 6);
-        doc.setTextColor(20, 20, 22);
-        doc.setFontSize(10);
-        doc.text(fechaFormateada, pageWidth - 55, yPos + 12);
-
-        yPos += 22;
-
-        const renderSectionTable = (title, secKey, rowsArr, subtotalVal, extraNote = '') => {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(9.5);
-          doc.setTextColor(20, 20, 22);
-          doc.text(`${title} ${extraNote}`, 14, yPos);
-
-          doc.setTextColor(243, 111, 19);
-          doc.text(`Subtotal: ${subtotalVal.toFixed(2)} m²`, pageWidth - 14, yPos, { align: 'right' });
-          yPos += 2;
-
-          const bodyRows = rowsArr
-            .filter(r => (parseFloat(r.longitud) || 0) > 0 || (parseFloat(r.cantidad) || 0) > 0)
-            .map(r => {
-              const m2ml = M2_MAP[secKey][r.perfil] || 0;
-              const l = parseFloat(r.longitud) || 0;
-              const c = parseFloat(r.cantidad) || 0;
-              return [r.sector, r.posicion || '-', r.perfil, l.toFixed(2), c, m2ml.toFixed(4), (m2ml * l * c).toFixed(2)];
-            });
-
-          doc.autoTable({
-            startY: yPos,
-            margin: { left: 14, right: 14 },
-            head: [['Sector', 'Posición', 'Perfil', 'Long. (m)', 'Cant.', 'm² / ml', 'M² (1 mano)']],
-            body: bodyRows.length > 0 ? bodyRows : [['-', '-', 'Sin ítems cargados', '-', '-', '-', '0.00']],
-            theme: 'grid',
-            styles: { fontSize: 7.8, cellPadding: 2, textColor: [30, 30, 35], lineColor: [220, 220, 225], lineWidth: 0.2 },
-            headStyles: { fillColor: [24, 28, 34], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
-            columnStyles: {
-              0: { cellWidth: 26, fontStyle: 'bold' },
-              1: { cellWidth: 22 },
-              2: { cellWidth: 'auto' },
-              3: { cellWidth: 18, halign: 'right' },
-              4: { cellWidth: 14, halign: 'right' },
-              5: { cellWidth: 20, halign: 'right' },
-              6: { cellWidth: 24, halign: 'right', fontStyle: 'bold' }
-            }
-          });
-
-          yPos = doc.lastAutoTable.finalY + 7;
-        };
-
-        renderSectionTable(
-          '1. LARGUEROS',
-          'largueros',
-          appState.largueros,
-          t.sumLargueros,
-          appState.includeLargueros ? '(Incluido en Total)' : '(No incluido en Total)'
-        );
-
-        renderSectionTable(
-          '2. CORDONES (Vigas / Columnas)',
-          'cordones',
-          appState.cordones,
-          t.sumCordones
-        );
-
-        renderSectionTable(
-          '3. ÁNGULOS (Vigas / Columnas)',
-          'angulos',
-          appState.angulos,
-          t.sumAngulos
-        );
-
-        if (yPos > 225) {
-          doc.addPage();
-          yPos = 20;
-        }
-
-        doc.setFillColor(20, 23, 28);
-        doc.roundedRect(14, yPos, pageWidth - 28, 50, 2.5, 2.5, 'F');
-        doc.setFillColor(243, 111, 19);
-        doc.rect(14, yPos, 3, 50, 'F');
-
-        doc.setTextColor(243, 111, 19);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.text('RESUMEN FINAL — ESMALTE Y CONSUMO', 21, yPos + 7);
-
-        doc.setTextColor(215, 220, 228);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.5);
-        doc.text(`Esmalte: ${appState.esmalte}`, 21, yPos + 13.5);
-        doc.text(`Rendimiento por mano: ${t.rend} m²/L | Envase: Latas de 20 litros`, 21, yPos + 19);
-
-        const boxY = yPos + 25;
-        const boxW = (pageWidth - 42) / 4;
-
-        const metrics = [
-          { label: 'TOTAL M² (1 MANO)', val: `${t.totalM2.toFixed(2)} m²`, highlight: false },
-          { label: 'TOTAL LTS (1 MANO)', val: `${t.lts1Mano.toFixed(2)} Lts`, highlight: false },
-          { label: 'TOTAL LTS (2 MANOS)', val: `${t.lts2Manos.toFixed(2)} Lts`, highlight: false },
-          { label: 'LATAS (20 LTS.)', val: `${t.latasCeil} (${t.latasExact.toFixed(2)})`, highlight: true }
-        ];
-
-        metrics.forEach((m, i) => {
-          const bx = 21 + i * (boxW + 2.3);
-          doc.setFillColor(m.highlight ? 243 : 32, m.highlight ? 111 : 37, m.highlight ? 19 : 46);
-          doc.roundedRect(bx, boxY, boxW, 19, 1.5, 1.5, 'F');
-
-          doc.setTextColor(m.highlight ? 255 : 165, m.highlight ? 255 : 172, m.highlight ? 255 : 184);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(6.5);
-          doc.text(m.label, bx + boxW / 2, boxY + 6.5, { align: 'center' });
-
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(9.5);
-          doc.text(m.val, bx + boxW / 2, boxY + 14.5, { align: 'center' });
-        });
-
-        const pageCount = doc.internal.getNumberOfPages();
-        for (let i = 1; i <= pageCount; i++) {
-          doc.setPage(i);
-          doc.setFontSize(7.5);
-          doc.setTextColor(130, 135, 145);
-          doc.text(
-            `FAE Fabricación de Estructuras S.A. · Estructuras Reticuladas · Página ${i} de ${pageCount}`,
-            pageWidth / 2,
-            doc.internal.pageSize.getHeight() - 11.5,
-            { align: 'center' }
-          );
-          doc.setFont('helvetica', 'bold');
-          doc.setTextColor(105, 110, 120);
-          doc.text(
-            'App generada por Ing. Andrés Eduardo Altuve Pérez',
-            pageWidth / 2,
-            doc.internal.pageSize.getHeight() - 7,
-            { align: 'center' }
-          );
-          doc.setFont('helvetica', 'normal');
-        }
-
-        const safeObra = (appState.obra.trim() || 'Reticuladas').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const fileName = `FAE_Reticuladas_Esmalte_${safeObra}_${appState.fecha || 'reporte'}.pdf`;
-
-        if (mode === 'share' && navigator.share) {
-          const pdfBlob = doc.output('blob');
-          const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
-
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: `Cálculo Esmalte Reticuladas - ${appState.obra || 'FAE'}`,
-              text: `Cálculo de pintura Estructuras Reticuladas (${t.totalM2.toFixed(2)} m² | ${t.lts2Manos.toFixed(2)} Lts a 2 manos | ${t.latasCeil} latas de 20L).`,
-              files: [file]
-            });
-            showToast('Reporte compartido');
-            return;
-          }
-        }
-
-        doc.save(fileName);
-        showToast('PDF descargado en tu dispositivo');
-      } catch (err) {
-        console.error('Error al generar PDF:', err);
-        showToast('Hubo un problema al generar el PDF', 'error');
-      }
-    }
-
-    // =========================================================================
-    // 6. INICIALIZACIÓN
-    // =========================================================================
-    function syncInputsWithState() {
-      document.getElementById('input-obra').value = appState.obra || '';
-      document.getElementById('input-fecha').value = appState.fecha || new Date().toISOString().split('T')[0];
-      document.getElementById('toggle-include-largueros').checked = !!appState.includeLargueros;
-      document.getElementById('select-esmalte').value = appState.esmalte;
-      document.getElementById('input-rendimiento').value = appState.rendimiento;
-      applyLogoVisual();
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      syncInputsWithState();
-      renderAllLists();
-    });
+    loadState();
+    renderAll();
   </script>
 </body>
 </html>
