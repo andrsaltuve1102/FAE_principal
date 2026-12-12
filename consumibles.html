@@ -393,13 +393,15 @@
       font-weight: 700;
       box-shadow: 0 6px 16px rgba(0,0,0,0.25);
     }
- /* FOOTER */
+
+    /* FOOTER */
     footer {
-      background: var(--fae-white);
-      color: #FFFFFF;
+      background-color: #FFFFFF;
+      color: var(--text-muted);
       font-size: 12px;
-      padding: 14px 16px;
-      border-top: 1px solid var(--fae-border);
+      padding: 16px 20px;
+      border-top: 2px solid var(--fae-orange);
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.04);
       margin-top: 32px;
     }
     .footer-inner {
@@ -407,8 +409,33 @@
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
+      gap: 10px;
+    }
+    .footer-brand {
+      display: flex;
+      align-items: center;
       gap: 8px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .footer-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--fae-orange);
+      display: inline-block;
+    }
+    .footer-author strong {
+      color: var(--fae-black);
+      font-weight: 800;
+    }
+    @media (max-width: 640px) {
+      .footer-inner {
+        flex-direction: column;
+        text-align: center;
+      }
     }
 
     /* PRINT / PDF STYLES */
@@ -941,11 +968,16 @@
     </section>
   </main>
 
-  <!-- PIE DE PÁGINA INSTITUCIONAL DISCRETO -->
-  <footer class="bg-white border-t border-slate-200 py-3 px-4 mt-8">
-    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-      <div>FAE · Fabricación de Estructuras S.A. · Cálculo de Consumibles de Obra Varios</div>
-      <div class="font-medium text-slate-600">App generada por <span class="font-bold text-slate-800">Ing. Andrés Eduardo Altuve Pérez</span> · FAE Fabricación de Estructuras S.A.</div>
+  <!-- PIE DE PÁGINA INSTITUCIONAL -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-dot"></span>
+        <span>FAE · Fabricación de Estructuras S.A. · Cálculo de Consumibles de Obra Varios</span>
+      </div>
+      <div class="footer-author">
+        App generada por <strong>Ing. Andrés Eduardo Altuve Pérez</strong> · Oficina Técnica
+      </div>
     </div>
   </footer>
 
@@ -1753,10 +1785,6 @@
 
     // =========================================================================
     // GENERADOR NATIVO DE EXCEL (.XLSX) EN JAVASCRIPT PURO (SIN CDN EXTERNOS)
-    // Crea un paquete OpenXML válido con 3 hojas:
-    // 1. Calculo_Consumibles (con fórmulas dinámicas de Excel que se recalculan)
-    // 2. BaseDeDatos (catálogo de chapas)
-    // 3. Esquema_BD (documentación relacional)
     // =========================================================================
     function crc32(buf) {
       let table = window._crcTable;
@@ -1902,7 +1930,6 @@
       const c = calculate(p);
       const lastDbRow = 2 + state.sheets.length;
 
-      // Hoja 1: Cálculo con fórmulas reales de Excel
       const s1Rows = [
         [{ v: 'FAE ESTRUCTURAS — CÁLCULO DE CONSUMIBLES DE OBRA VARIOS', s: 1 }],
         [{ v: 'Obra:', s: 2 }, { v: p.name, s: 3 }, null, { v: 'Código:', s: 2 }, { v: p.code || '', s: 3 }, null, null, null, { v: 'Fecha:', s: 2 }, { v: fmtDate(p.calcDate), s: 3 }],
@@ -1966,7 +1993,6 @@
         });
       }
 
-      // Hoja 2: BaseDeDatos
       const s2Rows = [
         [{ v: 'BASE DE DATOS DE PERFILES DE CHAPA — FAE ESTRUCTURAS', s: 1 }],
         [{ v: 'Tipo de Chapa', s: 2 }, { v: 'Ancho (m)', s: 2 }, { v: 'Tornillos x Apoyo', s: 2 }, { v: 'Con Arandela', s: 2 }]
@@ -1975,7 +2001,6 @@
         s2Rows.push([{ v: sh.name, s: 3 }, { v: sh.width, s: 5 }, { v: sh.screwsPerSupport, s: 5 }, { v: sh.hasWasher ? 'SI' : 'NO', s: 3 }]);
       });
 
-      // Hoja 3: Esquema_BD
       const s3Rows = [
         [{ v: 'ESQUEMA RELACIONAL DE LA BASE DE DATOS DEL SISTEMA', s: 1 }],
         [{ v: 'Tabla / Entidad', s: 2 }, { v: 'Campo', s: 2 }, { v: 'Tipo de Dato', s: 2 }, { v: 'Descripción / Relación', s: 2 }],
@@ -2020,14 +2045,12 @@
   </cellXfs>
 </styleSheet>`;
 
-      // Celdas espejo de cotas en Hoja 1 (como J11=+K5 y G21=+K6 en la planilla base)
       s1Rows[10] = [null, null, null, null, null, null, null, null, { v: 'Ancho Planta (m):', s: 2 }, { f: 'J5', v: c.ancho, s: 5 }];
       s1Rows[16][6] = { f: 'J6', v: c.largo, s: 5 };
       s1Rows[15][6] = { v: 'Largo (m):', s: 2 };
 
       const drawingXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-  <!-- Rectángulo punteado del Galpón en Planta (Cols I a K, Filas 12 a 25) -->
   <xdr:twoCellAnchor>
     <xdr:from><xdr:col>8</xdr:col><xdr:colOff>120000</xdr:colOff><xdr:row>12</xdr:row><xdr:rowOff>60000</xdr:rowOff></xdr:from>
     <xdr:to><xdr:col>10</xdr:col><xdr:colOff>450000</xdr:colOff><xdr:row>24</xdr:row><xdr:rowOff>120000</xdr:rowOff></xdr:to>
@@ -2047,7 +2070,6 @@
     <xdr:clientData/>
   </xdr:twoCellAnchor>
 
-  <!-- Cota horizontal superior (Ancho / Frente) -->
   <xdr:twoCellAnchor>
     <xdr:from><xdr:col>8</xdr:col><xdr:colOff>120000</xdr:colOff><xdr:row>11</xdr:row><xdr:rowOff>140000</xdr:rowOff></xdr:from>
     <xdr:to><xdr:col>10</xdr:col><xdr:colOff>450000</xdr:colOff><xdr:row>11</xdr:row><xdr:rowOff>140000</xdr:rowOff></xdr:to>
@@ -2061,7 +2083,6 @@
     <xdr:clientData/>
   </xdr:twoCellAnchor>
 
-  <!-- Cota vertical izquierda (Largo / Lateral) -->
   <xdr:twoCellAnchor>
     <xdr:from><xdr:col>7</xdr:col><xdr:colOff>420000</xdr:colOff><xdr:row>12</xdr:row><xdr:rowOff>60000</xdr:rowOff></xdr:from>
     <xdr:to><xdr:col>7</xdr:col><xdr:colOff>420000</xdr:colOff><xdr:row>24</xdr:row><xdr:rowOff>120000</xdr:rowOff></xdr:to>
@@ -2076,7 +2097,6 @@
   </xdr:twoCellAnchor>
 
   ${c.aguas >= 2 ? `
-  <!-- Línea central de cumbrera -->
   <xdr:twoCellAnchor>
     <xdr:from><xdr:col>9</xdr:col><xdr:colOff>300000</xdr:colOff><xdr:row>12</xdr:row><xdr:rowOff>60000</xdr:rowOff></xdr:from>
     <xdr:to><xdr:col>9</xdr:col><xdr:colOff>300000</xdr:colOff><xdr:row>24</xdr:row><xdr:rowOff>120000</xdr:rowOff></xdr:to>
@@ -2089,7 +2109,6 @@
     </xdr:cxnSp>
     <xdr:clientData/>
   </xdr:twoCellAnchor>
-  <!-- Flecha caída izquierda -->
   <xdr:twoCellAnchor>
     <xdr:from><xdr:col>9</xdr:col><xdr:colOff>260000</xdr:colOff><xdr:row>18</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
     <xdr:to><xdr:col>8</xdr:col><xdr:colOff>180000</xdr:colOff><xdr:row>18</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
@@ -2102,7 +2121,6 @@
     </xdr:cxnSp>
     <xdr:clientData/>
   </xdr:twoCellAnchor>
-  <!-- Flecha caída derecha -->
   <xdr:twoCellAnchor>
     <xdr:from><xdr:col>9</xdr:col><xdr:colOff>340000</xdr:colOff><xdr:row>18</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
     <xdr:to><xdr:col>10</xdr:col><xdr:colOff>380000</xdr:colOff><xdr:row>18</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
