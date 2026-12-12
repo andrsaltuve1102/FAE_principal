@@ -1,0 +1,3591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAE | Cronograma de Obra, Recursos y Seguimiento</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Librerías para Exportación Ejecutiva PDF y Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            fae: {
+              black: '#0B0C0E',
+              dark: '#14171C',
+              steel: '#1F242D',
+              border: '#2D3440',
+              orange: '#F36F13',
+              orangeHover: '#D95D07',
+              orangeLight: '#FFF3EB',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F4F6F9; color: #1E293B; }
+    .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #E2E8F0; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #64748B; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- HEADER CORPORATIVO FAE -->
+  <header class="bg-fae-black text-white border-b-4 border-fae-orange shadow-lg sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <!-- Marca & Botón Home -->
+      <div class="flex items-center gap-3">
+        <button onclick="goHome()" title="Volver a Inicio / Todas las Obras" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="bg-fae-dark p-1.5 rounded-lg border border-fae-border group-hover:border-fae-orange transition shadow-inner flex items-center justify-center">
+            <img id="header-logo-img" alt="Logo FAE" class="h-11 w-auto object-contain rounded" />
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-widest text-fae-orange">FAE Estructuras</span>
+              <span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded bg-fae-steel text-slate-300 border border-fae-border">Oficina Técnica &amp; Obras</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight group-hover:text-fae-orange transition">
+              Cronograma, Recursos &amp; Seguimiento
+            </h1>
+          </div>
+        </button>
+
+        <button id="btn-go-home" onclick="goHome()" class="ml-1 sm:ml-3 px-3 py-2 rounded-lg text-xs font-bold bg-fae-steel hover:bg-fae-orange text-white border border-fae-border hover:border-fae-orange transition flex items-center gap-1.5 shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Inicio / Obras</span>
+        </button>
+      </div>
+
+      <!-- Barra de Controles de Obra Activa -->
+      <div id="active-project-controls" class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Selector de Obra -->
+        <div class="flex items-center bg-fae-dark border border-fae-border rounded-lg px-2.5 py-1.5">
+          <label for="project-select" class="text-[11px] uppercase tracking-wider text-slate-400 mr-2 font-semibold">Obra:</label>
+          <select id="project-select" onchange="switchProject(this.value)" class="bg-transparent text-white text-sm font-semibold focus:outline-none max-w-[170px] sm:max-w-[220px] truncate cursor-pointer"></select>
+          <button onclick="openProjectModal()" title="Nueva Obra" class="ml-2 bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-bold px-2 py-1 rounded transition">+ Nueva</button>
+          <button onclick="openEditProjectModal()" title="Editar Datos de la Obra" class="ml-1 text-slate-400 hover:text-white p-1 rounded transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </button>
+        </div>
+
+        <!-- Fecha de Inicio -->
+        <div class="flex items-center bg-fae-dark border border-fae-border rounded-lg px-2.5 py-1.5">
+          <label for="project-start-date" class="text-[11px] uppercase tracking-wider text-slate-400 mr-2 font-semibold">Inicio:</label>
+          <input type="date" id="project-start-date" onchange="updateProjectStartDate(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-semibold focus:outline-none [color-scheme:dark]" />
+        </div>
+
+        <!-- Plazo Contractual -->
+        <div class="hidden xl:flex items-center bg-fae-dark border border-fae-border rounded-lg px-2.5 py-1.5">
+          <label for="project-target-days" class="text-[11px] uppercase tracking-wider text-slate-400 mr-1.5 font-semibold">Plazo:</label>
+          <input type="number" min="1" max="999" id="project-target-days" onchange="updateProjectTargetDays(this.value)" class="w-12 bg-fae-steel text-white text-center text-xs font-bold rounded py-0.5 border border-fae-border focus:border-fae-orange focus:outline-none" />
+          <span class="text-xs text-slate-400 ml-1">días</span>
+        </div>
+
+        <!-- Fin Calculado -->
+        <div class="hidden md:flex items-center bg-fae-steel/80 border border-fae-border rounded-lg px-3 py-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 mr-2 font-semibold">Fin Est.:</span>
+          <span id="header-end-date" class="text-sm font-bold text-fae-orange">--/--/----</span>
+        </div>
+
+        <!-- Logo Personalizado -->
+        <label title="Cargar logotipo propio (PNG/JPG)" class="cursor-pointer bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-2.5 py-2 rounded-lg transition flex items-center gap-1.5">
+          <span>🖼️</span>
+          <span class="hidden lg:inline">Logo</span>
+          <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+        </label>
+
+        <!-- Exportación Ejecutiva -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-export-pdf" onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>PDF Cliente</span>
+          </button>
+          <button id="btn-export-excel" onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Excel Formal</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Botón Acción en Home -->
+      <div id="home-header-actions" class="hidden items-center gap-2">
+        <button onclick="exportAllBackup()" class="bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
+          💾 Respaldo JSON
+        </button>
+        <label class="cursor-pointer bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
+          📂 Restaurar JSON
+          <input type="file" accept=".json" onchange="importAllBackup(event)" class="hidden" />
+        </label>
+        <button onclick="openProjectModal()" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+          <span>+ Nueva Obra</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Pestañas de la Obra Activa -->
+    <nav id="project-subnav" class="bg-fae-dark border-t border-fae-border">
+      <div class="max-w-[1600px] mx-auto px-4 flex items-center justify-between overflow-x-auto">
+        <div class="flex items-center gap-1">
+          <button onclick="setActiveTab('schedule')" id="tab-btn-schedule" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-fae-orange text-white whitespace-nowrap flex items-center gap-2">
+            <span>📋</span> Cronograma y Etapas
+          </button>
+          <button onclick="setActiveTab('gantt')" id="tab-btn-gantt" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+            <span>📊</span> Diagrama de Gantt
+          </button>
+          <button onclick="setActiveTab('resources')" id="tab-btn-resources" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+            <span>🚛</span> Recursos y Flota <span id="badge-conflicts" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-600 text-white font-extrabold">0</span>
+          </button>
+          <button onclick="setActiveTab('calendar')" id="tab-btn-calendar" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+            <span>🌧️</span> Feriados, Lluvia y Desvíos
+          </button>
+          <button onclick="setActiveTab('executive')" id="tab-btn-executive" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+            <span>📈</span> Vista Previa Informe
+          </button>
+        </div>
+
+        <div class="hidden lg:flex items-center gap-4 text-xs text-slate-300 py-1.5">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-saturdays" onchange="toggleWorkSaturdays(this.checked)" class="rounded accent-fae-orange w-3.5 h-3.5" />
+            <span>Sábados laborables</span>
+          </label>
+          <span id="nav-project-code" class="font-mono text-fae-orange font-bold"></span>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-6">
+
+    <!-- ==================== VISTA 0: HOME MULTI-OBRA ==================== -->
+    <section id="view-home" class="hidden animate-fade">
+      <!-- Banner Superior Home -->
+      <div class="bg-gradient-to-r from-fae-black via-fae-dark to-fae-steel rounded-2xl p-6 sm:p-8 text-white shadow-xl border border-fae-border mb-6 relative overflow-hidden">
+        <div class="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-fae-orange/15 to-transparent pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-fae-orange/20 text-fae-orange border border-fae-orange/40 text-xs font-bold uppercase tracking-wider mb-2">
+              Portafolio de Obras · FAE Estructuras
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Panel General de Proyectos y Montajes</h2>
+            <p class="text-slate-300 text-sm mt-1 max-w-2xl">
+              Gestione cronogramas de obra, administre su flota de grúas, envíos y cuadrillas, registre días no laborables y genere presentaciones formales en Excel dinámico o PDF para el cliente.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+            <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
+              <div id="home-kpi-total" class="text-2xl font-extrabold text-white">0</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Obras Activas</div>
+            </div>
+            <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
+              <div id="home-kpi-avg" class="text-2xl font-extrabold text-fae-orange">0%</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Avance Medio</div>
+            </div>
+            <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
+              <div id="home-kpi-delayed" class="text-2xl font-extrabold text-rose-400">0</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Con Retraso</div>
+            </div>
+            <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
+              <div id="home-kpi-conflicts" class="text-2xl font-extrabold text-amber-400">0</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Cruces Flota</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Búsqueda y Filtros -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" id="home-search" oninput="renderHome()" placeholder="Buscar por nombre de obra, cliente, código o ubicación..." class="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-fae-orange" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+            <button onclick="setHomeFilter('all')" id="hfilter-all" class="px-3 py-1.5 rounded-md bg-white text-fae-black shadow-sm">Todas</button>
+            <button onclick="setHomeFilter('active')" id="hfilter-active" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900">En Curso</button>
+            <button onclick="setHomeFilter('delayed')" id="hfilter-delayed" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900">Con Retraso</button>
+            <button onclick="setHomeFilter('completed')" id="hfilter-completed" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900">Completadas</button>
+          </div>
+          <select id="home-sort" onchange="renderHome()" class="text-xs font-semibold border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-none focus:border-fae-orange">
+            <option value="recent">Orden: Más reciente</option>
+            <option value="progress">Orden: Mayor avance</option>
+            <option value="endDate">Orden: Fin más próximo</option>
+            <option value="name">Orden: Alfabético</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grid de Tarjetas de Obra -->
+      <div id="home-projects-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ==================== PANEL KPI OBRA ACTIVA ==================== -->
+    <section id="project-kpi-strip" class="hidden mb-6">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Avance Global</div>
+          <div class="flex items-end justify-between mt-1">
+            <span id="kpi-progress" class="text-2xl font-extrabold text-fae-orange">0%</span>
+            <span id="kpi-tasks-count" class="text-xs font-semibold text-slate-500">0/0 etapas</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+            <div id="kpi-progress-bar" class="bg-fae-orange h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Días Hábiles</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-workdays" class="text-2xl font-extrabold text-slate-800">0</span>
+            <span id="kpi-target-compare" class="text-xs font-semibold text-slate-500">/ 0 plan.</span>
+          </div>
+          <div id="kpi-variance-label" class="text-[11px] font-semibold mt-1 text-emerald-600">En plazo</div>
+        </div>
+
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Días Corridos</div>
+          <div class="text-2xl font-extrabold text-slate-800 mt-1" id="kpi-calendardays">0</div>
+          <div class="text-[11px] text-slate-500 mt-1" id="kpi-date-range">-- al --</div>
+        </div>
+
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">No Laborables</div>
+          <div class="text-2xl font-extrabold text-amber-600 mt-1" id="kpi-nonworkdays">0</div>
+          <div class="text-[11px] text-slate-500 mt-1" id="kpi-weather-count">0 incidencias</div>
+        </div>
+
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Etapas Críticas</div>
+          <div class="text-2xl font-extrabold text-rose-600 mt-1" id="kpi-delayed-tasks">0</div>
+          <div class="text-[11px] text-slate-500 mt-1" id="kpi-inprogress-tasks">0 en progreso</div>
+        </div>
+
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Flota y Cuadrillas</div>
+          <div class="text-2xl font-extrabold text-indigo-600 mt-1" id="kpi-resources-used">0</div>
+          <div class="text-[11px] text-slate-500 mt-1" id="kpi-conflicts-summary">Sin conflictos</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 1: CRONOGRAMA Y ETAPAS ==================== -->
+    <section id="tab-schedule" class="hidden animate-fade">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Toolbar del Cronograma -->
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="schedule-project-title" class="text-lg font-extrabold text-slate-900">Plan de Trabajo</h2>
+            <p id="schedule-project-meta" class="text-xs text-slate-500">Cliente · Ubicación · Responsable Técnico</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="quickAddRainToday()" class="px-3 py-2 rounded-lg text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition flex items-center gap-1.5">
+              <span>🌧️</span> Registrar Lluvia Hoy
+            </button>
+            <button onclick="openTaskModal(null, true)" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white transition flex items-center gap-1.5">
+              <span>📁</span> + Capítulo / Grupo
+            </button>
+            <button onclick="openTaskModal(null, false)" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-fae-orange hover:bg-fae-orangeHover text-white shadow transition flex items-center gap-1.5">
+              <span>+ Agregar Etapa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabla de Etapas -->
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[1140px]">
+            <thead>
+              <tr class="bg-fae-dark text-white text-[11px] uppercase tracking-wider">
+                <th class="py-3 px-3 w-12 text-center">#</th>
+                <th class="py-3 px-3 min-w-[240px]">Etapa / Actividad</th>
+                <th class="py-3 px-3 w-28 text-center">Inicio</th>
+                <th class="py-3 px-3 w-28 text-center">Fin</th>
+                <th class="py-3 px-3 w-28 text-center">Días Háb.</th>
+                <th class="py-3 px-3 w-20 text-center" title="Días no laborables absorbidos durante la etapa">No Lab.</th>
+                <th class="py-3 px-3 min-w-[270px]">Cuadrillas, Grúas y Envíos</th>
+                <th class="py-3 px-3 w-36 text-center">Avance</th>
+                <th class="py-3 px-3 w-32 text-center">Estado</th>
+                <th class="py-3 px-3 w-28 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 2: DIAGRAMA DE GANTT ==================== -->
+    <section id="tab-gantt" class="hidden animate-fade">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Diagrama de Gantt Interactivo</h2>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 mt-1">
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-fae-orange inline-block"></span> En Progreso</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Completada</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> Retrasada</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-400 inline-block"></span> Pendiente</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sky-200 border border-sky-400 inline-block"></span> Lluvia / Incidencia</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-purple-200 border border-purple-400 inline-block"></span> Vacaciones FAE</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-200 border border-amber-400 inline-block"></span> Feriado</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="scrollGanttToToday()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+              📍 Ir a Hoy
+            </button>
+            <div class="inline-flex rounded-lg bg-slate-200 p-0.5 text-xs font-semibold">
+              <button onclick="setGanttZoom(22)" id="gzoom-22" class="px-2.5 py-1 rounded-md text-slate-700">Compacto</button>
+              <button onclick="setGanttZoom(34)" id="gzoom-34" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">Normal</button>
+              <button onclick="setGanttZoom(48)" id="gzoom-48" class="px-2.5 py-1 rounded-md text-slate-700">Amplio</button>
+            </div>
+          </div>
+        </div>
+        <div id="gantt-container" class="overflow-x-auto custom-scroll relative"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 3: RECURSOS Y FLOTA (CON ALTA Y BAJA DINÁMICA) ==================== -->
+    <section id="tab-resources" class="hidden animate-fade space-y-6">
+      <!-- Alertas de Superposición -->
+      <div id="conflicts-panel" class="hidden bg-rose-50 border-l-4 border-rose-600 rounded-xl p-4 shadow-sm">
+        <div class="flex items-start gap-3">
+          <span class="text-xl">⚠️</span>
+          <div class="flex-1">
+            <h3 class="text-sm font-extrabold text-rose-900">Alertas de Superposición de Recursos y Flota Detectadas</h3>
+            <p class="text-xs text-rose-700 mb-2">Los siguientes equipos, grúas o cuadrillas tienen asignaciones simultáneas en fechas superpuestas:</p>
+            <ul id="conflicts-list" class="space-y-1.5 text-xs text-rose-800 font-medium"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Gestión del Catálogo de Recursos -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Administración de Flota, Grúas, Envíos y Cuadrillas</h3>
+          <p class="text-xs text-slate-500">Agregue nuevas unidades propias o alquiladas, cree categorías personalizadas o elimine recursos en desuso. Se sincronizan en todas las obras y en Excel.</p>
+        </div>
+        <form onsubmit="addCatalogResource(event)" class="flex flex-wrap items-center gap-2">
+          <select id="new-res-category" onchange="toggleCustomCatInput(this.value)" class="text-xs font-bold border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 text-slate-800 focus:outline-none focus:border-fae-orange"></select>
+          <input type="text" id="new-res-custom-cat" placeholder="Nombre nueva categoría..." class="hidden text-xs border border-slate-300 rounded-lg px-3 py-2 w-44 focus:outline-none focus:border-fae-orange" />
+          <input type="text" id="new-res-name" required placeholder="Ej: Hidrogrúa Alquiler Norte / Cuadrilla Pérez" class="text-xs border border-slate-300 rounded-lg px-3 py-2 w-64 focus:outline-none focus:border-fae-orange" />
+          <button type="submit" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition">
+            + Agregar Recurso
+          </button>
+        </form>
+      </div>
+
+      <!-- Catálogo por Categorías -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="resources-catalog-grid"></div>
+
+      <!-- Agenda Cronológica de Ocupación -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold text-slate-900">Cronograma de Asignación de Flota y Cuadrillas (Todas las Obras)</h3>
+          <select id="resource-filter-cat" onchange="renderResourcesTab()" class="text-xs font-semibold border border-slate-300 rounded-lg px-3 py-1.5 bg-white"></select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[800px]">
+            <thead>
+              <tr class="bg-fae-dark text-white text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-4">Categoría</th>
+                <th class="py-2.5 px-4">Recurso / Unidad</th>
+                <th class="py-2.5 px-4">Obra</th>
+                <th class="py-2.5 px-4">Etapa Asignada</th>
+                <th class="py-2.5 px-4 text-center">Desde</th>
+                <th class="py-2.5 px-4 text-center">Hasta</th>
+                <th class="py-2.5 px-4 text-center">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="resources-timeline-tbody" class="divide-y divide-slate-200 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: FERIADOS, LLUVIA Y DESVÍOS ==================== -->
+    <section id="tab-calendar" class="hidden animate-fade">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Formulario Registro de Incidencia (Soporta Rango de Fechas y Nuevos Tipos) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">Registrar Desvío o Día No Laborable</h3>
+          <p class="text-xs text-slate-500 mb-4">Permite registrar días puntuales o períodos completos (ej. Vacaciones FAE). Todas las etapas activas o futuras desplazan automáticamente su fecha de finalización.</p>
+          <form onsubmit="addWeatherException(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Desde *</label>
+                <input type="date" id="exc-date-start" required onchange="syncExcEndDate(this.value)" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-fae-orange" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Hasta *</label>
+                <input type="date" id="exc-date-end" required class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-fae-orange" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Evento / Motivo</label>
+              <select id="exc-type" onchange="prefillExceptionReason(this.value)" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-fae-orange font-semibold">
+                <option value="Lluvia / Tormenta">🌧️ Lluvia / Tormenta</option>
+                <option value="Inconveniente Técnico / Fuerza Mayor">⚠️ Inconveniente Técnico / Fuerza Mayor</option>
+                <option value="Feriado Local / Administrativo">📅 Feriado Local / Administrativo</option>
+                <option value="Vacaciones FAE">🏖️ Vacaciones FAE</option>
+                <option value="Otro Motivo">📝 Otro Motivo (Personalizado)</option>
+              </select>
+            </div>
+            <div id="exc-custom-type-wrap" class="hidden">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Especificar Clasificación</label>
+              <input type="text" id="exc-custom-type" placeholder="Ej: Corte de energía en parque industrial" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-fae-orange" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Detalle / Observación para Cliente y Oficina *</label>
+              <input type="text" id="exc-reason" required placeholder="Ej: Precipitaciones impiden izaje seguro con hidrogrúa" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-fae-orange" />
+            </div>
+            <button type="submit" class="w-full bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-bold py-2.5 rounded-lg shadow transition">
+              + Registrar No Laborable(s) y Recalcular Obra
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista de Desvíos de la Obra -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-base font-extrabold text-slate-900">Incidencias y Desvíos Registrados</h3>
+            <span id="exc-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0 días</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">Historial de días descontados por clima, fuerza mayor, feriados locales o vacaciones FAE.</p>
+          <div id="exceptions-list" class="space-y-2 max-h-[410px] overflow-y-auto custom-scroll"></div>
+        </div>
+
+        <!-- Feriados Nacionales Argentina -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">Feriados Nacionales (Argentina)</h3>
+          <p class="text-xs text-slate-500 mb-4">Descontados automáticamente del calendario hábil (2025 - 2027).</p>
+          <div id="holidays-list" class="space-y-1.5 max-h-[410px] overflow-y-auto custom-scroll text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 5: VISTA PREVIA INFORME EJECUTIVO ==================== -->
+    <section id="tab-executive" class="hidden animate-fade">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-fae-orange">Previsualización de Entregables</span>
+            <h2 class="text-xl font-extrabold text-slate-900">Presentación Formal para Cliente y Oficina Técnica</h2>
+            <p class="text-xs text-slate-500">El archivo <strong>Excel Formal (.xlsx)</strong> incluye fórmulas dinámicas vivas (si modifica duraciones o avances en Excel, se recalculan totales, fechas, KPIs y barras visuales automáticamente) además de estos gráficos corporativos.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow transition">
+              📄 Descargar PDF Cliente
+            </button>
+            <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow transition">
+              📊 Descargar Excel Formal Dinámico (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">1. Avance Físico por Etapa (%)</h3>
+            <img id="preview-chart-bars" alt="Gráfico Avance por Etapa" class="w-full rounded-lg border border-slate-200 bg-white shadow-sm" />
+          </div>
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">2. Distribución de Etapas y Composición de Días</h3>
+            <img id="preview-chart-donuts" alt="Gráfico Distribución" class="w-full rounded-lg border border-slate-200 bg-white shadow-sm" />
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">3. Carta Gantt Ejecutiva (Incrustada en PDF y Excel)</h3>
+          <img id="preview-chart-gantt" alt="Carta Gantt Ejecutiva" class="w-full rounded-lg border border-slate-200 bg-white shadow-sm" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PIE DE PÁGINA INSTITUCIONAL DISCRETO -->
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 mt-8">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div>FAE · Fabricación de Estructuras S.A. · Sistema de Planificación y Control de Montajes</div>
+      <div class="font-medium text-slate-600">App generada por <span class="font-bold text-slate-800">Ing. Andrés Eduardo Altuve Pérez</span> · FAE Fabricación de Estructuras S.A.</div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: NUEVA / EDITAR OBRA ==================== -->
+  <div id="modal-project" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade">
+      <div class="bg-fae-black text-white px-5 py-4 flex items-center justify-between border-b-2 border-fae-orange">
+        <h3 id="modal-project-title" class="font-extrabold text-base">Nueva Obra FAE</h3>
+        <button onclick="closeProjectModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveProjectForm(event)" class="p-5 space-y-3.5 text-sm">
+        <input type="hidden" id="proj-form-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Código Obra</label>
+            <input type="text" id="proj-form-code" required placeholder="OB-2026-01" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:border-fae-orange" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de la Obra *</label>
+            <input type="text" id="proj-form-name" required placeholder="Ej: Nave Industrial Logística Sur" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Comitente *</label>
+            <input type="text" id="proj-form-client" required placeholder="Ej: Grupo Logístico S.A." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación</label>
+            <input type="text" id="proj-form-location" placeholder="Ej: Parque Industrial Ezeiza" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Inicio *</label>
+            <input type="date" id="proj-form-start" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Plazo (Días Háb.)</label>
+            <input type="number" id="proj-form-days" min="1" max="999" value="30" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Responsable Técnico</label>
+            <input type="text" id="proj-form-manager" placeholder="Ing. Andrés Altuve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
+          </div>
+        </div>
+        <div id="proj-template-box" class="bg-fae-orangeLight border border-fae-orange/30 rounded-xl p-3">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
+            <input type="checkbox" id="proj-form-template" checked class="accent-fae-orange w-4 h-4 rounded" />
+            <span>Cargar Planilla Base FAE (Replanteo, Columnas, Cabriadas, Correas, Cubierta, Cerramientos y Terminaciones)</span>
+          </label>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-lg text-xs font-bold bg-fae-orange hover:bg-fae-orangeHover text-white shadow">Guardar Obra</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NUEVA / EDITAR ETAPA ==================== -->
+  <div id="modal-task" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade max-h-[92vh] flex flex-col">
+      <div class="bg-fae-black text-white px-5 py-4 flex items-center justify-between border-b-2 border-fae-orange shrink-0">
+        <h3 id="modal-task-title" class="font-extrabold text-base">Configurar Etapa de Obra</h3>
+        <button onclick="closeTaskModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveTaskForm(event)" class="p-5 space-y-4 text-sm overflow-y-auto custom-scroll">
+        <input type="hidden" id="task-form-id" />
+        <input type="hidden" id="task-form-isgroup" value="false" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de la Etapa / Actividad *</label>
+            <input type="text" id="task-form-name" required placeholder="Ej: Montaje de Columnas Principales Ejes A-D" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
+          </div>
+          <div id="task-duration-wrap">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Duración (Días Hábiles) *</label>
+            <input type="number" id="task-form-duration" min="1" max="365" value="4" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:border-fae-orange" />
+          </div>
+        </div>
+
+        <div id="task-status-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Estado Actual</label>
+            <select id="task-form-status" onchange="syncTaskStatusProgress()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange">
+              <option value="Pendiente">Pendiente</option>
+              <option value="En Progreso">En Progreso</option>
+              <option value="Completada">Completada</option>
+              <option value="Retrasada">Retrasada</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Avance Físico: <span id="task-form-prog-label" class="text-fae-orange">0%</span></label>
+            <input type="range" id="task-form-progress" min="0" max="100" step="5" value="0" oninput="document.getElementById('task-form-prog-label').textContent = this.value + '%'" class="w-full accent-fae-orange mt-2" />
+          </div>
+        </div>
+
+        <!-- Selector Múltiple de Recursos Categorizado -->
+        <div id="task-resources-wrap" class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Asignación de Cuadrillas, Grúas y Envíos</div>
+            <button type="button" onclick="quickAddResourceFromModal()" class="text-[11px] font-bold text-fae-orange hover:underline">+ Nuevo recurso rápido</button>
+          </div>
+          <div id="task-resource-selectors" class="space-y-3"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones Técnicas / Notas</label>
+          <textarea id="task-form-notes" rows="2" placeholder="Detalles de izaje, fletes, pernos de anclaje, interferencias..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-lg text-xs font-bold bg-fae-orange hover:bg-fae-orangeHover text-white shadow">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+       1. CONSTANTES CORPORATIVAS, CATÁLOGO DINÁMICO DE RECURSOS Y FERIADOS
+       ============================================================================ */
+    const STORAGE_KEY = 'fae_obras_suite_v4';
+
+    const DEFAULT_FAE_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 96" width="260" height="96">
+      <rect width="260" height="96" rx="10" fill="#0B0C0E"/>
+      <polygon points="18,18 68,18 56,34 36,34 36,42 52,42 44,56 36,56 36,78 18,78" fill="#F36F13"/>
+      <polygon points="62,78 86,18 106,18 130,78 110,78 105,64 87,64 82,78" fill="#FFFFFF"/>
+      <polygon points="96,36 91,51 101,51" fill="#0B0C0E"/>
+      <polygon points="136,18 188,18 188,33 155,33 155,41 182,41 182,55 155,55 155,63 189,63 189,78 136,78" fill="#FFFFFF"/>
+      <rect x="198" y="18" width="44" height="60" rx="6" fill="#1F242D" stroke="#F36F13" stroke-width="2"/>
+      <path d="M208 66 L220 30 L232 66 M212 54 L228 54" stroke="#F36F13" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <text x="130" y="90" font-family="Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#94A3B8" text-anchor="middle" letter-spacing="2">FABRICACIÓN DE ESTRUCTURAS</text>
+    </svg>`;
+
+    const DEFAULT_RESOURCE_CATALOG = {
+      'Cuadrilla montadores': [
+        'Montajes Feliciano',
+        'Montajes Juan Burgos',
+        'FAE'
+      ],
+      'Grúas': [
+        'IVECO FAE Patente: AG740HV',
+        'IVECO FAE Patente: AG740HW',
+        'Hidrogrúa Alquiler Erasmo',
+        'Hidrogrúa Alquiler KM 32'
+      ],
+      'Envíos': [
+        'IVECO FAE Patente: AG740HV',
+        'IVECO FAE Patente: AG740HW',
+        'Camioneta IVECO Patente: AG740HT',
+        'Camioneta IVECO Patente: AG740HU'
+      ]
+    };
+
+    const CATEGORY_STYLES = {
+      'Cuadrilla montadores': { badge: 'bg-amber-100 text-amber-900 border-amber-300', icon: '👷', hex: 'FEF3C7', textHex: '92400E' },
+      'Grúas': { badge: 'bg-orange-100 text-orange-900 border-orange-300', icon: '🏗️', hex: 'FFEDD5', textHex: '9A3412' },
+      'Envíos': { badge: 'bg-sky-100 text-sky-900 border-sky-300', icon: '🚚', hex: 'E0F2FE', textHex: '075985' }
+    };
+
+    function getCategoryStyle(cat) {
+      return CATEGORY_STYLES[cat] || { badge: 'bg-indigo-100 text-indigo-900 border-indigo-300', icon: '⚙️', hex: 'E0E7FF', textHex: '3730A3' };
+    }
+
+    const ARGENTINA_HOLIDAYS = {
+      '2025-01-01': 'Año Nuevo',
+      '2025-03-03': 'Carnaval',
+      '2025-03-04': 'Carnaval',
+      '2025-03-24': 'Día Nacional de la Memoria',
+      '2025-04-02': 'Día del Veterano y Caídos en Malvinas',
+      '2025-04-18': 'Viernes Santo',
+      '2025-05-01': 'Día del Trabajador',
+      '2025-05-25': 'Día de la Revolución de Mayo',
+      '2025-06-16': 'Paso a la Inmortalidad Gral. Güemes',
+      '2025-06-20': 'Paso a la Inmortalidad Gral. Belgrano',
+      '2025-07-09': 'Día de la Independencia',
+      '2025-08-17': 'Paso a la Inmortalidad Gral. San Martín',
+      '2025-10-12': 'Día del Respeto a la Diversidad Cultural',
+      '2025-11-24': 'Día de la Soberanía Nacional',
+      '2025-12-08': 'Inmaculada Concepción de María',
+      '2025-12-25': 'Navidad',
+      '2026-01-01': 'Año Nuevo',
+      '2026-02-16': 'Carnaval',
+      '2026-02-17': 'Carnaval',
+      '2026-03-24': 'Día Nacional de la Memoria',
+      '2026-04-02': 'Día del Veterano y Caídos en Malvinas / Jueves Santo',
+      '2026-04-03': 'Viernes Santo',
+      '2026-05-01': 'Día del Trabajador',
+      '2026-05-25': 'Día de la Revolución de Mayo',
+      '2026-06-15': 'Paso a la Inmortalidad Gral. Güemes',
+      '2026-06-20': 'Paso a la Inmortalidad Gral. Belgrano',
+      '2026-07-09': 'Día de la Independencia',
+      '2026-07-10': 'Feriado Puente Turístico',
+      '2026-08-17': 'Paso a la Inmortalidad Gral. San Martín',
+      '2026-10-12': 'Día del Respeto a la Diversidad Cultural',
+      '2026-11-23': 'Día de la Soberanía Nacional',
+      '2026-12-07': 'Feriado Puente Turístico',
+      '2026-12-08': 'Inmaculada Concepción de María',
+      '2026-12-25': 'Navidad',
+      '2027-01-01': 'Año Nuevo',
+      '2027-02-08': 'Carnaval',
+      '2027-02-09': 'Carnaval',
+      '2027-03-24': 'Día Nacional de la Memoria',
+      '2027-03-26': 'Viernes Santo',
+      '2027-04-02': 'Día del Veterano y Caídos en Malvinas',
+      '2027-05-01': 'Día del Trabajador',
+      '2027-05-25': 'Día de la Revolución de Mayo',
+      '2027-06-20': 'Paso a la Inmortalidad Gral. Belgrano',
+      '2027-07-09': 'Día de la Independencia',
+      '2027-08-16': 'Paso a la Inmortalidad Gral. San Martín',
+      '2027-10-11': 'Día del Respeto a la Diversidad Cultural',
+      '2027-11-22': 'Día de la Soberanía Nacional',
+      '2027-12-08': 'Inmaculada Concepción de María',
+      '2027-12-25': 'Navidad'
+    };
+
+    /* ============================================================================
+       2. ESTADO GLOBAL Y PERSISTENCIA
+       ============================================================================ */
+    let appState = {
+      currentView: 'home',
+      activeTab: 'schedule',
+      activeProjectId: null,
+      homeFilter: 'all',
+      ganttZoom: 34,
+      customLogoDataUrl: null,
+      resourceCatalog: JSON.parse(JSON.stringify(DEFAULT_RESOURCE_CATALOG)),
+      projects: []
+    };
+
+    function getDefaultTemplateTasks() {
+      return [
+        { id: uid(), isGroup: true, name: 'FASE 1 · PREPARACIÓN, REPLANTEO Y LOGÍSTICA INICIAL', duration: 0, progress: 0, status: 'En Progreso', resources: [], notes: '' },
+        { id: uid(), isGroup: false, name: 'Replanteo topográfico y control de niveles de anclaje', duration: 2, progress: 100, status: 'Completada', resources: ['Cuadrilla montadores::FAE', 'Envíos::Camioneta IVECO Patente: AG740HT'], notes: 'Verificación de ejes y nivelación de placas base.' },
+        { id: uid(), isGroup: false, name: 'Envío de columnas principales y placas de anclaje a obra', duration: 2, progress: 100, status: 'Completada', resources: ['Envíos::IVECO FAE Patente: AG740HV', 'Grúas::IVECO FAE Patente: AG740HV'], notes: 'Descarga y acopio según secuencia de izaje.' },
+        { id: uid(), isGroup: true, name: 'FASE 2 · MONTAJE DE ESTRUCTURA PRINCIPAL', duration: 0, progress: 0, status: 'En Progreso', resources: [], notes: '' },
+        { id: uid(), isGroup: false, name: 'Izaje, aplomado y torqueo de columnas principales', duration: 5, progress: 80, status: 'En Progreso', resources: ['Cuadrilla montadores::Montajes Feliciano', 'Grúas::Hidrogrúa Alquiler Erasmo'], notes: 'Control de verticalidad con estación total.' },
+        { id: uid(), isGroup: false, name: 'Armado y montaje de cabriadas reticuladas de techo', duration: 6, progress: 40, status: 'En Progreso', resources: ['Cuadrilla montadores::Montajes Feliciano', 'Grúas::Hidrogrúa Alquiler Erasmo', 'Envíos::IVECO FAE Patente: AG740HW'], notes: 'Izaje en tándem de cabriadas de 24m de luz.' },
+        { id: uid(), isGroup: false, name: 'Montaje de vigas carrileras y cruces de San Andrés', duration: 4, progress: 0, status: 'Pendiente', resources: ['Cuadrilla montadores::Montajes Juan Burgos', 'Grúas::IVECO FAE Patente: AG740HW'], notes: 'Arriostramiento longitudinal y transversal.' },
+        { id: uid(), isGroup: true, name: 'FASE 3 · CUBIERTA, CERRAMIENTOS Y TERMINACIONES', duration: 0, progress: 0, status: 'Pendiente', resources: [], notes: '' },
+        { id: uid(), isGroup: false, name: 'Colocación de correas galvanizadas de techo y muro', duration: 4, progress: 0, status: 'Pendiente', resources: ['Cuadrilla montadores::Montajes Juan Burgos', 'Envíos::Camioneta IVECO Patente: AG740HU'], notes: 'Correas perfil C galvanizado.' },
+        { id: uid(), isGroup: false, name: 'Colocación de cubierta de chapa sinusoidal y aislación', duration: 5, progress: 0, status: 'Pendiente', resources: ['Cuadrilla montadores::Montajes Feliciano', 'Grúas::Hidrogrúa Alquiler KM 32'], notes: 'Incluye cumbrera y sellado de solapes.' },
+        { id: uid(), isGroup: false, name: 'Zinguería perimetral, canaletas, bajadas y limpieza final', duration: 3, progress: 0, status: 'Pendiente', resources: ['Cuadrilla montadores::FAE', 'Envíos::Camioneta IVECO Patente: AG740HT'], notes: 'Inspección final conjunta con dirección de obra.' }
+      ];
+    }
+
+    function seedInitialProjects() {
+      const todayStr = toISODate(new Date());
+      const start1 = addDaysRaw(todayStr, -8);
+      const start2 = addDaysRaw(todayStr, -3);
+
+      const p1 = {
+        id: 'proj-fae-01',
+        code: 'OB-2026-104',
+        name: 'Nave Industrial Logística Sur - Módulo B',
+        client: 'Grupo Logístico del Plata S.A.',
+        location: 'Parque Industrial Ezeiza, Buenos Aires',
+        manager: 'Ing. Andrés Eduardo Altuve Pérez',
+        startDate: start1,
+        targetDays: 32,
+        workSaturdays: false,
+        updatedAt: Date.now(),
+        exceptions: [
+          { id: uid(), date: addDaysRaw(start1, 4), type: 'Lluvia / Tormenta', reason: 'Lluvia intensa impide izaje de columnas con hidrogrúa' }
+        ],
+        tasks: getDefaultTemplateTasks()
+      };
+
+      const p2 = {
+        id: 'proj-fae-02',
+        code: 'OB-2026-108',
+        name: 'Ampliación Galpón Depósito Frigorífico',
+        client: 'Alimentos Pampeanos S.R.L.',
+        location: 'Ruta 3 Km 42, Virrey del Pino',
+        manager: 'Ing. Andrés Eduardo Altuve Pérez',
+        startDate: start2,
+        targetDays: 22,
+        workSaturdays: true,
+        updatedAt: Date.now() - 3600000,
+        exceptions: [],
+        tasks: [
+          { id: uid(), isGroup: true, name: 'ESTRUCTURA METÁLICA Y CUBIERTA TÉRMICA', duration: 0, progress: 0, status: 'En Progreso', resources: [], notes: '' },
+          { id: uid(), isGroup: false, name: 'Envío de columnas y vigas alma llena', duration: 2, progress: 100, status: 'Completada', resources: ['Envíos::IVECO FAE Patente: AG740HV'], notes: '' },
+          { id: uid(), isGroup: false, name: 'Montaje estructura principal y pórticos', duration: 6, progress: 50, status: 'En Progreso', resources: ['Cuadrilla montadores::Montajes Feliciano', 'Grúas::Hidrogrúa Alquiler Erasmo'], notes: 'Superposición intencional de ejemplo para alertar flota.' },
+          { id: uid(), isGroup: false, name: 'Montaje paneles aislantes PUR en cubierta', duration: 6, progress: 0, status: 'Pendiente', resources: ['Cuadrilla montadores::Montajes Juan Burgos', 'Grúas::IVECO FAE Patente: AG740HV'], notes: '' },
+          { id: uid(), isGroup: false, name: 'Zinguería frigorífica y entrega de obra', duration: 3, progress: 0, status: 'Pendiente', resources: ['Cuadrilla montadores::FAE'], notes: '' }
+        ]
+      };
+
+      appState.projects = [p1, p2];
+      appState.activeProjectId = p1.id;
+      appState.resourceCatalog = JSON.parse(JSON.stringify(DEFAULT_RESOURCE_CATALOG));
+      saveState();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('fae_obras_suite_v3');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+            appState = { ...appState, ...parsed };
+            if (!appState.resourceCatalog || typeof appState.resourceCatalog !== 'object') {
+              appState.resourceCatalog = JSON.parse(JSON.stringify(DEFAULT_RESOURCE_CATALOG));
+            }
+            if (!appState.activeProjectId || !appState.projects.find(p => p.id === appState.activeProjectId)) {
+              appState.activeProjectId = appState.projects[0].id;
+            }
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Error leyendo localStorage:', e);
+      }
+      seedInitialProjects();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Advertencia: No se pudo guardar en almacenamiento local.', 'error');
+      }
+    }
+
+    function getActiveProject() {
+      return appState.projects.find(p => p.id === appState.activeProjectId) || appState.projects[0];
+    }
+
+    /* ============================================================================
+       3. UTILIDADES DE FECHAS Y MOTOR DE CÁLCULO DE CRONOGRAMA
+       ============================================================================ */
+    function uid() {
+      return 'id-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now().toString(36);
+    }
+
+    function parseISODate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateShort(str) {
+      if (!str) return '--/--/----';
+      const [y, m, d] = str.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function addDaysRaw(isoStr, days) {
+      const dt = parseISODate(isoStr);
+      dt.setDate(dt.getDate() + days);
+      return toISODate(dt);
+    }
+
+    function getDayStatus(project, isoStr) {
+      const dt = parseISODate(isoStr);
+      const dow = dt.getDay();
+      const exc = (project.exceptions || []).find(e => e.date === isoStr);
+      if (exc) {
+        const isVac = (exc.type || '').toLowerCase().includes('vacacion');
+        return { working: false, reason: exc.type, detail: exc.reason, kind: isVac ? 'vacation' : 'exception' };
+      }
+      if (ARGENTINA_HOLIDAYS[isoStr]) return { working: false, reason: 'Feriado', detail: ARGENTINA_HOLIDAYS[isoStr], kind: 'holiday' };
+      if (dow === 0) return { working: false, reason: 'Domingo', detail: 'Descanso dominical', kind: 'weekend' };
+      if (dow === 6 && !project.workSaturdays) return { working: false, reason: 'Sábado', detail: 'Sábado no laborable', kind: 'weekend' };
+      return { working: true, reason: 'Hábil', detail: '', kind: 'work' };
+    }
+
+    function getNextWorkingDay(project, isoStr) {
+      let cur = isoStr;
+      let guard = 0;
+      while (!getDayStatus(project, cur).working && guard < 365) {
+        cur = addDaysRaw(cur, 1);
+        guard++;
+      }
+      return cur;
+    }
+
+    function computeProjectSchedule(project) {
+      let cursor = getNextWorkingDay(project, project.startDate);
+      const computedTasks = [];
+      let totalWorkDays = 0;
+      let weightedProgressSum = 0;
+
+      for (const t of project.tasks) {
+        if (t.isGroup) {
+          computedTasks.push({
+            ...t,
+            startDate: cursor,
+            endDate: cursor,
+            nonWorkDays: 0
+          });
+          continue;
+        }
+
+        const dur = Math.max(1, parseInt(t.duration, 10) || 1);
+        const start = getNextWorkingDay(project, cursor);
+        let cur = start;
+        let counted = 1;
+        let nonWork = 0;
+
+        while (counted < dur) {
+          cur = addDaysRaw(cur, 1);
+          const st = getDayStatus(project, cur);
+          if (st.working) {
+            counted++;
+          } else {
+            nonWork++;
+          }
+        }
+
+        const end = cur;
+        cursor = getNextWorkingDay(project, addDaysRaw(end, 1));
+
+        totalWorkDays += dur;
+        weightedProgressSum += dur * (Number(t.progress) || 0);
+
+        computedTasks.push({
+          ...t,
+          duration: dur,
+          startDate: start,
+          endDate: end,
+          nonWorkDays: nonWork
+        });
+      }
+
+      for (let i = 0; i < computedTasks.length; i++) {
+        if (computedTasks[i].isGroup) {
+          let grpStart = null;
+          let grpEnd = null;
+          let grpDays = 0;
+          let grpWeighted = 0;
+          for (let j = i + 1; j < computedTasks.length; j++) {
+            if (computedTasks[j].isGroup) break;
+            if (!grpStart || computedTasks[j].startDate < grpStart) grpStart = computedTasks[j].startDate;
+            if (!grpEnd || computedTasks[j].endDate > grpEnd) grpEnd = computedTasks[j].endDate;
+            grpDays += computedTasks[j].duration;
+            grpWeighted += computedTasks[j].duration * (Number(computedTasks[j].progress) || 0);
+          }
+          if (grpStart && grpEnd) {
+            computedTasks[i].startDate = grpStart;
+            computedTasks[i].endDate = grpEnd;
+            computedTasks[i].duration = grpDays;
+            computedTasks[i].progress = grpDays > 0 ? Math.round(grpWeighted / grpDays) : 0;
+          }
+        }
+      }
+
+      const realTasks = computedTasks.filter(t => !t.isGroup);
+      const endDate = realTasks.length > 0 ? realTasks[realTasks.length - 1].endDate : project.startDate;
+      const overallProgress = totalWorkDays > 0 ? Math.round(weightedProgressSum / totalWorkDays) : 0;
+
+      const dStart = parseISODate(project.startDate);
+      const dEnd = parseISODate(endDate);
+      const calendarDays = Math.max(1, Math.round((dEnd - dStart) / 86400000) + 1);
+
+      const completedCount = realTasks.filter(t => t.status === 'Completada' || t.progress === 100).length;
+      const delayedCount = realTasks.filter(t => t.status === 'Retrasada').length;
+      const inProgressCount = realTasks.filter(t => t.status === 'En Progreso').length;
+
+      const uniqueResources = new Set();
+      realTasks.forEach(t => (t.resources || []).forEach(r => uniqueResources.add(r)));
+
+      return {
+        tasks: computedTasks,
+        realTasks,
+        startDate: project.startDate,
+        endDate,
+        totalWorkDays,
+        calendarDays,
+        nonWorkDays: Math.max(0, calendarDays - totalWorkDays),
+        overallProgress,
+        completedCount,
+        delayedCount,
+        inProgressCount,
+        uniqueResourcesCount: uniqueResources.size
+      };
+    }
+
+    /* ============================================================================
+       4. DETECCIÓN DE SUPERPOSICIONES DE RECURSOS Y FLOTA
+       ============================================================================ */
+    function detectAllResourceConflicts() {
+      const assignments = [];
+      for (const proj of appState.projects) {
+        const sched = computeProjectSchedule(proj);
+        for (const task of sched.realTasks) {
+          for (const resKey of (task.resources || [])) {
+            const [category, name] = resKey.split('::');
+            assignments.push({
+              resKey,
+              category: category || 'Recurso',
+              name: name || resKey,
+              projectId: proj.id,
+              projectCode: proj.code,
+              projectName: proj.name,
+              taskId: task.id,
+              taskName: task.name,
+              startDate: task.startDate,
+              endDate: task.endDate,
+              status: task.status
+            });
+          }
+        }
+      }
+
+      const conflicts = [];
+      for (let i = 0; i < assignments.length; i++) {
+        for (let j = i + 1; j < assignments.length; j++) {
+          const a = assignments[i];
+          const b = assignments[j];
+          if (a.resKey === b.resKey && a.startDate <= b.endDate && b.startDate <= a.endDate) {
+            const overlapStart = a.startDate > b.startDate ? a.startDate : b.startDate;
+            const overlapEnd = a.endDate < b.endDate ? a.endDate : b.endDate;
+            conflicts.push({
+              resKey: a.resKey,
+              category: a.category,
+              name: a.name,
+              overlapStart,
+              overlapEnd,
+              sameProject: a.projectId === b.projectId,
+              a,
+              b
+            });
+          }
+        }
+      }
+      return { assignments, conflicts };
+    }
+
+    /* ============================================================================
+       5. GENERACIÓN DE LOGO Y GRÁFICOS DE ALTA RESOLUCIÓN EN CANVAS
+       ============================================================================ */
+    function getLogoPngDataUrl() {
+      return new Promise((resolve) => {
+        if (appState.customLogoDataUrl) {
+          resolve(appState.customLogoDataUrl);
+          return;
+        }
+        const img = new Image();
+        const svgBlob = new Blob([DEFAULT_FAE_LOGO_SVG], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 520;
+          canvas.height = 192;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+        img.src = url;
+      });
+    }
+
+    function generateExecutiveCharts(project, sched) {
+      // 1. Gráfico de Barras Horizontales: Avance Físico por Etapa (%)
+      const barsCanvas = document.createElement('canvas');
+      const tasks = sched.realTasks.slice(0, 14);
+      barsCanvas.width = 960;
+      barsCanvas.height = Math.max(360, 95 + tasks.length * 36);
+      const bctx = barsCanvas.getContext('2d');
+
+      bctx.fillStyle = '#FFFFFF';
+      bctx.fillRect(0, 0, barsCanvas.width, barsCanvas.height);
+
+      bctx.fillStyle = '#0B0C0E';
+      bctx.fillRect(0, 0, barsCanvas.width, 46);
+      bctx.fillStyle = '#F36F13';
+      bctx.fillRect(0, 43, barsCanvas.width, 3);
+      bctx.fillStyle = '#FFFFFF';
+      bctx.font = 'bold 16px Inter, Arial, sans-serif';
+      bctx.fillText('AVANCE FÍSICO POR ETAPA DE OBRA (%)', 20, 29);
+
+      const leftPad = 340;
+      const rightPad = 70;
+      const barAreaW = barsCanvas.width - leftPad - rightPad;
+
+      [0, 25, 50, 75, 100].forEach(pct => {
+        const x = leftPad + (barAreaW * pct) / 100;
+        bctx.strokeStyle = '#E2E8F0';
+        bctx.lineWidth = 1;
+        bctx.beginPath();
+        bctx.moveTo(x, 60);
+        bctx.lineTo(x, barsCanvas.height - 25);
+        bctx.stroke();
+
+        bctx.fillStyle = '#64748B';
+        bctx.font = 'bold 11px Inter, Arial, sans-serif';
+        bctx.textAlign = 'center';
+        bctx.fillText(`${pct}%`, x, barsCanvas.height - 10);
+      });
+
+      tasks.forEach((t, idx) => {
+        const y = 70 + idx * 36;
+        if (idx % 2 === 0) {
+          bctx.fillStyle = '#F8FAFC';
+          bctx.fillRect(10, y - 6, barsCanvas.width - 20, 32);
+        }
+        bctx.fillStyle = '#1E293B';
+        bctx.font = '600 12px Inter, Arial, sans-serif';
+        bctx.textAlign = 'left';
+        const label = t.name.length > 44 ? t.name.substring(0, 42) + '...' : t.name;
+        bctx.fillText(`${idx + 1}. ${label}`, 18, y + 14);
+
+        bctx.fillStyle = '#E2E8F0';
+        roundRectFill(bctx, leftPad, y + 1, barAreaW, 18, 6);
+
+        const prog = Math.min(100, Math.max(0, Number(t.progress) || 0));
+        let color = '#F36F13';
+        if (t.status === 'Completada' || prog === 100) color = '#10B981';
+        else if (t.status === 'Retrasada') color = '#EF4444';
+        else if (prog === 0) color = '#94A3B8';
+
+        if (prog > 0) {
+          bctx.fillStyle = color;
+          roundRectFill(bctx, leftPad, y + 1, Math.max(10, (barAreaW * prog) / 100), 18, 6);
+        }
+
+        bctx.fillStyle = '#0F172A';
+        bctx.font = 'bold 12px Inter, Arial, sans-serif';
+        bctx.textAlign = 'left';
+        bctx.fillText(`${prog}%`, leftPad + barAreaW + 12, y + 14);
+      });
+
+      // 2. Doble Dona Ejecutiva
+      const donutCanvas = document.createElement('canvas');
+      donutCanvas.width = 960;
+      donutCanvas.height = 420;
+      const dctx = donutCanvas.getContext('2d');
+
+      dctx.fillStyle = '#FFFFFF';
+      dctx.fillRect(0, 0, donutCanvas.width, donutCanvas.height);
+      dctx.fillStyle = '#0B0C0E';
+      dctx.fillRect(0, 0, donutCanvas.width, 46);
+      dctx.fillStyle = '#F36F13';
+      dctx.fillRect(0, 43, donutCanvas.width, 3);
+      dctx.fillStyle = '#FFFFFF';
+      dctx.font = 'bold 16px Inter, Arial, sans-serif';
+      dctx.fillText('DISTRIBUCIÓN DE ETAPAS Y COMPOSICIÓN DEL CALENDARIO DE OBRA', 20, 29);
+
+      const pendingCount = Math.max(0, sched.realTasks.length - sched.completedCount - sched.inProgressCount - sched.delayedCount);
+      drawDonutWidget(dctx, 230, 225, 95, 52, 'Estado de Etapas', `${sched.realTasks.length} Etapas`, [
+        { label: 'Completadas', value: sched.completedCount, color: '#10B981' },
+        { label: 'En Progreso', value: sched.inProgressCount, color: '#F36F13' },
+        { label: 'Pendientes', value: pendingCount, color: '#94A3B8' },
+        { label: 'Retrasadas', value: sched.delayedCount, color: '#EF4444' }
+      ]);
+
+      drawDonutWidget(dctx, 700, 225, 95, 52, 'Días Calendario Totales', `${sched.calendarDays} Días`, [
+        { label: 'Días Hábiles Ejecución', value: sched.totalWorkDays, color: '#F36F13' },
+        { label: 'No Laborables (Fines/Fer/Desv)', value: sched.nonWorkDays, color: '#334155' }
+      ]);
+
+      // 3. Carta Gantt Ejecutiva
+      const ganttCanvas = document.createElement('canvas');
+      const gTasks = sched.realTasks.slice(0, 18);
+      ganttCanvas.width = 1280;
+      ganttCanvas.height = Math.max(380, 110 + gTasks.length * 32);
+      const gctx = ganttCanvas.getContext('2d');
+
+      gctx.fillStyle = '#FFFFFF';
+      gctx.fillRect(0, 0, ganttCanvas.width, ganttCanvas.height);
+      gctx.fillStyle = '#0B0C0E';
+      gctx.fillRect(0, 0, ganttCanvas.width, 48);
+      gctx.fillStyle = '#F36F13';
+      gctx.fillRect(0, 45, ganttCanvas.width, 3);
+      gctx.fillStyle = '#FFFFFF';
+      gctx.font = 'bold 16px Inter, Arial, sans-serif';
+      gctx.fillText(`CRONOGRAMA GRÁFICO DE EJECUCIÓN (CARTA GANTT) · ${formatDateShort(sched.startDate)} AL ${formatDateShort(sched.endDate)}`, 20, 30);
+
+      const gLeft = 360;
+      const gRight = 40;
+      const gWidth = ganttCanvas.width - gLeft - gRight;
+      const startMs = parseISODate(sched.startDate).getTime();
+      const endMs = parseISODate(sched.endDate).getTime();
+      const totalSpanMs = Math.max(86400000, endMs - startMs + 86400000);
+
+      const ticks = 6;
+      for (let i = 0; i <= ticks; i++) {
+        const frac = i / ticks;
+        const x = gLeft + gWidth * frac;
+        const dt = new Date(startMs + (totalSpanMs - 86400000) * frac);
+        gctx.strokeStyle = '#E2E8F0';
+        gctx.beginPath();
+        gctx.moveTo(x, 62);
+        gctx.lineTo(x, ganttCanvas.height - 20);
+        gctx.stroke();
+
+        gctx.fillStyle = '#475569';
+        gctx.font = 'bold 11px Inter, Arial, sans-serif';
+        gctx.textAlign = 'center';
+        gctx.fillText(formatDateShort(toISODate(dt)), x, 75);
+      }
+
+      gTasks.forEach((t, idx) => {
+        const y = 88 + idx * 32;
+        if (idx % 2 === 0) {
+          gctx.fillStyle = '#F8FAFC';
+          gctx.fillRect(12, y - 5, ganttCanvas.width - 24, 28);
+        }
+        gctx.fillStyle = '#1E293B';
+        gctx.font = '600 12px Inter, Arial, sans-serif';
+        gctx.textAlign = 'left';
+        const lbl = t.name.length > 46 ? t.name.substring(0, 44) + '...' : t.name;
+        gctx.fillText(`${idx + 1}. ${lbl}`, 18, y + 13);
+
+        const tStartMs = parseISODate(t.startDate).getTime();
+        const tEndMs = parseISODate(t.endDate).getTime() + 86400000;
+        const bx = gLeft + ((tStartMs - startMs) / totalSpanMs) * gWidth;
+        const bw = Math.max(12, ((tEndMs - tStartMs) / totalSpanMs) * gWidth);
+
+        let barColor = '#F36F13';
+        if (t.status === 'Completada' || t.progress === 100) barColor = '#10B981';
+        else if (t.status === 'Retrasada') barColor = '#EF4444';
+        else if (t.status === 'Pendiente') barColor = '#64748B';
+
+        gctx.fillStyle = barColor;
+        roundRectFill(gctx, bx, y + 1, bw, 18, 5);
+
+        if (t.progress > 0 && t.progress < 100) {
+          gctx.fillStyle = 'rgba(255,255,255,0.35)';
+          roundRectFill(gctx, bx, y + 1, (bw * t.progress) / 100, 18, 5);
+        }
+
+        gctx.fillStyle = '#334155';
+        gctx.font = 'bold 10px Inter, Arial, sans-serif';
+        gctx.fillText(`${t.duration}d (${t.progress}%)`, bx + bw + 6, y + 13);
+      });
+
+      return {
+        barsPng: barsCanvas.toDataURL('image/png'),
+        donutsPng: donutCanvas.toDataURL('image/png'),
+        ganttPng: ganttCanvas.toDataURL('image/png')
+      };
+    }
+
+    function roundRectFill(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawDonutWidget(ctx, cx, cy, outerR, innerR, title, centerText, slices) {
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 14px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, cx, 85);
+
+      const total = slices.reduce((acc, s) => acc + s.value, 0) || 1;
+      let startAngle = -Math.PI / 2;
+
+      slices.forEach(s => {
+        if (s.value <= 0) return;
+        const sliceAngle = (s.value / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, outerR, startAngle, startAngle + sliceAngle);
+        ctx.closePath();
+        ctx.fillStyle = s.color;
+        ctx.fill();
+        startAngle += sliceAngle;
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 13px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(centerText, cx, cy + 5);
+
+      let ly = 345;
+      ctx.textAlign = 'left';
+      slices.forEach((s, i) => {
+        const lx = cx - 150 + (i % 2) * 165;
+        const rowY = ly + Math.floor(i / 2) * 24;
+        ctx.fillStyle = s.color;
+        roundRectFill(ctx, lx, rowY - 10, 12, 12, 3);
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 11px Inter, Arial, sans-serif';
+        ctx.fillText(`${s.label}: ${s.value}`, lx + 18, rowY);
+      });
+    }
+
+    /* ============================================================================
+       6. EXPORTACIÓN A EXCEL FORMAL DINÁMICO (.XLSX CON FÓRMULAS VIVAS EN EXCEL)
+       ============================================================================ */
+    function toExcelSerialDate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const utc = Date.UTC(y, m - 1, d);
+      return Math.round(utc / 86400000) + 25569;
+    }
+
+    async function exportToExcel(targetProjectId = null) {
+      const proj = targetProjectId
+        ? appState.projects.find(p => p.id === targetProjectId)
+        : getActiveProject();
+      if (!proj) return;
+
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Error: No se pudo cargar ExcelJS. Verifique su conexión.', 'error');
+        return;
+      }
+
+      showToast('Generando presentación formal en Excel con fórmulas dinámicas vivas...', 'info');
+
+      try {
+        const sched = computeProjectSchedule(proj);
+        const charts = generateExecutiveCharts(proj, sched);
+        const logoPng = await getLogoPngDataUrl();
+        const { conflicts } = detectAllResourceConflicts();
+        const projConflicts = conflicts.filter(c => c.a.projectId === proj.id || c.b.projectId === proj.id);
+
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'FAE Fabricación de Estructuras S.A. - Ing. Andrés Eduardo Altuve Pérez';
+        wb.created = new Date();
+        wb.properties.date1904 = false;
+        wb.calcProperties.fullCalcOnLoad = true;
+
+        const logoImgId = logoPng ? wb.addImage({ base64: logoPng, extension: 'png' }) : null;
+        const barsImgId = wb.addImage({ base64: charts.barsPng, extension: 'png' });
+        const donutsImgId = wb.addImage({ base64: charts.donutsPng, extension: 'png' });
+        const ganttImgId = wb.addImage({ base64: charts.ganttPng, extension: 'png' });
+
+        // Estilos institucionales
+        const fontBase = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+        const fontBold = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+        const fontEditable = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0369A1' } };
+        const fontHeaderTable = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        const fillDark = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B0C0E' } };
+        const fillSteel = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F242D' } };
+        const fillOrange = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF36F13' } };
+        const fillOrangeSoft = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3EB' } };
+        const fillEditable = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0F9FF' } };
+        const fillZebra = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        const fillWhite = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+        const borderThin = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const borderCard = {
+          top: { style: 'medium', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'medium', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'medium', color: { argb: 'FFF36F13' } },
+          right: { style: 'medium', color: { argb: 'FFCBD5E1' } }
+        };
+
+        function applySheetBanner(ws, titleText, subtitleText, lastColLetter) {
+          ws.views = [{ showGridLines: true }];
+          ws.pageSetup = {
+            paperSize: 9,
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
+          };
+
+          ws.mergeCells(`A1:${lastColLetter}1`);
+          ws.mergeCells(`A2:${lastColLetter}2`);
+          ws.mergeCells(`A3:${lastColLetter}3`);
+
+          ws.getRow(1).height = 30;
+          ws.getRow(2).height = 20;
+          ws.getRow(3).height = 5;
+
+          const c1 = ws.getCell('A1');
+          c1.value = `      FAE · FABRICACIÓN DE ESTRUCTURAS S.A.  |  ${titleText}`;
+          c1.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+          c1.fill = fillDark;
+          c1.alignment = { vertical: 'middle', horizontal: 'left', indent: 8 };
+
+          const c2 = ws.getCell('A2');
+          c2.value = `      ${subtitleText}   ·   Emisión: ${formatDateShort(toISODate(new Date()))}`;
+          c2.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FFE2E8F0' } };
+          c2.fill = fillSteel;
+          c2.alignment = { vertical: 'middle', horizontal: 'left', indent: 8 };
+
+          ws.getCell('A3').fill = fillOrange;
+
+          if (logoImgId !== null) {
+            ws.addImage(logoImgId, {
+              tl: { col: 0.12, row: 0.12 },
+              ext: { width: 112, height: 42 }
+            });
+          }
+        }
+
+        // Preparar rango nombrado / celdas de días no laborables en hoja Calendario_e_Incidencias
+        // para que WORKDAY / WORKDAY.INTL en Excel recalcule fechas reales al editar duraciones o agregar feriados/lluvias.
+        const nonWorkDatesList = [];
+        (proj.exceptions || []).forEach(ex => nonWorkDatesList.push({ date: ex.date, type: ex.type, reason: ex.reason, impact: '+1 día hábil desplazado' }));
+        Object.entries(ARGENTINA_HOLIDAYS).forEach(([hDate, hName]) => {
+          if (hDate >= addDaysRaw(proj.startDate, -15) && hDate <= addDaysRaw(sched.endDate, 90)) {
+            nonWorkDatesList.push({ date: hDate, type: 'Feriado Nacional', reason: hName, impact: 'Descontado por WORKDAY' });
+          }
+        });
+        nonWorkDatesList.sort((a, b) => a.date.localeCompare(b.date));
+        const maxHolidayRow = Math.max(6, 5 + nonWorkDatesList.length + 15); // Deja 15 filas libres para agregar lluvias/feriados directo en Excel
+
+        /* ========================================================================
+           HOJA 1: PRESENTACIÓN EJECUTIVA (Conectada por fórmulas a Cronograma_Detallado)
+           ======================================================================== */
+        const ws1 = wb.addWorksheet('Presentacion_Ejecutiva', { properties: { tabColor: { argb: 'FFF36F13' } } });
+        ws1.columns = [
+          { width: 24 }, { width: 28 }, { width: 22 }, { width: 24 }, { width: 22 }, { width: 24 }
+        ];
+        applySheetBanner(ws1, 'INFORME EJECUTIVO DE PLANIFICACIÓN Y AVANCE DE OBRA', `${proj.code} · ${proj.name} · Cliente: ${proj.client}`, 'F');
+
+        ws1.getRow(4).height = 8;
+
+        // Nota explicativa de interactividad para Oficina Técnica
+        ws1.mergeCells('A5:F5');
+        const noteCell = ws1.getCell('A5');
+        noteCell.value = 'ℹ️ PLANILLA DINÁMICA INTERACTIVA: Las celdas con fondo celeste suave son editables. Al modificar Fecha de Inicio, Duraciones o Avances (%) en "Cronograma_Detallado", todas las fechas, totales, KPIs y barras visuales se recalculan automáticamente.';
+        noteCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF0369A1' } };
+        noteCell.fill = fillEditable;
+        noteCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws1.getRow(5).height = 20;
+
+        // Ficha Técnica de la Obra (Filas 6-8) - Fecha Inicio en F6 es celda editable vinculada
+        const r6 = ws1.getRow(6); r6.height = 22;
+        r6.getCell(1).value = 'OBRA / PROYECTO:'; r6.getCell(2).value = proj.name;
+        r6.getCell(3).value = 'CÓDIGO OBRA:'; r6.getCell(4).value = proj.code;
+        r6.getCell(5).value = 'FECHA INICIO OBRA:';
+        r6.getCell(6).value = toExcelSerialDate(sched.startDate);
+        r6.getCell(6).numFmt = 'dd/mm/yyyy';
+
+        const r7 = ws1.getRow(7); r7.height = 22;
+        r7.getCell(1).value = 'CLIENTE / COMITENTE:'; r7.getCell(2).value = proj.client;
+        r7.getCell(3).value = 'UBICACIÓN:'; r7.getCell(4).value = proj.location || 'En planta / obra';
+        r7.getCell(5).value = 'FIN ESTIMADO OBRA:';
+        // F7 se vinculará al total de Cronograma_Detallado tras armar ws2
+        r7.getCell(6).value = toExcelSerialDate(sched.endDate);
+        r7.getCell(6).numFmt = 'dd/mm/yyyy';
+
+        const r8 = ws1.getRow(8); r8.height = 22;
+        r8.getCell(1).value = 'RESPONSABLE TÉCNICO:'; r8.getCell(2).value = proj.manager || 'Ing. Andrés Eduardo Altuve Pérez';
+        r8.getCell(3).value = 'RÉGIMEN LABORAL:'; r8.getCell(4).value = proj.workSaturdays ? 'Lunes a Sábado' : 'Lunes a Viernes';
+        r8.getCell(5).value = 'PLAZO CONTRACTUAL:';
+        r8.getCell(6).value = Number(proj.targetDays) || 30;
+        r8.getCell(6).numFmt = '0" días háb."';
+
+        [r6, r7, r8].forEach((r, rOffset) => {
+          for (let c = 1; c <= 6; c++) {
+            const cell = r.getCell(c);
+            const isLabel = c % 2 === 1;
+            const isEditableCell = (rOffset === 0 && c === 6) || (rOffset === 2 && c === 6);
+            cell.font = isLabel ? { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF475569' } } : (isEditableCell ? fontEditable : fontBold);
+            cell.fill = isLabel ? fillOrangeSoft : (isEditableCell ? fillEditable : fillWhite);
+            cell.border = borderThin;
+            cell.alignment = { vertical: 'middle', horizontal: isLabel ? 'right' : 'left', wrapText: true };
+          }
+        });
+
+        // Tarjetas KPI Ejecutivas (Filas 10-12) con Fórmulas Dinámicas
+        ws1.getRow(9).height = 10;
+        ws1.getRow(10).height = 18;
+        ws1.getRow(11).height = 28;
+        ws1.getRow(12).height = 16;
+
+        /* ========================================================================
+           HOJA 2: CRONOGRAMA DETALLADO (100% FÓRMULAS VIVAS DE FECHA, DURACIÓN Y AVANCE)
+           ======================================================================== */
+        const ws2 = wb.addWorksheet('Cronograma_Detallado', { properties: { tabColor: { argb: 'FF1E293B' } } });
+        ws2.columns = [
+          { width: 6 },   // A: #
+          { width: 42 },  // B: Etapa
+          { width: 14 },  // C: Inicio (Fórmula dinámica)
+          { width: 14 },  // D: Fin Est. (Fórmula WORKDAY dinámica)
+          { width: 13 },  // E: Días Háb. (EDITABLE)
+          { width: 12 },  // F: No Lab. (Fórmula dinámica)
+          { width: 13 },  // G: Avance % (EDITABLE)
+          { width: 15 },  // H: Estado (Dropdown editable)
+          { width: 26 },  // I: Cuadrilla Montadores
+          { width: 26 },  // J: Grúas
+          { width: 26 },  // K: Envíos
+          { width: 32 }   // L: Observaciones
+        ];
+        applySheetBanner(ws2, 'CRONOGRAMA DETALLADO DE ACTIVIDADES Y RECURSOS (EDITABLE)', `${proj.code} · ${proj.name} · Modifique Días Hábiles (Col E) o Avance % (Col G) para recalcular`, 'L');
+
+        ws2.getRow(4).height = 8;
+        const hRow2 = ws2.getRow(5);
+        hRow2.height = 26;
+        const headers2 = ['#', 'ETAPA / ACTIVIDAD DE OBRA', 'INICIO', 'FIN EST.', 'DÍAS HÁB.', 'NO LAB.', 'AVANCE', 'ESTADO', 'CUADRILLA MONTADORES', 'GRÚAS ASIGNADAS', 'ENVÍOS / LOGÍSTICA', 'OBSERVACIONES TÉCNICAS'];
+        headers2.forEach((h, idx) => {
+          const c = hRow2.getCell(idx + 1);
+          c.value = h;
+          c.font = fontHeaderTable;
+          c.fill = fillDark;
+          c.alignment = { horizontal: (idx === 1 || idx >= 8) ? 'left' : 'center', vertical: 'middle', wrapText: true };
+          c.border = borderThin;
+        });
+
+        ws2.views = [{ state: 'frozen', ySplit: 5, showGridLines: true }];
+        ws2.autoFilter = { from: 'A5', to: 'L5' };
+
+        // Mapear categorías dinámicas para columnas I, J, K
+        const allCats = Object.keys(appState.resourceCatalog);
+        const catCol1 = allCats[0] || 'Cuadrilla montadores';
+        const catCol2 = allCats[1] || 'Grúas';
+        const catCol3 = allCats[2] || 'Envíos';
+
+        let rowCursor2 = 6;
+        let itemNum = 0;
+        const taskRowNumbers = [];
+        let prevTaskExcelRow = null;
+        const holRange = `Calendario_e_Incidencias!$A$6:$A$${maxHolidayRow}`;
+
+        // Pre-identificar rangos de capítulos para fórmulas de resumen de grupo
+        const groupHeadersInfo = [];
+        let currentGroupInfo = null;
+
+        sched.tasks.forEach((t) => {
+          if (t.isGroup) {
+            if (currentGroupInfo) groupHeadersInfo.push(currentGroupInfo);
+            currentGroupInfo = { row: rowCursor2, task: t, childRows: [] };
+            rowCursor2++;
+          } else {
+            if (currentGroupInfo) currentGroupInfo.childRows.push(rowCursor2);
+            rowCursor2++;
+          }
+        });
+        if (currentGroupInfo) groupHeadersInfo.push(currentGroupInfo);
+
+        // Reiniciar cursor y escribir filas con fórmulas reales
+        rowCursor2 = 6;
+        sched.tasks.forEach((t) => {
+          const r = ws2.getRow(rowCursor2);
+          if (t.isGroup) {
+            const gInfo = groupHeadersInfo.find(g => g.row === rowCursor2);
+            r.height = 23;
+            ws2.mergeCells(`B${rowCursor2}:D${rowCursor2}`);
+            r.getCell(1).value = '▸';
+            r.getCell(2).value = t.name;
+
+            if (gInfo && gInfo.childRows.length > 0) {
+              const firstC = gInfo.childRows[0];
+              const lastC = gInfo.childRows[gInfo.childRows.length - 1];
+              r.getCell(5).value = { formula: `SUM(E${firstC}:E${lastC})`, result: t.duration };
+              r.getCell(6).value = { formula: `SUM(F${firstC}:F${lastC})`, result: 0 };
+              r.getCell(7).value = { formula: `IF(SUM(E${firstC}:E${lastC})>0, SUMPRODUCT(E${firstC}:E${lastC},G${firstC}:G${lastC})/SUM(E${firstC}:E${lastC}), 0)`, result: t.progress / 100 };
+              r.getCell(8).value = { formula: `IF(G${rowCursor2}=1,"Completada",IF(G${rowCursor2}>0,"En Progreso","Pendiente"))`, result: t.progress === 100 ? 'Completada' : 'En Progreso' };
+            } else {
+              r.getCell(5).value = 0;
+              r.getCell(6).value = 0;
+              r.getCell(7).value = 0;
+              r.getCell(8).value = 'Capítulo';
+            }
+
+            ws2.mergeCells(`I${rowCursor2}:L${rowCursor2}`);
+            r.getCell(9).value = 'Capítulo agrupador · Totales calculados automáticamente';
+
+            for (let c = 1; c <= 12; c++) {
+              const cell = r.getCell(c);
+              cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: c === 1 || c === 7 ? 'FFF36F13' : 'FFFFFFFF' } };
+              cell.fill = fillSteel;
+              cell.alignment = { vertical: 'middle', horizontal: (c === 2 || c === 9) ? 'left' : 'center' };
+              if (c === 7) cell.numFmt = '0%';
+            }
+            rowCursor2++;
+            return;
+          }
+
+          itemNum++;
+          taskRowNumbers.push(rowCursor2);
+          r.height = 24;
+
+          const byCat = {};
+          allCats.forEach(c => byCat[c] = []);
+          const extraResources = [];
+          (t.resources || []).forEach(rk => {
+            const [cat, nm] = rk.split('::');
+            if (cat === catCol1) byCat[catCol1].push(nm);
+            else if (cat === catCol2) byCat[catCol2].push(nm);
+            else if (cat === catCol3) byCat[catCol3].push(nm);
+            else extraResources.push(`${cat}: ${nm}`);
+          });
+
+          const col3List = [...(byCat[catCol3] || []), ...extraResources];
+
+          // Col A: Número
+          r.getCell(1).value = itemNum;
+          // Col B: Nombre etapa
+          r.getCell(2).value = t.name;
+          // Col C: Fecha Inicio (Fórmula WORKDAY vinculada a Presentacion_Ejecutiva!F6 o etapa anterior)
+          const startFormula = prevTaskExcelRow === null
+            ? `WORKDAY(Presentacion_Ejecutiva!$F$6-1, 1, ${holRange})`
+            : `WORKDAY(D${prevTaskExcelRow}, 1, ${holRange})`;
+          r.getCell(3).value = { formula: startFormula, result: toExcelSerialDate(t.startDate) };
+          r.getCell(3).numFmt = 'dd/mm/yyyy';
+
+          // Col D: Fecha Fin (Fórmula WORKDAY sumando Duración - 1 días hábiles)
+          const endFormula = `WORKDAY(C${rowCursor2}, MAX(1,E${rowCursor2})-1, ${holRange})`;
+          r.getCell(4).value = { formula: endFormula, result: toExcelSerialDate(t.endDate) };
+          r.getCell(4).numFmt = 'dd/mm/yyyy';
+
+          // Col E: Días Hábiles (Celda EDITABLE por el usuario)
+          r.getCell(5).value = t.duration;
+          r.getCell(5).numFmt = '0';
+
+          // Col F: Días No Laborables absorbidos (Fórmula dinámica: Días corridos - Días hábiles)
+          r.getCell(6).value = { formula: `MAX(0, (D${rowCursor2}-C${rowCursor2}+1)-E${rowCursor2})`, result: t.nonWorkDays };
+          r.getCell(6).numFmt = '0';
+
+          // Col G: Avance % (Celda EDITABLE por el usuario)
+          r.getCell(7).value = (Number(t.progress) || 0) / 100;
+          r.getCell(7).numFmt = '0%';
+
+          // Col H: Estado (Lista desplegable editable)
+          r.getCell(8).value = t.status;
+          r.getCell(8).dataValidation = {
+            type: 'list',
+            allowBlank: false,
+            formulae: ['"Pendiente,En Progreso,Completada,Retrasada"']
+          };
+
+          // Cols I, J, K, L: Recursos y Notas
+          r.getCell(9).value = (byCat[catCol1] || []).join(', ') || '—';
+          r.getCell(10).value = (byCat[catCol2] || []).join(', ') || '—';
+          r.getCell(11).value = col3List.join(', ') || '—';
+          r.getCell(12).value = t.notes || '';
+
+          const zebraFill = itemNum % 2 === 0 ? fillZebra : fillWhite;
+
+          for (let c = 1; c <= 12; c++) {
+            const cell = r.getCell(c);
+            const isEditable = (c === 5 || c === 7);
+            cell.font = isEditable ? fontEditable : (c === 2 ? fontBold : fontBase);
+            cell.fill = isEditable ? fillEditable : zebraFill;
+            cell.border = borderThin;
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: (c === 2 || c >= 9) ? 'left' : 'center',
+              wrapText: true
+            };
+
+            if (c === 8) {
+              let stBg = 'FFF1F5F9', stFg = 'FF475569';
+              if (t.status === 'Completada') { stBg = 'FFDCFCE7'; stFg = 'FF166534'; }
+              else if (t.status === 'En Progreso') { stBg = 'FFFFEDD5'; stFg = 'FF9A3412'; }
+              else if (t.status === 'Retrasada') { stBg = 'FFFEE2E2'; stFg = 'FF991B1B'; }
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: stBg } };
+              cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: stFg } };
+            }
+          }
+
+          prevTaskExcelRow = rowCursor2;
+          rowCursor2++;
+        });
+
+        // Fila de Totales en Cronograma_Detallado con Fórmulas Vivas
+        const totalRow2 = rowCursor2;
+        if (taskRowNumbers.length > 0) {
+          const firstR = taskRowNumbers[0];
+          const lastR = taskRowNumbers[taskRowNumbers.length - 1];
+          const rTot = ws2.getRow(totalRow2);
+          rTot.height = 26;
+
+          rTot.getCell(1).value = '';
+          rTot.getCell(2).value = `TOTALES GENERALES (${taskRowNumbers.length} ETAPAS OPERATIVAS)`;
+          rTot.getCell(3).value = { formula: `MIN(C${firstR}:C${lastR})`, result: toExcelSerialDate(sched.startDate) };
+          rTot.getCell(3).numFmt = 'dd/mm/yyyy';
+          rTot.getCell(4).value = { formula: `MAX(D${firstR}:D${lastR})`, result: toExcelSerialDate(sched.endDate) };
+          rTot.getCell(4).numFmt = 'dd/mm/yyyy';
+          rTot.getCell(5).value = { formula: `SUM(E${firstR}:E${lastR})`, result: sched.totalWorkDays };
+          rTot.getCell(6).value = { formula: `SUM(F${firstR}:F${lastR})`, result: sched.realTasks.reduce((a, b) => a + b.nonWorkDays, 0) };
+          rTot.getCell(7).value = { formula: `IF(E${totalRow2}>0, SUMPRODUCT(E${firstR}:E${lastR},G${firstR}:G${lastR})/E${totalRow2}, 0)`, result: sched.overallProgress / 100 };
+          rTot.getCell(7).numFmt = '0%';
+          rTot.getCell(8).value = { formula: `COUNTIF(H${firstR}:H${lastR},"Completada")&"/${taskRowNumbers.length} Listas"`, result: `${sched.completedCount}/${taskRowNumbers.length} Listas` };
+
+          for (let c = 1; c <= 12; c++) {
+            const cell = rTot.getCell(c);
+            cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = fillDark;
+            cell.border = borderThin;
+            cell.alignment = { vertical: 'middle', horizontal: c === 2 ? 'left' : 'center' };
+          }
+        }
+
+        // Vincular Fin Estimado en Presentacion_Ejecutiva!F7 y Tarjetas KPI de Hoja 1 con fórmulas vivas
+        const firstTaskR = taskRowNumbers.length > 0 ? taskRowNumbers[0] : 6;
+        const lastTaskR = taskRowNumbers.length > 0 ? taskRowNumbers[taskRowNumbers.length - 1] : 6;
+
+        if (taskRowNumbers.length > 0) {
+          ws1.getRow(7).getCell(6).value = { formula: `Cronograma_Detallado!D${totalRow2}`, result: toExcelSerialDate(sched.endDate) };
+        }
+
+        const kpiCardsDynamic = [
+          {
+            title: 'AVANCE GLOBAL PONDERADO',
+            val: taskRowNumbers.length > 0 ? { formula: `Cronograma_Detallado!G${totalRow2}`, result: sched.overallProgress / 100 } : 0,
+            fmt: '0%',
+            sub: taskRowNumbers.length > 0 ? { formula: `COUNTIF(Cronograma_Detallado!H${firstTaskR}:H${lastTaskR},"Completada")&" de ${taskRowNumbers.length} etapas listas"`, result: `${sched.completedCount} de ${sched.realTasks.length} etapas listas` } : '0 etapas',
+            color: 'FFF36F13'
+          },
+          {
+            title: 'DÍAS HÁBILES PLAN',
+            val: taskRowNumbers.length > 0 ? { formula: `Cronograma_Detallado!E${totalRow2}`, result: sched.totalWorkDays } : 0,
+            fmt: '0" días"',
+            sub: { formula: `"Contrato: "&F8&" días háb."`, result: `Contrato: ${proj.targetDays} días háb.` },
+            color: 'FF0F172A'
+          },
+          {
+            title: 'DURACIÓN CORRIDA',
+            val: taskRowNumbers.length > 0 ? { formula: `MAX(1, F7-F6+1)`, result: sched.calendarDays } : 1,
+            fmt: '0" días"',
+            sub: `${formatDateShort(sched.startDate)} - ${formatDateShort(sched.endDate)}`,
+            color: 'FF1E293B'
+          },
+          {
+            title: 'DÍAS NO LABORABLES',
+            val: taskRowNumbers.length > 0 ? { formula: `Cronograma_Detallado!F${totalRow2}`, result: sched.nonWorkDays } : 0,
+            fmt: '0" días"',
+            sub: `${(proj.exceptions || []).length} lluvia/desvíos reg.`,
+            color: 'FFD97706'
+          },
+          {
+            title: 'ETAPAS EN CURSO',
+            val: taskRowNumbers.length > 0 ? { formula: `COUNTIF(Cronograma_Detallado!H${firstTaskR}:H${lastTaskR},"En Progreso")`, result: sched.inProgressCount } : 0,
+            fmt: '0',
+            sub: taskRowNumbers.length > 0 ? { formula: `COUNTIF(Cronograma_Detallado!H${firstTaskR}:H${lastTaskR},"Retrasada")&" con retraso"`, result: `${sched.delayedCount} con retraso` } : '0 con retraso',
+            color: sched.delayedCount > 0 ? 'FFDC2626' : 'FF059669'
+          },
+          {
+            title: 'FLOTA Y CUADRILLAS',
+            val: sched.uniqueResourcesCount,
+            fmt: '0',
+            sub: projConflicts.length > 0 ? `${projConflicts.length} alertas cruce` : 'Asignación óptima',
+            color: 'FF4F46E5'
+          }
+        ];
+
+        kpiCardsDynamic.forEach((k, idx) => {
+          const col = idx + 1;
+          const cTitle = ws1.getRow(10).getCell(col);
+          cTitle.value = k.title;
+          cTitle.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: 'FF64748B' } };
+          cTitle.fill = fillZebra;
+          cTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+          cTitle.border = { top: { style: 'medium', color: { argb: 'FFCBD5E1' } }, left: { style: 'medium', color: { argb: 'FFCBD5E1' } }, right: { style: 'medium', color: { argb: 'FFCBD5E1' } } };
+
+          const cVal = ws1.getRow(11).getCell(col);
+          cVal.value = k.val;
+          if (k.fmt) cVal.numFmt = k.fmt;
+          cVal.font = { name: 'Calibri', size: 16, bold: true, color: { argb: k.color } };
+          cVal.fill = fillWhite;
+          cVal.alignment = { horizontal: 'center', vertical: 'middle' };
+          cVal.border = { left: { style: 'medium', color: { argb: 'FFCBD5E1' } }, right: { style: 'medium', color: { argb: 'FFCBD5E1' } } };
+
+          const cSub = ws1.getRow(12).getCell(col);
+          cSub.value = k.sub;
+          cSub.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: 'FF475569' } };
+          cSub.fill = fillZebra;
+          cSub.alignment = { horizontal: 'center', vertical: 'middle' };
+          cSub.border = borderCard;
+        });
+
+        // Tabla Resumen por Fases / Capítulos en Hoja 1 (Vinculada por fórmulas a Hoja 2)
+        ws1.getRow(13).height = 10;
+        const rPhaseHeader = ws1.getRow(14);
+        rPhaseHeader.height = 24;
+        ['CAPÍTULO / FASE DE OBRA', 'INICIO', 'FIN ESTIMADO', 'DÍAS HÁBILES', 'AVANCE (%)', 'ESTADO GENERAL'].forEach((h, i) => {
+          const cell = rPhaseHeader.getCell(i + 1);
+          cell.value = h;
+          cell.font = fontHeaderTable;
+          cell.fill = fillDark;
+          cell.alignment = { horizontal: i === 0 ? 'left' : 'center', vertical: 'middle' };
+          cell.border = borderThin;
+        });
+
+        let phaseRowIdx = 15;
+        if (groupHeadersInfo.length > 0) {
+          groupHeadersInfo.forEach((gInfo, idx) => {
+            const r = ws1.getRow(phaseRowIdx++);
+            r.height = 21;
+            const firstC = gInfo.childRows[0] || gInfo.row;
+            const lastC = gInfo.childRows[gInfo.childRows.length - 1] || gInfo.row;
+
+            r.getCell(1).value = { formula: `Cronograma_Detallado!B${gInfo.row}`, result: gInfo.task.name };
+            r.getCell(2).value = { formula: `MIN(Cronograma_Detallado!C${firstC}:C${lastC})`, result: toExcelSerialDate(gInfo.task.startDate) };
+            r.getCell(2).numFmt = 'dd/mm/yyyy';
+            r.getCell(3).value = { formula: `MAX(Cronograma_Detallado!D${firstC}:D${lastC})`, result: toExcelSerialDate(gInfo.task.endDate) };
+            r.getCell(3).numFmt = 'dd/mm/yyyy';
+            r.getCell(4).value = { formula: `Cronograma_Detallado!E${gInfo.row}`, result: gInfo.task.duration };
+            r.getCell(5).value = { formula: `Cronograma_Detallado!G${gInfo.row}`, result: gInfo.task.progress / 100 };
+            r.getCell(5).numFmt = '0%';
+            r.getCell(6).value = { formula: `Cronograma_Detallado!H${gInfo.row}`, result: gInfo.task.progress === 100 ? 'Completada' : 'En Progreso' };
+
+            for (let c = 1; c <= 6; c++) {
+              const cell = r.getCell(c);
+              cell.font = c === 1 ? fontBold : fontBase;
+              cell.fill = idx % 2 === 0 ? fillWhite : fillZebra;
+              cell.border = borderThin;
+              cell.alignment = { horizontal: c === 1 ? 'left' : 'center', vertical: 'middle' };
+            }
+          });
+        } else {
+          const r = ws1.getRow(phaseRowIdx++);
+          r.height = 21;
+          r.getCell(1).value = proj.name;
+          r.getCell(2).value = { formula: 'F6', result: toExcelSerialDate(sched.startDate) };
+          r.getCell(2).numFmt = 'dd/mm/yyyy';
+          r.getCell(3).value = { formula: 'F7', result: toExcelSerialDate(sched.endDate) };
+          r.getCell(3).numFmt = 'dd/mm/yyyy';
+          r.getCell(4).value = { formula: 'B11', result: sched.totalWorkDays };
+          r.getCell(5).value = { formula: 'A11', result: sched.overallProgress / 100 };
+          r.getCell(5).numFmt = '0%';
+          r.getCell(6).value = 'En Ejecución';
+          for (let c = 1; c <= 6; c++) {
+            const cell = r.getCell(c);
+            cell.font = fontBold;
+            cell.border = borderThin;
+            cell.alignment = { horizontal: c === 1 ? 'left' : 'center', vertical: 'middle' };
+          }
+        }
+
+        // Gráficos Ejecutivos en Hoja 1
+        const chartStartRow = phaseRowIdx + 1;
+        ws1.addImage(barsImgId, { tl: { col: 0, row: chartStartRow }, ext: { width: 490, height: 250 } });
+        ws1.addImage(donutsImgId, { tl: { col: 3, row: chartStartRow }, ext: { width: 490, height: 250 } });
+        ws1.addImage(ganttImgId, { tl: { col: 0, row: chartStartRow + 13 }, ext: { width: 990, height: 300 } });
+
+        const footerRow1 = ws1.getRow(chartStartRow + 29);
+        ws1.mergeCells(`A${chartStartRow + 29}:F${chartStartRow + 29}`);
+        footerRow1.getCell(1).value = 'App generada por Ing. Andrés Eduardo Altuve Pérez · FAE Fabricación de Estructuras S.A.';
+        footerRow1.getCell(1).font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF64748B' } };
+        footerRow1.getCell(1).alignment = { horizontal: 'right' };
+
+        /* ========================================================================
+           HOJA 3: MATRIZ GANTT DINÁMICA (VINCULADA CON FÓRMULAS + FORMATO CONDICIONAL)
+           ======================================================================== */
+        const ws3 = wb.addWorksheet('Gantt_Dinamico', { properties: { tabColor: { argb: 'FF0284C7' } } });
+
+        const ganttDates = [];
+        let dCur = sched.startDate;
+        let safety = 0;
+        while (dCur <= addDaysRaw(sched.endDate, 10) && safety < 95) {
+          ganttDates.push(dCur);
+          dCur = addDaysRaw(dCur, 1);
+          safety++;
+        }
+
+        const totalCols3 = 4 + ganttDates.length;
+        const lastCol3 = getExcelColLetter(totalCols3);
+
+        ws3.getColumn(1).width = 6;
+        ws3.getColumn(2).width = 36;
+        ws3.getColumn(3).width = 10;
+        ws3.getColumn(4).width = 10;
+        for (let i = 0; i < ganttDates.length; i++) {
+          ws3.getColumn(5 + i).width = 4.2;
+        }
+
+        applySheetBanner(ws3, 'CARTA GANTT CALENDARIO DINÁMICA (ACTUALIZABLE EN EXCEL)', 'Si modifica las fechas o duraciones en "Cronograma_Detallado", las barras de esta matriz se desplazan automáticamente', lastCol3);
+
+        ws3.getRow(4).height = 8;
+        const rHead3 = ws3.getRow(5);
+        rHead3.height = 30;
+        ['#', 'ETAPA', 'DÍAS', '%'].forEach((lbl, idx) => {
+          const c = rHead3.getCell(idx + 1);
+          c.value = lbl;
+          c.font = fontHeaderTable;
+          c.fill = fillDark;
+          c.alignment = { horizontal: idx === 1 ? 'left' : 'center', vertical: 'middle' };
+          c.border = borderThin;
+        });
+
+        ganttDates.forEach((iso, idx) => {
+          const c = rHead3.getCell(5 + idx);
+          const daySt = getDayStatus(proj, iso);
+          c.value = toExcelSerialDate(iso);
+          c.numFmt = 'dd/mm';
+          c.font = { name: 'Calibri', size: 8, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.fill = daySt.working
+            ? fillDark
+            : (daySt.kind === 'vacation'
+              ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF7C3AED' } }
+              : (daySt.kind === 'exception'
+                ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0284C7' } }
+                : (daySt.kind === 'holiday'
+                  ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD97706' } }
+                  : fillSteel)));
+          c.alignment = { horizontal: 'center', vertical: 'middle', textRotation: 90 };
+          c.border = borderThin;
+        });
+
+        ws3.views = [{ state: 'frozen', xSplit: 4, ySplit: 5, showGridLines: true }];
+
+        let rIdx3 = 6;
+        sched.realTasks.forEach((t, idx) => {
+          const r = ws3.getRow(rIdx3);
+          r.height = 20;
+          const refRow2 = taskRowNumbers[idx];
+
+          r.getCell(1).value = idx + 1;
+          r.getCell(2).value = { formula: `Cronograma_Detallado!B${refRow2}`, result: t.name };
+          r.getCell(3).value = { formula: `Cronograma_Detallado!E${refRow2}`, result: t.duration };
+          r.getCell(3).numFmt = '0"d"';
+          r.getCell(4).value = { formula: `Cronograma_Detallado!G${refRow2}`, result: (Number(t.progress) || 0) / 100 };
+          r.getCell(4).numFmt = '0%';
+
+          for (let c = 1; c <= 4; c++) {
+            const cell = r.getCell(c);
+            cell.font = c === 2 ? fontBold : fontBase;
+            cell.fill = idx % 2 === 0 ? fillWhite : fillZebra;
+            cell.border = borderThin;
+            cell.alignment = { vertical: 'middle', horizontal: c === 2 ? 'left' : 'center' };
+          }
+
+          let activeHex = 'FFF36F13';
+          if (t.status === 'Completada' || t.progress === 100) activeHex = 'FF10B981';
+          else if (t.status === 'Retrasada') activeHex = 'FFEF4444';
+          else if (t.status === 'Pendiente') activeHex = 'FF64748B';
+
+          ganttDates.forEach((iso, dIdx) => {
+            const colLetter = getExcelColLetter(5 + dIdx);
+            const cell = r.getCell(5 + dIdx);
+            const daySt = getDayStatus(proj, iso);
+            const inTask = iso >= t.startDate && iso <= t.endDate;
+
+            // Fórmula dinámica que evalúa si el día corresponde al rango activo de la etapa y no es no-laborable
+            const ganttCellFormula = `IF(AND(${colLetter}$5>=Cronograma_Detallado!$C$${refRow2}, ${colLetter}$5<=Cronograma_Detallado!$D$${refRow2}, WEEKDAY(${colLetter}$5,2)<${proj.workSaturdays ? 7 : 6}, COUNTIF(${holRange},${colLetter}$5)=0), "■", "")`;
+            cell.value = { formula: ganttCellFormula, result: (daySt.working && inTask) ? '■' : '' };
+
+            let bg = 'FFFFFFFF';
+            if (!daySt.working) {
+              if (daySt.kind === 'vacation') bg = 'FFEDE9FE';
+              else if (daySt.kind === 'exception') bg = 'FFBAE6FD';
+              else if (daySt.kind === 'holiday') bg = 'FFFDE68A';
+              else bg = 'FFE2E8F0';
+            } else if (inTask) {
+              bg = activeHex;
+            }
+
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            cell.font = { name: 'Calibri', size: 8, bold: true, color: { argb: (daySt.working && inTask) ? activeHex : 'FF94A3B8' } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            cell.border = borderThin;
+          });
+
+          rIdx3++;
+        });
+
+        // Regla de Formato Condicional en Excel para que si el usuario cambia fechas en Hoja 2, cualquier celda con "■" se pinte de naranja FAE automáticamente
+        if (sched.realTasks.length > 0 && ganttDates.length > 0) {
+          ws3.addConditionalFormatting({
+            ref: `E6:${lastCol3}${rIdx3 - 1}`,
+            rules: [
+              {
+                type: 'cellIs',
+                operator: 'equal',
+                formulae: ['"■"'],
+                style: {
+                  fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFF36F13' } },
+                  font: { color: { argb: 'FFF36F13' } }
+                }
+              }
+            ]
+          });
+        }
+
+        /* ========================================================================
+           HOJA 4: RECURSOS, FLOTA Y DETECCIÓN DE CONFLICTOS
+           ======================================================================== */
+        const ws4 = wb.addWorksheet('Recursos_y_Flota', { properties: { tabColor: { argb: 'FF4F46E5' } } });
+        ws4.columns = [
+          { width: 24 }, { width: 34 }, { width: 16 }, { width: 16 }, { width: 48 }, { width: 24 }
+        ];
+        applySheetBanner(ws4, 'ASIGNACIÓN DE CUADRILLAS, GRÚAS Y ENVÍOS', `${proj.code} · ${proj.name} · Catálogo de Flota y Disponibilidad`, 'F');
+
+        ws4.getRow(4).height = 8;
+        const hRow4 = ws4.getRow(5);
+        hRow4.height = 25;
+        ['CATEGORÍA', 'RECURSO / UNIDAD / PATENTE', 'ETAPAS ASIG.', 'DÍAS TOTALES', 'DETALLE DE ETAPAS EN OBRA', 'ESTADO DISPONIBILIDAD'].forEach((h, i) => {
+          const c = hRow4.getCell(i + 1);
+          c.value = h;
+          c.font = fontHeaderTable;
+          c.fill = fillDark;
+          c.alignment = { horizontal: (i === 2 || i === 3 || i === 5) ? 'center' : 'left', vertical: 'middle' };
+          c.border = borderThin;
+        });
+
+        let rIdx4 = 6;
+        Object.entries(appState.resourceCatalog).forEach(([cat, items]) => {
+          items.forEach(itemName => {
+            const fullKey = `${cat}::${itemName}`;
+            const matchingTasks = sched.realTasks.filter(t => (t.resources || []).includes(fullKey));
+            const totalDaysRes = matchingTasks.reduce((acc, t) => acc + t.duration, 0);
+            const hasConflict = projConflicts.some(c => c.resKey === fullKey);
+
+            const r = ws4.getRow(rIdx4++);
+            r.height = 23;
+            const vals = [
+              cat,
+              itemName,
+              matchingTasks.length,
+              totalDaysRes,
+              matchingTasks.map(t => `${t.name} (${formatDateShort(t.startDate)}-${formatDateShort(t.endDate)})`).join(' | ') || 'Sin asignación en esta obra',
+              hasConflict ? '⚠️ SUPERPOSICIÓN' : (matchingTasks.length > 0 ? '✅ Asignado OK' : 'Disponible')
+            ];
+
+            vals.forEach((v, cIdx) => {
+              const cell = r.getCell(cIdx + 1);
+              cell.value = v;
+              cell.font = cIdx === 1 ? fontBold : fontBase;
+              cell.fill = matchingTasks.length > 0 ? fillWhite : fillZebra;
+              cell.border = borderThin;
+              cell.alignment = { horizontal: (cIdx === 2 || cIdx === 3 || cIdx === 5) ? 'center' : 'left', vertical: 'middle', wrapText: true };
+
+              if (cIdx === 0) {
+                const st = getCategoryStyle(cat);
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + st.hex } };
+                cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF' + st.textHex } };
+              }
+              if (cIdx === 5 && hasConflict) {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+                cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF991B1B' } };
+              }
+            });
+          });
+        });
+
+        /* ========================================================================
+           HOJA 5: CALENDARIO DE INCIDENCIAS Y FERIADOS (BASE DE CÁLCULO WORKDAY)
+           ======================================================================== */
+        const ws5 = wb.addWorksheet('Calendario_e_Incidencias', { properties: { tabColor: { argb: 'FF0EA5E9' } } });
+        ws5.columns = [{ width: 16 }, { width: 32 }, { width: 52 }, { width: 24 }];
+        applySheetBanner(ws5, 'REGISTRO DE LLUVIAS, FUERZA MAYOR, VACACIONES FAE Y FERIADOS', 'Las fechas de la Columna A alimentan directamente las fórmulas de cálculo de todo el cronograma', 'D');
+
+        ws5.getRow(4).height = 8;
+        const hRow5 = ws5.getRow(5);
+        hRow5.height = 24;
+        ['FECHA (EDITABLE)', 'TIPO DE EVENTO', 'MOTIVO / OBSERVACIÓN', 'IMPACTO EN OBRA'].forEach((h, i) => {
+          const c = hRow5.getCell(i + 1);
+          c.value = h;
+          c.font = fontHeaderTable;
+          c.fill = fillDark;
+          c.alignment = { horizontal: i === 2 ? 'left' : 'center', vertical: 'middle' };
+          c.border = borderThin;
+        });
+
+        let rIdx5 = 6;
+        nonWorkDatesList.forEach(item => {
+          const r = ws5.getRow(rIdx5++);
+          r.height = 21;
+          const isVac = item.type.toLowerCase().includes('vacacion');
+          const isHol = item.type === 'Feriado Nacional';
+          const bg = isVac ? 'FFEDE9FE' : (isHol ? 'FFFEF3C7' : 'FFE0F2FE');
+
+          const cDate = r.getCell(1);
+          cDate.value = toExcelSerialDate(item.date);
+          cDate.numFmt = 'dd/mm/yyyy';
+
+          r.getCell(2).value = item.type;
+          r.getCell(3).value = item.reason;
+          r.getCell(4).value = item.impact;
+
+          for (let i = 1; i <= 4; i++) {
+            const c = r.getCell(i);
+            c.font = i === 1 ? fontBold : fontBase;
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            c.border = borderThin;
+            c.alignment = { horizontal: i === 3 ? 'left' : 'center', vertical: 'middle' };
+          }
+        });
+
+        // Agregar filas en blanco preparadas con formato fecha para que en Oficina Técnica puedan agregar más lluvias directo en Excel
+        while (rIdx5 <= maxHolidayRow) {
+          const r = ws5.getRow(rIdx5++);
+          r.height = 20;
+          r.getCell(1).numFmt = 'dd/mm/yyyy';
+          for (let i = 1; i <= 4; i++) {
+            const c = r.getCell(i);
+            c.fill = fillEditable;
+            c.border = borderThin;
+            c.alignment = { horizontal: i === 3 ? 'left' : 'center', vertical: 'middle' };
+          }
+        }
+
+        // Generar y descargar archivo .xlsx
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeName = proj.name.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]/g, '_').substring(0, 35);
+        a.download = `FAE_${proj.code}_${safeName}_Presentacion.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast('Excel Formal Dinámico (.xlsx) generado con éxito.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Ocurrió un error al generar el Excel: ' + err.message, 'error');
+      }
+    }
+
+    function getExcelColLetter(colIndex) {
+      let letter = '';
+      while (colIndex > 0) {
+        const mod = (colIndex - 1) % 26;
+        letter = String.fromCharCode(65 + mod) + letter;
+        colIndex = Math.floor((colIndex - mod) / 26);
+      }
+      return letter;
+    }
+
+    /* ============================================================================
+       7. EXPORTACIÓN A PDF EJECUTIVO A4 PARA CLIENTE / DUEÑO DE OBRA
+       ============================================================================ */
+    async function exportToPDF(targetProjectId = null) {
+      const proj = targetProjectId
+        ? appState.projects.find(p => p.id === targetProjectId)
+        : getActiveProject();
+      if (!proj) return;
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Error: Librería jsPDF no disponible.', 'error');
+        return;
+      }
+
+      showToast('Generando Informe Ejecutivo PDF A4 para el cliente...', 'info');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const sched = computeProjectSchedule(proj);
+        const charts = generateExecutiveCharts(proj, sched);
+        const logoPng = await getLogoPngDataUrl();
+
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const margin = 12;
+
+        doc.setFillColor(11, 12, 14);
+        doc.rect(0, 0, pageW, 30, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(0, 29, pageW, 1.5, 'F');
+
+        if (logoPng) {
+          doc.addImage(logoPng, 'PNG', margin, 5, 36, 13.5);
+        }
+
+        doc.setTextColor(243, 111, 19);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('FAE · FABRICACIÓN DE ESTRUCTURAS S.A.', margin + 40, 10);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(13.5);
+        doc.text('INFORME EJECUTIVO DE CRONOGRAMA Y AVANCE DE OBRA', margin + 40, 16.5);
+
+        doc.setTextColor(203, 213, 225);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.text(`Código: ${proj.code}  |  Emisión: ${formatDateShort(toISODate(new Date()))}  |  Resp.: ${proj.manager || 'Ing. Andrés E. Altuve Pérez'}`, margin + 40, 22.5);
+
+        let y = 35;
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(margin, y, pageW - margin * 2, 18, 2, 2, 'FD');
+
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'bold');
+        doc.text('OBRA:', margin + 4, y + 5.5);
+        doc.text('CLIENTE:', margin + 4, y + 11);
+        doc.text('UBICACIÓN:', margin + 4, y + 16);
+
+        doc.setTextColor(15, 23, 42);
+        doc.text(proj.name, margin + 24, y + 5.5);
+        doc.setFont('helvetica', 'normal');
+        doc.text(proj.client, margin + 24, y + 11);
+        doc.text(proj.location || 'En obra', margin + 24, y + 16);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(100, 116, 139);
+        doc.text('INICIO:', pageW - 65, y + 5.5);
+        doc.text('FIN EST.:', pageW - 65, y + 11);
+        doc.text('PLAZO:', pageW - 65, y + 16);
+
+        doc.setTextColor(15, 23, 42);
+        doc.text(formatDateShort(sched.startDate), pageW - 44, y + 5.5);
+        doc.setTextColor(243, 111, 19);
+        doc.text(formatDateShort(sched.endDate), pageW - 44, y + 11);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`${sched.totalWorkDays} d. háb. (${sched.calendarDays} corr.)`, pageW - 44, y + 16);
+
+        y += 22;
+        const kpis = [
+          { lbl: 'AVANCE GLOBAL', val: `${sched.overallProgress}%`, accent: [243, 111, 19] },
+          { lbl: 'ETAPAS LISTAS', val: `${sched.completedCount}/${sched.realTasks.length}`, accent: [16, 185, 129] },
+          { lbl: 'DÍAS HÁBILES', val: `${sched.totalWorkDays} d`, accent: [30, 41, 59] },
+          { lbl: 'NO LABORABLES', val: `${sched.nonWorkDays} d`, accent: [217, 119, 6] },
+          { lbl: 'EQUIPOS / CUAD.', val: `${sched.uniqueResourcesCount}`, accent: [79, 70, 229] }
+        ];
+        const cardW = (pageW - margin * 2 - 4 * 3) / 5;
+        kpis.forEach((k, idx) => {
+          const cx = margin + idx * (cardW + 3);
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(203, 213, 225);
+          doc.roundedRect(cx, y, cardW, 15, 1.5, 1.5, 'FD');
+          doc.setFillColor(...k.accent);
+          doc.rect(cx, y, cardW, 1.5, 'F');
+
+          doc.setFontSize(6.5);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(100, 116, 139);
+          doc.text(k.lbl, cx + cardW / 2, y + 5.5, { align: 'center' });
+
+          doc.setFontSize(11);
+          doc.setTextColor(...k.accent);
+          doc.text(k.val, cx + cardW / 2, y + 12, { align: 'center' });
+        });
+
+        y += 19;
+        const bodyRows = [];
+        let num = 0;
+        sched.tasks.forEach(t => {
+          if (t.isGroup) {
+            bodyRows.push([{
+              content: `${t.name} (${formatDateShort(t.startDate)} - ${formatDateShort(t.endDate)})`,
+              colSpan: 7,
+              styles: { fillColor: [31, 36, 45], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 }
+            }]);
+          } else {
+            num++;
+            const resNames = (t.resources || []).map(r => r.split('::')[1]).join(', ') || '—';
+            bodyRows.push([
+              num,
+              t.name,
+              formatDateShort(t.startDate),
+              formatDateShort(t.endDate),
+              `${t.duration}d`,
+              resNames,
+              { content: `${t.progress}%`, rawProgress: t.progress, rawStatus: t.status }
+            ]);
+          }
+        });
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin, bottom: 16 },
+          head: [['#', 'Etapa / Actividad', 'Inicio', 'Fin', 'Días', 'Cuadrillas, Grúas y Envíos', 'Avance']],
+          body: bodyRows,
+          theme: 'grid',
+          headStyles: { fillColor: [11, 12, 14], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: 'bold' },
+          styles: { fontSize: 7, cellPadding: 2, textColor: [30, 41, 59], valign: 'middle' },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          columnStyles: {
+            0: { cellWidth: 7, halign: 'center' },
+            1: { cellWidth: 52, fontStyle: 'bold' },
+            2: { cellWidth: 18, halign: 'center' },
+            3: { cellWidth: 18, halign: 'center' },
+            4: { cellWidth: 10, halign: 'center' },
+            5: { cellWidth: 51 },
+            6: { cellWidth: 30, halign: 'center' }
+          },
+          didDrawCell: (data) => {
+            if (data.section === 'body' && data.column.index === 6 && data.cell.raw && typeof data.cell.raw === 'object') {
+              const prog = Number(data.cell.raw.rawProgress) || 0;
+              const barX = data.cell.x + 2;
+              const barY = data.cell.y + data.cell.height - 3.2;
+              const barW = data.cell.width - 4;
+              doc.setFillColor(226, 232, 240);
+              doc.rect(barX, barY, barW, 1.8, 'F');
+              if (prog > 0) {
+                if (prog === 100) doc.setFillColor(16, 185, 129);
+                else if (data.cell.raw.rawStatus === 'Retrasada') doc.setFillColor(239, 68, 68);
+                else doc.setFillColor(243, 111, 19);
+                doc.rect(barX, barY, (barW * prog) / 100, 1.8, 'F');
+              }
+            }
+          }
+        });
+
+        doc.addPage();
+        doc.setFillColor(11, 12, 14);
+        doc.rect(0, 0, pageW, 16, 'F');
+        doc.setFillColor(243, 111, 19);
+        doc.rect(0, 15.2, pageW, 0.8, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`ANÁLISIS GRÁFICO DE AVANCE Y CARTA GANTT · ${proj.code} - ${proj.name}`, margin, 10.5);
+
+        const imgW = pageW - margin * 2;
+        doc.addImage(charts.barsPng, 'PNG', margin, 20, imgW, 68);
+        doc.addImage(charts.donutsPng, 'PNG', margin, 92, imgW, 74);
+        doc.addImage(charts.ganttPng, 'PNG', margin, 170, imgW, 72);
+
+        const signY = 252;
+        doc.setDrawColor(148, 163, 184);
+        doc.line(margin + 10, signY + 14, margin + 75, signY + 14);
+        doc.line(pageW - margin - 75, signY + 14, pageW - margin - 10, signY + 14);
+
+        doc.setFontSize(7.5);
+        doc.setTextColor(71, 85, 105);
+        doc.setFont('helvetica', 'bold');
+        doc.text('POR FAE · FABRICACIÓN DE ESTRUCTURAS S.A.', margin + 42.5, signY + 18, { align: 'center' });
+        doc.text('CONFORMIDAD CLIENTE / DIRECCIÓN DE OBRA', pageW - margin - 42.5, signY + 18, { align: 'center' });
+        doc.setFont('helvetica', 'normal');
+        doc.text(proj.manager || 'Ing. Andrés Eduardo Altuve Pérez', margin + 42.5, signY + 22, { align: 'center' });
+        doc.text(proj.client, pageW - margin - 42.5, signY + 22, { align: 'center' });
+
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+          doc.setFontSize(7);
+          doc.setTextColor(100, 116, 139);
+          doc.text('App generada por Ing. Andrés Eduardo Altuve Pérez · FAE Fabricación de Estructuras S.A.', margin, pageH - 6);
+          doc.text(`Página ${p} de ${totalPages}`, pageW - margin, pageH - 6, { align: 'right' });
+        }
+
+        const safeName = proj.name.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]/g, '_').substring(0, 35);
+        doc.save(`FAE_${proj.code}_${safeName}_Informe_Cliente.pdf`);
+        showToast('PDF Ejecutivo para el cliente descargado con éxito.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al generar el PDF: ' + err.message, 'error');
+      }
+    }
+
+    /* ============================================================================
+       8. RENDERIZADO DE VISTAS
+       ============================================================================ */
+    function renderAll() {
+      const headerLogo = document.getElementById('header-logo-img');
+      if (appState.customLogoDataUrl) {
+        headerLogo.src = appState.customLogoDataUrl;
+      } else {
+        headerLogo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_FAE_LOGO_SVG);
+      }
+
+      const isHome = appState.currentView === 'home';
+      document.getElementById('view-home').classList.toggle('hidden', !isHome);
+      document.getElementById('home-header-actions').classList.toggle('hidden', !isHome);
+      document.getElementById('home-header-actions').classList.toggle('flex', isHome);
+
+      document.getElementById('active-project-controls').classList.toggle('hidden', isHome);
+      document.getElementById('project-subnav').classList.toggle('hidden', isHome);
+      document.getElementById('project-kpi-strip').classList.toggle('hidden', isHome);
+      document.getElementById('btn-go-home').classList.toggle('hidden', isHome);
+
+      if (isHome) {
+        ['schedule', 'gantt', 'resources', 'calendar', 'executive'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.add('hidden');
+        });
+        renderHome();
+        return;
+      }
+
+      const projSelect = document.getElementById('project-select');
+      projSelect.innerHTML = appState.projects.map(p =>
+        `<option value="${p.id}" ${p.id === appState.activeProjectId ? 'selected' : ''}>${p.code} · ${p.name}</option>`
+      ).join('');
+
+      const proj = getActiveProject();
+      if (!proj) return;
+
+      const sched = computeProjectSchedule(proj);
+      const { conflicts } = detectAllResourceConflicts();
+      const projConflicts = conflicts.filter(c => c.a.projectId === proj.id || c.b.projectId === proj.id);
+
+      document.getElementById('project-start-date').value = proj.startDate;
+      document.getElementById('project-target-days').value = proj.targetDays;
+      document.getElementById('header-end-date').textContent = formatDateShort(sched.endDate);
+      document.getElementById('toggle-saturdays').checked = !!proj.workSaturdays;
+      document.getElementById('nav-project-code').textContent = `${proj.code} · ${proj.client}`;
+
+      const badgeConf = document.getElementById('badge-conflicts');
+      if (projConflicts.length > 0) {
+        badgeConf.textContent = projConflicts.length;
+        badgeConf.classList.remove('hidden');
+      } else {
+        badgeConf.classList.add('hidden');
+      }
+
+      document.getElementById('kpi-progress').textContent = `${sched.overallProgress}%`;
+      document.getElementById('kpi-tasks-count').textContent = `${sched.completedCount}/${sched.realTasks.length} etapas`;
+      document.getElementById('kpi-progress-bar').style.width = `${sched.overallProgress}%`;
+
+      document.getElementById('kpi-workdays').textContent = sched.totalWorkDays;
+      document.getElementById('kpi-target-compare').textContent = `/ ${proj.targetDays} plan.`;
+      const diff = sched.totalWorkDays - (Number(proj.targetDays) || sched.totalWorkDays);
+      const varLbl = document.getElementById('kpi-variance-label');
+      if (diff <= 0) {
+        varLbl.textContent = diff === 0 ? 'Exacto según contrato' : `${Math.abs(diff)} días de holgura`;
+        varLbl.className = 'text-[11px] font-semibold mt-1 text-emerald-600';
+      } else {
+        varLbl.textContent = `+${diff} días sobre plazo`;
+        varLbl.className = 'text-[11px] font-semibold mt-1 text-rose-600';
+      }
+
+      document.getElementById('kpi-calendardays').textContent = sched.calendarDays;
+      document.getElementById('kpi-date-range').textContent = `${formatDateShort(sched.startDate)} al ${formatDateShort(sched.endDate)}`;
+
+      document.getElementById('kpi-nonworkdays').textContent = sched.nonWorkDays;
+      document.getElementById('kpi-weather-count').textContent = `${(proj.exceptions || []).length} incidencias reg.`;
+
+      document.getElementById('kpi-delayed-tasks').textContent = sched.delayedCount;
+      document.getElementById('kpi-inprogress-tasks').textContent = `${sched.inProgressCount} en progreso`;
+
+      document.getElementById('kpi-resources-used').textContent = sched.uniqueResourcesCount;
+      const confSum = document.getElementById('kpi-conflicts-summary');
+      if (projConflicts.length > 0) {
+        confSum.textContent = `⚠️ ${projConflicts.length} cruce(s) de flota`;
+        confSum.className = 'text-[11px] font-bold mt-1 text-rose-600';
+      } else {
+        confSum.textContent = 'Sin superposiciones';
+        confSum.className = 'text-[11px] text-emerald-600 font-semibold mt-1';
+      }
+
+      ['schedule', 'gantt', 'resources', 'calendar', 'executive'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const active = t === appState.activeTab;
+        el.classList.toggle('hidden', !active);
+        btn.classList.toggle('border-fae-orange', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (appState.activeTab === 'schedule') renderScheduleTab(proj, sched);
+      if (appState.activeTab === 'gantt') renderGanttTab(proj, sched);
+      if (appState.activeTab === 'resources') renderResourcesTab();
+      if (appState.activeTab === 'calendar') renderCalendarTab(proj, sched);
+      if (appState.activeTab === 'executive') renderExecutivePreviewTab(proj, sched);
+    }
+
+    function renderHome() {
+      const query = (document.getElementById('home-search').value || '').toLowerCase().trim();
+      const sortBy = document.getElementById('home-sort').value;
+      const { conflicts } = detectAllResourceConflicts();
+
+      let sumProg = 0;
+      let delayedProjects = 0;
+      const enriched = appState.projects.map(p => {
+        const sched = computeProjectSchedule(p);
+        sumProg += sched.overallProgress;
+        if (sched.delayedCount > 0 || sched.totalWorkDays > p.targetDays) delayedProjects++;
+        return { project: p, sched };
+      });
+
+      document.getElementById('home-kpi-total').textContent = appState.projects.length;
+      document.getElementById('home-kpi-avg').textContent = appState.projects.length > 0 ? `${Math.round(sumProg / appState.projects.length)}%` : '0%';
+      document.getElementById('home-kpi-delayed').textContent = delayedProjects;
+      document.getElementById('home-kpi-conflicts').textContent = conflicts.length;
+
+      ['all', 'active', 'delayed', 'completed'].forEach(f => {
+        const btn = document.getElementById(`hfilter-${f}`);
+        const isAct = appState.homeFilter === f;
+        btn.className = isAct
+          ? 'px-3 py-1.5 rounded-md bg-white text-fae-black shadow-sm font-bold'
+          : 'px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900';
+      });
+
+      let filtered = enriched.filter(({ project, sched }) => {
+        const matchQ = !query ||
+          project.name.toLowerCase().includes(query) ||
+          project.client.toLowerCase().includes(query) ||
+          project.code.toLowerCase().includes(query) ||
+          (project.location || '').toLowerCase().includes(query);
+        if (!matchQ) return false;
+
+        if (appState.homeFilter === 'completed') return sched.overallProgress === 100;
+        if (appState.homeFilter === 'delayed') return sched.delayedCount > 0 || sched.totalWorkDays > project.targetDays;
+        if (appState.homeFilter === 'active') return sched.overallProgress < 100;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'progress') return b.sched.overallProgress - a.sched.overallProgress;
+        if (sortBy === 'endDate') return a.sched.endDate.localeCompare(b.sched.endDate);
+        if (sortBy === 'name') return a.project.name.localeCompare(b.project.name);
+        return (b.project.updatedAt || 0) - (a.project.updatedAt || 0);
+      });
+
+      const grid = document.getElementById('home-projects-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200">
+          <p class="text-slate-500 text-sm mb-3">No se encontraron obras con los filtros aplicados.</p>
+          <button onclick="openProjectModal()" class="bg-fae-orange text-white text-xs font-bold px-4 py-2 rounded-lg">+ Crear Nueva Obra</button>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(({ project, sched }) => {
+        const isDone = sched.overallProgress === 100;
+        const isOver = sched.totalWorkDays > project.targetDays || sched.delayedCount > 0;
+        const statusBadge = isDone
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Completada</span>`
+          : (isOver
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Atención / Desvío</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">En Ejecución</span>`);
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden group">
+            <div>
+              <div class="bg-fae-dark px-5 py-3.5 flex items-center justify-between border-b-2 border-fae-orange">
+                <span class="font-mono text-xs font-extrabold text-fae-orange">${escapeHtml(project.code)}</span>
+                ${statusBadge}
+              </div>
+              <div class="p-5">
+                <h3 onclick="openProject('${project.id}')" class="text-base font-extrabold text-slate-900 group-hover:text-fae-orange transition cursor-pointer leading-snug">
+                  ${escapeHtml(project.name)}
+                </h3>
+                <p class="text-xs font-semibold text-slate-600 mt-1">🏢 ${escapeHtml(project.client)}</p>
+                <p class="text-xs text-slate-500 mt-0.5">📍 ${escapeHtml(project.location || 'Sin ubicación especificada')}</p>
+
+                <div class="mt-4">
+                  <div class="flex items-center justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-600">Avance Físico Global</span>
+                    <span class="text-fae-orange">${sched.overallProgress}%</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full ${isDone ? 'bg-emerald-500' : 'bg-fae-orange'}" style="width: ${sched.overallProgress}%"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-xs">
+                  <div class="bg-slate-50 rounded-lg p-2">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Inicio</div>
+                    <div class="font-bold text-slate-800 mt-0.5">${formatDateShort(sched.startDate)}</div>
+                  </div>
+                  <div class="bg-slate-50 rounded-lg p-2">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Fin Est.</div>
+                    <div class="font-bold text-fae-orange mt-0.5">${formatDateShort(sched.endDate)}</div>
+                  </div>
+                  <div class="bg-slate-50 rounded-lg p-2">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Días Háb.</div>
+                    <div class="font-bold text-slate-800 mt-0.5">${sched.totalWorkDays} / ${project.targetDays}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+              <button onclick="openProject('${project.id}')" class="bg-fae-black hover:bg-fae-orange text-white text-xs font-bold px-3.5 py-2 rounded-lg transition flex items-center gap-1.5">
+                <span>Abrir Cronograma</span>
+                <span>→</span>
+              </button>
+              <div class="flex items-center gap-1">
+                <button onclick="exportToPDF('${project.id}')" title="Exportar PDF Cliente" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">PDF</button>
+                <button onclick="exportToExcel('${project.id}')" title="Exportar Excel Formal" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">XLSX</button>
+                <button onclick="duplicateProject('${project.id}')" title="Duplicar Obra" class="p-2 rounded-lg hover:bg-slate-200 text-slate-600 text-xs transition">📋</button>
+                <button onclick="deleteProject('${project.id}')" title="Eliminar Obra" class="p-2 rounded-lg hover:bg-rose-100 text-rose-600 text-xs transition">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScheduleTab(proj, sched) {
+      document.getElementById('schedule-project-title').textContent = `${proj.code} · ${proj.name}`;
+      document.getElementById('schedule-project-meta').textContent = `Cliente: ${proj.client}  ·  Ubicación: ${proj.location || 'N/A'}  ·  Responsable: ${proj.manager || 'Ing. Andrés Eduardo Altuve Pérez'}`;
+
+      const tbody = document.getElementById('schedule-tbody');
+      if (sched.tasks.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 text-sm">No hay etapas cargadas. Haga clic en <strong>+ Agregar Etapa</strong> para comenzar.</td></tr>`;
+        return;
+      }
+
+      let idxCounter = 0;
+      tbody.innerHTML = sched.tasks.map((t, rawIndex) => {
+        if (t.isGroup) {
+          return `
+            <tr class="bg-fae-steel text-white">
+              <td class="py-2.5 px-3 text-center text-xs font-bold text-fae-orange">📁</td>
+              <td colspan="4" class="py-2.5 px-3 font-extrabold text-xs uppercase tracking-wider">
+                ${escapeHtml(t.name)}
+                <span class="ml-2 text-[11px] font-normal text-slate-300">(${formatDateShort(t.startDate)} → ${formatDateShort(t.endDate)})</span>
+              </td>
+              <td class="py-2.5 px-3 text-center text-xs text-slate-300">—</td>
+              <td class="py-2.5 px-3 text-xs text-slate-300 italic">Capítulo agrupador</td>
+              <td class="py-2.5 px-3 text-center">
+                <span class="text-xs font-extrabold text-fae-orange">${t.progress}%</span>
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-white">Capítulo</span>
+              </td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <button onclick="moveTask(${rawIndex}, -1)" title="Subir" class="p-1 text-slate-300 hover:text-white">↑</button>
+                <button onclick="moveTask(${rawIndex}, 1)" title="Bajar" class="p-1 text-slate-300 hover:text-white">↓</button>
+                <button onclick="openTaskModal('${t.id}', true)" title="Editar" class="p-1 text-slate-300 hover:text-fae-orange">✏️</button>
+                <button onclick="deleteTask('${t.id}')" title="Eliminar" class="p-1 text-slate-300 hover:text-rose-400">🗑️</button>
+              </td>
+            </tr>
+          `;
+        }
+
+        idxCounter++;
+        const statusColors = {
+          'Completada': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+          'En Progreso': 'bg-amber-100 text-amber-800 border-amber-300',
+          'Retrasada': 'bg-rose-100 text-rose-800 border-rose-300',
+          'Pendiente': 'bg-slate-100 text-slate-700 border-slate-300'
+        };
+
+        const chipsHtml = (t.resources || []).length > 0
+          ? (t.resources || []).map(rk => {
+              const [cat, nm] = rk.split('::');
+              const st = getCategoryStyle(cat);
+              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${st.badge}">
+                <span>${st.icon}</span><span>${escapeHtml(nm)}</span>
+              </span>`;
+            }).join(' ')
+          : `<span class="text-xs text-slate-400 italic">Sin recursos asignados</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-3 text-center font-mono text-xs font-bold text-slate-500">${idxCounter}</td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">${escapeHtml(t.name)}</div>
+              ${t.notes ? `<div class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${escapeHtml(t.notes)}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 text-center font-mono text-xs text-slate-700">${formatDateShort(t.startDate)}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs font-bold text-slate-900">${formatDateShort(t.endDate)}</td>
+            <td class="py-3 px-3 text-center">
+              <div class="inline-flex items-center border border-slate-300 rounded-lg bg-white overflow-hidden">
+                <button onclick="adjustTaskDuration('${t.id}', -1)" class="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100">-</button>
+                <span class="px-2 text-xs font-extrabold text-slate-800">${t.duration}d</span>
+                <button onclick="adjustTaskDuration('${t.id}', 1)" class="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100">+</button>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center text-xs font-semibold ${t.nonWorkDays > 0 ? 'text-amber-600' : 'text-slate-400'}">
+              ${t.nonWorkDays > 0 ? `+${t.nonWorkDays}d` : '0'}
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex flex-wrap gap-1">${chipsHtml}</div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-2">
+                <input type="range" min="0" max="100" step="5" value="${t.progress}" onchange="quickUpdateProgress('${t.id}', this.value)" class="w-20 accent-fae-orange cursor-pointer" />
+                <span class="text-xs font-extrabold text-slate-800 w-9 text-right">${t.progress}%</span>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <select onchange="quickUpdateStatus('${t.id}', this.value)" class="text-[11px] font-bold rounded-lg px-2 py-1 border cursor-pointer focus:outline-none ${statusColors[t.status] || statusColors['Pendiente']}">
+                <option value="Pendiente" ${t.status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                <option value="En Progreso" ${t.status === 'En Progreso' ? 'selected' : ''}>En Progreso</option>
+                <option value="Completada" ${t.status === 'Completada' ? 'selected' : ''}>Completada</option>
+                <option value="Retrasada" ${t.status === 'Retrasada' ? 'selected' : ''}>Retrasada</option>
+              </select>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button onclick="moveTask(${rawIndex}, -1)" title="Subir" class="p-1 text-slate-400 hover:text-slate-800">↑</button>
+              <button onclick="moveTask(${rawIndex}, 1)" title="Bajar" class="p-1 text-slate-400 hover:text-slate-800">↓</button>
+              <button onclick="openTaskModal('${t.id}', false)" title="Editar Etapa y Recursos" class="p-1 text-slate-500 hover:text-fae-orange">✏️</button>
+              <button onclick="deleteTask('${t.id}')" title="Eliminar Etapa" class="p-1 text-slate-400 hover:text-rose-600">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderGanttTab(proj, sched) {
+      const container = document.getElementById('gantt-container');
+      if (sched.realTasks.length === 0) {
+        container.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">Agregue etapas al cronograma para visualizar el Diagrama de Gantt.</div>`;
+        return;
+      }
+
+      [22, 34, 48].forEach(z => {
+        const b = document.getElementById(`gzoom-${z}`);
+        b.className = appState.ganttZoom === z
+          ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm font-bold'
+          : 'px-2.5 py-1 rounded-md text-slate-700';
+      });
+
+      const colW = appState.ganttZoom;
+      const dates = [];
+      let cur = addDaysRaw(sched.startDate, -1);
+      const limitEnd = addDaysRaw(sched.endDate, 2);
+      let guard = 0;
+      while (cur <= limitEnd && guard < 180) {
+        dates.push(cur);
+        cur = addDaysRaw(cur, 1);
+        guard++;
+      }
+
+      const todayStr = toISODate(new Date());
+      const dayNames = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+
+      let headerCells = dates.map(iso => {
+        const dt = parseISODate(iso);
+        const st = getDayStatus(proj, iso);
+        const isToday = iso === todayStr;
+        let bg = 'bg-fae-dark text-white';
+        if (isToday) bg = 'bg-rose-600 text-white';
+        else if (st.kind === 'vacation') bg = 'bg-purple-700 text-white';
+        else if (st.kind === 'exception') bg = 'bg-sky-700 text-white';
+        else if (st.kind === 'holiday') bg = 'bg-amber-600 text-white';
+        else if (!st.working) bg = 'bg-slate-700 text-slate-300';
+
+        return `<div id="${isToday ? 'gantt-today-col' : ''}" style="width:${colW}px; min-width:${colW}px;" title="${formatDateShort(iso)} - ${st.reason} ${st.detail}" class="border-r border-slate-700 py-1.5 text-center select-none ${bg}">
+          <div class="text-[9px] opacity-80">${dayNames[dt.getDay()]}</div>
+          <div class="text-[10px] font-bold">${iso.slice(8, 10)}/${iso.slice(5, 7)}</div>
+        </div>`;
+      }).join('');
+
+      let rowsHtml = sched.tasks.map((t, idx) => {
+        if (t.isGroup) {
+          return `<div class="flex border-b border-slate-300 bg-fae-steel text-white">
+            <div class="w-64 min-w-[256px] sticky left-0 z-10 bg-fae-steel px-3 py-2 text-xs font-extrabold uppercase truncate border-r border-slate-600">
+              📁 ${escapeHtml(t.name)}
+            </div>
+            <div class="flex">${dates.map(() => `<div style="width:${colW}px; min-width:${colW}px;" class="border-r border-slate-600/40"></div>`).join('')}</div>
+          </div>`;
+        }
+
+        const startIdx = dates.indexOf(t.startDate);
+        const endIdx = dates.indexOf(t.endDate);
+        const barLeft = Math.max(0, startIdx) * colW + 2;
+        const barWidth = Math.max(colW - 4, (endIdx - startIdx + 1) * colW - 4);
+
+        let barBg = 'bg-fae-orange';
+        if (t.status === 'Completada' || t.progress === 100) barBg = 'bg-emerald-500';
+        else if (t.status === 'Retrasada') barBg = 'bg-rose-500';
+        else if (t.status === 'Pendiente') barBg = 'bg-slate-500';
+
+        const bgCells = dates.map(iso => {
+          const st = getDayStatus(proj, iso);
+          const isToday = iso === todayStr;
+          let cellBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+          if (isToday) cellBg = 'bg-rose-50';
+          else if (st.kind === 'vacation') cellBg = 'bg-purple-100/80';
+          else if (st.kind === 'exception') cellBg = 'bg-sky-100/80';
+          else if (st.kind === 'holiday') cellBg = 'bg-amber-100/80';
+          else if (!st.working) cellBg = 'bg-slate-200/70';
+
+          return `<div style="width:${colW}px; min-width:${colW}px;" class="h-10 border-r border-slate-200/80 ${cellBg}"></div>`;
+        }).join('');
+
+        return `<div class="flex border-b border-slate-200 hover:bg-orange-50/30 transition">
+          <div onclick="openTaskModal('${t.id}', false)" title="Clic para editar etapa" class="w-64 min-w-[256px] sticky left-0 z-10 bg-white px-3 py-2 border-r border-slate-300 cursor-pointer hover:text-fae-orange flex flex-col justify-center">
+            <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(t.name)}</div>
+            <div class="text-[10px] text-slate-400">${formatDateShort(t.startDate)} → ${formatDateShort(t.endDate)} (${t.duration}d)</div>
+          </div>
+          <div class="relative flex items-center">
+            ${bgCells}
+            <div onclick="openTaskModal('${t.id}', false)" style="left:${barLeft}px; width:${barWidth}px;" title="${escapeHtml(t.name)} · Avance: ${t.progress}%" class="absolute h-6 rounded-md shadow-sm cursor-pointer overflow-hidden flex items-center px-2 text-[10px] font-extrabold text-white ${barBg} hover:opacity-95 transition">
+              <div style="width:${t.progress}%" class="absolute inset-y-0 left-0 bg-black/20 pointer-events-none"></div>
+              <span class="relative z-10 truncate">${t.progress}% · ${t.duration}d</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="inline-block min-w-full">
+          <div class="flex sticky top-0 z-20">
+            <div class="w-64 min-w-[256px] sticky left-0 z-30 bg-fae-black text-white px-3 py-2 text-xs font-extrabold uppercase flex items-center border-r border-slate-700">
+              Actividad / Etapa
+            </div>
+            <div class="flex">${headerCells}</div>
+          </div>
+          <div>${rowsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderResourcesTab() {
+      const { assignments, conflicts } = detectAllResourceConflicts();
+      const confPanel = document.getElementById('conflicts-panel');
+      const confList = document.getElementById('conflicts-list');
+
+      // Poblar selector de categorías para alta de recursos y filtro
+      const cats = Object.keys(appState.resourceCatalog);
+      const newResCatSel = document.getElementById('new-res-category');
+      const prevNewCat = newResCatSel.value;
+      newResCatSel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+        `<option value="__NEW_CATEGORY__">+ Nueva Categoría...</option>`;
+      if (prevNewCat && (cats.includes(prevNewCat) || prevNewCat === '__NEW_CATEGORY__')) {
+        newResCatSel.value = prevNewCat;
+      }
+      toggleCustomCatInput(newResCatSel.value);
+
+      const filterCatSel = document.getElementById('resource-filter-cat');
+      const prevFilter = filterCatSel.value || 'all';
+      filterCatSel.innerHTML = `<option value="all">Todas las categorías</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      filterCatSel.value = prevFilter;
+
+      if (conflicts.length > 0) {
+        confPanel.classList.remove('hidden');
+        confList.innerHTML = conflicts.map(c => `
+          <li class="bg-white/80 rounded-lg px-3 py-2 border border-rose-200">
+            <strong>[${escapeHtml(c.category)}] ${escapeHtml(c.name)}</strong>: Superposición entre el <strong>${formatDateShort(c.overlapStart)}</strong> y el <strong>${formatDateShort(c.overlapEnd)}</strong> en:
+            <br/>• <em>${escapeHtml(c.a.projectCode)} (${escapeHtml(c.a.projectName)})</em> → "${escapeHtml(c.a.taskName)}"
+            <br/>• <em>${escapeHtml(c.b.projectCode)} (${escapeHtml(c.b.projectName)})</em> → "${escapeHtml(c.b.taskName)}"
+          </li>
+        `).join('');
+      } else {
+        confPanel.classList.add('hidden');
+      }
+
+      // Tarjetas de Catálogo con botón de eliminar recurso / categoría
+      const catGrid = document.getElementById('resources-catalog-grid');
+      catGrid.innerHTML = Object.entries(appState.resourceCatalog).map(([cat, items]) => {
+        const st = getCategoryStyle(cat);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="bg-fae-dark text-white px-4 py-3 flex items-center justify-between border-b-2 border-fae-orange">
+              <div class="font-extrabold text-sm flex items-center gap-2">
+                <span>${st.icon}</span><span>${escapeHtml(cat)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-white/10">${items.length} unid.</span>
+                ${!DEFAULT_RESOURCE_CATALOG[cat] ? `<button onclick="deleteResourceCategory('${escapeHtml(cat)}')" title="Eliminar categoría vacía" class="text-slate-400 hover:text-rose-400 text-xs px-1">🗑️</button>` : ''}
+              </div>
+            </div>
+            <div class="p-4 space-y-2 flex-1">
+              ${items.length === 0 ? `<div class="text-xs text-slate-400 italic py-4 text-center">Sin unidades cargadas en esta categoría.</div>` : ''}
+              ${items.map(item => {
+                const fullKey = `${cat}::${item}`;
+                const countAsig = assignments.filter(a => a.resKey === fullKey).length;
+                const hasConf = conflicts.some(c => c.resKey === fullKey);
+                return `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${hasConf ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200 bg-slate-50'}">
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(item)}">${escapeHtml(item)}</div>
+                      <div class="text-[11px] text-slate-500">${countAsig} asignación(es) activa(s)</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${hasConf
+                        ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-600 text-white">⚠️ Cruce</span>`
+                        : (countAsig > 0
+                          ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">En Obra</span>`
+                          : `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-600">Libre</span>`)}
+                      <button onclick="removeCatalogResource('${escapeHtml(cat)}', '${escapeHtml(item)}')" title="Quitar recurso del catálogo" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-xs">
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Tabla Cronológica
+      const filterCat = document.getElementById('resource-filter-cat').value;
+      const filteredAsig = assignments
+        .filter(a => filterCat === 'all' || a.category === filterCat)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+      const tbody = document.getElementById('resources-timeline-tbody');
+      if (filteredAsig.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No hay asignaciones registradas para esta categoría.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filteredAsig.map(a => {
+        const st = getCategoryStyle(a.category);
+        const isConf = conflicts.some(c => (c.a === a || c.b === a));
+        return `
+          <tr class="${isConf ? 'bg-rose-50/70' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded border text-[11px] font-bold ${st.badge}">${st.icon} ${escapeHtml(a.category)}</span></td>
+            <td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(a.name)}</td>
+            <td class="py-2.5 px-4 text-slate-700 font-semibold">${escapeHtml(a.projectCode)} · ${escapeHtml(a.projectName)}</td>
+            <td class="py-2.5 px-4 text-slate-700">${escapeHtml(a.taskName)}</td>
+            <td class="py-2.5 px-4 text-center font-mono">${formatDateShort(a.startDate)}</td>
+            <td class="py-2.5 px-4 text-center font-mono font-bold">${formatDateShort(a.endDate)}</td>
+            <td class="py-2.5 px-4 text-center">
+              ${isConf
+                ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-600 text-white">⚠️ Superpuesto</span>`
+                : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(a.status)}</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCalendarTab(proj, sched) {
+      const todayIso = toISODate(new Date());
+      const startInput = document.getElementById('exc-date-start');
+      const endInput = document.getElementById('exc-date-end');
+      if (!startInput.value) startInput.value = todayIso;
+      if (!endInput.value) endInput.value = todayIso;
+
+      const excList = document.getElementById('exceptions-list');
+      const excs = (proj.exceptions || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById('exc-total-badge').textContent = `${excs.length} día(s)`;
+
+      if (excs.length === 0) {
+        excList.innerHTML = `<div class="text-xs text-slate-400 italic py-6 text-center">No hay días de lluvia, fuerza mayor, feriados locales ni vacaciones cargados en esta obra.</div>`;
+      } else {
+        excList.innerHTML = excs.map(e => {
+          const tLower = (e.type || '').toLowerCase();
+          let cardClass = 'bg-sky-50 border-sky-200 text-sky-900';
+          let subClass = 'text-sky-700';
+          let icon = '🌧️';
+
+          if (tLower.includes('vacacion')) {
+            cardClass = 'bg-purple-50 border-purple-200 text-purple-900';
+            subClass = 'text-purple-700';
+            icon = '🏖️';
+          } else if (tLower.includes('técnico') || tLower.includes('fuerza')) {
+            cardClass = 'bg-rose-50 border-rose-200 text-rose-900';
+            subClass = 'text-rose-700';
+            icon = '⚠️';
+          } else if (tLower.includes('feriado') || tLower.includes('local')) {
+            cardClass = 'bg-amber-50 border-amber-200 text-amber-900';
+            subClass = 'text-amber-700';
+            icon = '📅';
+          } else if (!tLower.includes('lluvia')) {
+            cardClass = 'bg-slate-100 border-slate-300 text-slate-900';
+            subClass = 'text-slate-600';
+            icon = '📝';
+          }
+
+          return `
+            <div class="flex items-center justify-between p-3 rounded-xl border ${cardClass}">
+              <div>
+                <div class="text-xs font-extrabold">${icon} ${formatDateShort(e.date)} · ${escapeHtml(e.type)}</div>
+                <div class="text-xs ${subClass}">${escapeHtml(e.reason)}</div>
+              </div>
+              <button onclick="removeWeatherException('${e.id}')" title="Eliminar incidencia" class="text-rose-600 hover:bg-rose-100 p-1.5 rounded-lg text-xs font-bold">✕</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const holList = document.getElementById('holidays-list');
+      holList.innerHTML = Object.entries(ARGENTINA_HOLIDAYS).map(([date, name]) => {
+        const inRange = date >= proj.startDate && date <= sched.endDate;
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg border ${inRange ? 'bg-amber-50 border-amber-300 font-bold text-amber-950' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+            <span>${formatDateShort(date)} · ${escapeHtml(name)}</span>
+            ${inRange ? `<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500 text-white">Aplica en Obra</span>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderExecutivePreviewTab(proj, sched) {
+      const charts = generateExecutiveCharts(proj, sched);
+      document.getElementById('preview-chart-bars').src = charts.barsPng;
+      document.getElementById('preview-chart-donuts').src = charts.donutsPng;
+      document.getElementById('preview-chart-gantt').src = charts.ganttPng;
+    }
+
+    /* ============================================================================
+       9. GESTIÓN DINÁMICA DE RECURSOS (AGREGAR / QUITAR) Y EVENTOS
+       ============================================================================ */
+    function toggleCustomCatInput(val) {
+      const inp = document.getElementById('new-res-custom-cat');
+      if (val === '__NEW_CATEGORY__') {
+        inp.classList.remove('hidden');
+        inp.required = true;
+        inp.focus();
+      } else {
+        inp.classList.add('hidden');
+        inp.required = false;
+      }
+    }
+
+    function addCatalogResource(e) {
+      e.preventDefault();
+      const selCat = document.getElementById('new-res-category').value;
+      const customCat = document.getElementById('new-res-custom-cat').value.trim();
+      const name = document.getElementById('new-res-name').value.trim();
+
+      const category = selCat === '__NEW_CATEGORY__' ? customCat : selCat;
+      if (!category || !name) return;
+
+      if (!appState.resourceCatalog[category]) {
+        appState.resourceCatalog[category] = [];
+      }
+      if (appState.resourceCatalog[category].some(x => x.toLowerCase() === name.toLowerCase())) {
+        showToast('Ese recurso ya existe en la categoría seleccionada.', 'error');
+        return;
+      }
+
+      appState.resourceCatalog[category].push(name);
+      document.getElementById('new-res-name').value = '';
+      document.getElementById('new-res-custom-cat').value = '';
+      saveState();
+      renderAll();
+      showToast(`Recurso "${name}" agregado a ${category}.`, 'success');
+    }
+
+    function removeCatalogResource(category, itemName) {
+      const fullKey = `${category}::${itemName}`;
+      // Verificar si está asignado en alguna obra
+      let usedCount = 0;
+      appState.projects.forEach(p => {
+        p.tasks.forEach(t => {
+          if ((t.resources || []).includes(fullKey)) usedCount++;
+        });
+      });
+
+      if (usedCount > 0) {
+        // Remover también de las etapas donde estaba asignado para mantener integridad
+        appState.projects.forEach(p => {
+          p.tasks.forEach(t => {
+            if (Array.isArray(t.resources)) {
+              t.resources = t.resources.filter(r => r !== fullKey);
+            }
+          });
+        });
+      }
+
+      appState.resourceCatalog[category] = (appState.resourceCatalog[category] || []).filter(x => x !== itemName);
+      saveState();
+      renderAll();
+      showToast(`Recurso "${itemName}" quitado del catálogo${usedCount > 0 ? ` (y desvinculado de ${usedCount} etapa/s)` : ''}.`, 'info');
+    }
+
+    function deleteResourceCategory(category) {
+      if ((appState.resourceCatalog[category] || []).length > 0) {
+        showToast('Elimine primero los recursos dentro de la categoría.', 'error');
+        return;
+      }
+      delete appState.resourceCatalog[category];
+      saveState();
+      renderAll();
+      showToast(`Categoría "${category}" eliminada.`, 'info');
+    }
+
+    function quickAddResourceFromModal() {
+      closeTaskModal();
+      setActiveTab('resources');
+      setTimeout(() => {
+        const inp = document.getElementById('new-res-name');
+        if (inp) inp.focus();
+      }, 150);
+    }
+
+    function goHome() {
+      appState.currentView = 'home';
+      saveState();
+      renderAll();
+    }
+
+    function openProject(projectId) {
+      appState.activeProjectId = projectId;
+      appState.currentView = 'project';
+      saveState();
+      renderAll();
+    }
+
+    function switchProject(projectId) {
+      appState.activeProjectId = projectId;
+      appState.currentView = 'project';
+      saveState();
+      renderAll();
+    }
+
+    function setActiveTab(tabName) {
+      appState.activeTab = tabName;
+      saveState();
+      renderAll();
+    }
+
+    function setHomeFilter(f) {
+      appState.homeFilter = f;
+      renderHome();
+    }
+
+    function setGanttZoom(px) {
+      appState.ganttZoom = px;
+      renderAll();
+    }
+
+    function scrollGanttToToday() {
+      const el = document.getElementById('gantt-today-col');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      } else {
+        showToast('La fecha de hoy está fuera del rango visible de esta obra.', 'info');
+      }
+    }
+
+    function updateProjectStartDate(newDate) {
+      if (!newDate) return;
+      const proj = getActiveProject();
+      proj.startDate = newDate;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      showToast('Fecha de inicio actualizada y cronograma recalculado.', 'success');
+    }
+
+    function updateProjectTargetDays(days) {
+      const proj = getActiveProject();
+      proj.targetDays = Math.max(1, parseInt(days, 10) || 1);
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function toggleWorkSaturdays(checked) {
+      const proj = getActiveProject();
+      proj.workSaturdays = checked;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      showToast(checked ? 'Sábados configurados como laborables.' : 'Sábados configurados como no laborables.', 'info');
+    }
+
+    function adjustTaskDuration(taskId, delta) {
+      const proj = getActiveProject();
+      const t = proj.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.duration = Math.max(1, (parseInt(t.duration, 10) || 1) + delta);
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function quickUpdateProgress(taskId, val) {
+      const proj = getActiveProject();
+      const t = proj.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.progress = parseInt(val, 10) || 0;
+      if (t.progress === 100) t.status = 'Completada';
+      else if (t.progress > 0 && t.status === 'Pendiente') t.status = 'En Progreso';
+      else if (t.progress === 0 && t.status === 'Completada') t.status = 'Pendiente';
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function quickUpdateStatus(taskId, newStatus) {
+      const proj = getActiveProject();
+      const t = proj.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.status = newStatus;
+      if (newStatus === 'Completada') t.progress = 100;
+      if (newStatus === 'Pendiente') t.progress = 0;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function moveTask(index, dir) {
+      const proj = getActiveProject();
+      const target = index + dir;
+      if (target < 0 || target >= proj.tasks.length) return;
+      const tmp = proj.tasks[index];
+      proj.tasks[index] = proj.tasks[target];
+      proj.tasks[target] = tmp;
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    }
+
+    function deleteTask(taskId) {
+      const proj = getActiveProject();
+      proj.tasks = proj.tasks.filter(t => t.id !== taskId);
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      showToast('Etapa eliminada del cronograma.', 'info');
+    }
+
+    function quickAddRainToday() {
+      const proj = getActiveProject();
+      const today = toISODate(new Date());
+      if ((proj.exceptions || []).some(e => e.date === today)) {
+        showToast('El día de hoy ya está registrado como no laborable.', 'info');
+        return;
+      }
+      proj.exceptions.push({
+        id: uid(),
+        date: today,
+        type: 'Lluvia / Tormenta',
+        reason: 'Jornada suspendida por precipitaciones en obra'
+      });
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      showToast('Lluvia registrada hoy. Cronograma recalculado automáticamente.', 'success');
+    }
+
+    function syncExcEndDate(startVal) {
+      const endInput = document.getElementById('exc-date-end');
+      if (!endInput.value || endInput.value < startVal) {
+        endInput.value = startVal;
+      }
+    }
+
+    function prefillExceptionReason(typeVal) {
+      const customWrap = document.getElementById('exc-custom-type-wrap');
+      const reasonInput = document.getElementById('exc-reason');
+      customWrap.classList.toggle('hidden', typeVal !== 'Otro Motivo');
+
+      if (!reasonInput.value.trim()) {
+        if (typeVal === 'Vacaciones FAE') reasonInput.placeholder = 'Ej: Receso anual / Vacaciones de personal FAE';
+        else if (typeVal === 'Feriado Local / Administrativo') reasonInput.placeholder = 'Ej: Feriado municipal / Aniversario partido';
+        else if (typeVal === 'Inconveniente Técnico / Fuerza Mayor') reasonInput.placeholder = 'Ej: Corte de suministro eléctrico / Interferencia civil';
+        else reasonInput.placeholder = 'Ej: Precipitaciones impiden izaje seguro con hidrogrúa';
+      }
+    }
+
+    function addWeatherException(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      const startDate = document.getElementById('exc-date-start').value;
+      const endDate = document.getElementById('exc-date-end').value || startDate;
+      const rawType = document.getElementById('exc-type').value;
+      const customType = document.getElementById('exc-custom-type').value.trim();
+      const type = (rawType === 'Otro Motivo' && customType) ? customType : rawType;
+      const reason = document.getElementById('exc-reason').value.trim();
+      if (!startDate || !reason) return;
+
+      const dFrom = startDate <= endDate ? startDate : endDate;
+      const dTo = startDate <= endDate ? endDate : startDate;
+
+      let cur = dFrom;
+      let addedCount = 0;
+      while (cur <= dTo && addedCount < 120) {
+        proj.exceptions = (proj.exceptions || []).filter(x => x.date !== cur);
+        proj.exceptions.push({ id: uid(), date: cur, type, reason });
+        cur = addDaysRaw(cur, 1);
+        addedCount++;
+      }
+
+      proj.updatedAt = Date.now();
+      document.getElementById('exc-reason').value = '';
+      document.getElementById('exc-custom-type').value = '';
+      saveState();
+      renderAll();
+      showToast(`${addedCount} día(s) registrado(s) como "${type}" y fechas desplazadas.`, 'success');
+    }
+
+    function removeWeatherException(id) {
+      const proj = getActiveProject();
+      proj.exceptions = (proj.exceptions || []).filter(e => e.id !== id);
+      proj.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      showToast('Incidencia eliminada.', 'info');
+    }
+
+    /* Modales Obra */
+    function openProjectModal(editProj = null) {
+      const modal = document.getElementById('modal-project');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (editProj) {
+        document.getElementById('modal-project-title').textContent = 'Editar Datos de Obra';
+        document.getElementById('proj-form-id').value = editProj.id;
+        document.getElementById('proj-form-code').value = editProj.code;
+        document.getElementById('proj-form-name').value = editProj.name;
+        document.getElementById('proj-form-client').value = editProj.client;
+        document.getElementById('proj-form-location').value = editProj.location || '';
+        document.getElementById('proj-form-start').value = editProj.startDate;
+        document.getElementById('proj-form-days').value = editProj.targetDays;
+        document.getElementById('proj-form-manager').value = editProj.manager || '';
+        document.getElementById('proj-template-box').classList.add('hidden');
+      } else {
+        document.getElementById('modal-project-title').textContent = 'Crear Nueva Obra FAE';
+        document.getElementById('proj-form-id').value = '';
+        document.getElementById('proj-form-code').value = `OB-${new Date().getFullYear()}-${String(appState.projects.length + 101).padStart(3, '0')}`;
+        document.getElementById('proj-form-name').value = '';
+        document.getElementById('proj-form-client').value = '';
+        document.getElementById('proj-form-location').value = '';
+        document.getElementById('proj-form-start').value = toISODate(new Date());
+        document.getElementById('proj-form-days').value = 30;
+        document.getElementById('proj-form-manager').value = 'Ing. Andrés Eduardo Altuve Pérez';
+        document.getElementById('proj-template-box').classList.remove('hidden');
+      }
+    }
+
+    function openEditProjectModal() {
+      openProjectModal(getActiveProject());
+    }
+
+    function closeProjectModal() {
+      const modal = document.getElementById('modal-project');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveProjectForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('proj-form-id').value;
+      const code = document.getElementById('proj-form-code').value.trim().toUpperCase();
+      const name = document.getElementById('proj-form-name').value.trim();
+      const client = document.getElementById('proj-form-client').value.trim();
+      const location = document.getElementById('proj-form-location').value.trim();
+      const startDate = document.getElementById('proj-form-start').value;
+      const targetDays = parseInt(document.getElementById('proj-form-days').value, 10) || 30;
+      const manager = document.getElementById('proj-form-manager').value.trim();
+
+      if (id) {
+        const proj = appState.projects.find(p => p.id === id);
+        if (proj) {
+          Object.assign(proj, { code, name, client, location, startDate, targetDays, manager, updatedAt: Date.now() });
+        }
+        showToast('Datos de la obra actualizados.', 'success');
+      } else {
+        const useTemplate = document.getElementById('proj-form-template').checked;
+        const newProj = {
+          id: uid(),
+          code,
+          name,
+          client,
+          location,
+          manager,
+          startDate,
+          targetDays,
+          workSaturdays: false,
+          updatedAt: Date.now(),
+          exceptions: [],
+          tasks: useTemplate ? getDefaultTemplateTasks() : []
+        };
+        appState.projects.unshift(newProj);
+        appState.activeProjectId = newProj.id;
+        appState.currentView = 'project';
+        showToast('Nueva obra creada con éxito.', 'success');
+      }
+
+      saveState();
+      closeProjectModal();
+      renderAll();
+    }
+
+    function duplicateProject(projectId) {
+      const orig = appState.projects.find(p => p.id === projectId);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = uid();
+      copy.code = orig.code + '-COP';
+      copy.name = orig.name + ' (Copia)';
+      copy.updatedAt = Date.now();
+      copy.tasks.forEach(t => t.id = uid());
+      appState.projects.unshift(copy);
+      saveState();
+      renderAll();
+      showToast('Obra duplicada correctamente.', 'success');
+    }
+
+    function deleteProject(projectId) {
+      if (appState.projects.length <= 1) {
+        showToast('Debe conservar al menos una obra en el sistema.', 'error');
+        return;
+      }
+      appState.projects = appState.projects.filter(p => p.id !== projectId);
+      if (appState.activeProjectId === projectId) {
+        appState.activeProjectId = appState.projects[0].id;
+      }
+      saveState();
+      renderAll();
+      showToast('Obra eliminada.', 'info');
+    }
+
+    /* Modales Etapa */
+    function openTaskModal(taskId = null, isGroup = false) {
+      const proj = getActiveProject();
+      const task = taskId ? proj.tasks.find(t => t.id === taskId) : null;
+      const groupMode = task ? !!task.isGroup : isGroup;
+
+      document.getElementById('task-form-id').value = task ? task.id : '';
+      document.getElementById('task-form-isgroup').value = groupMode ? 'true' : 'false';
+      document.getElementById('modal-task-title').textContent = groupMode
+        ? (task ? 'Editar Capítulo Agrupador' : 'Nuevo Capítulo Agrupador')
+        : (task ? 'Editar Etapa y Recursos Asignados' : 'Nueva Etapa de Obra');
+
+      document.getElementById('task-form-name').value = task ? task.name : '';
+      document.getElementById('task-form-duration').value = task ? task.duration : 4;
+      document.getElementById('task-form-status').value = task ? task.status : 'Pendiente';
+      document.getElementById('task-form-progress').value = task ? task.progress : 0;
+      document.getElementById('task-form-prog-label').textContent = `${task ? task.progress : 0}%`;
+      document.getElementById('task-form-notes').value = task ? (task.notes || '') : '';
+
+      document.getElementById('task-duration-wrap').classList.toggle('hidden', groupMode);
+      document.getElementById('task-status-wrap').classList.toggle('hidden', groupMode);
+      document.getElementById('task-resources-wrap').classList.toggle('hidden', groupMode);
+
+      const selectedSet = new Set(task ? (task.resources || []) : []);
+      const selContainer = document.getElementById('task-resource-selectors');
+      selContainer.innerHTML = Object.entries(appState.resourceCatalog).map(([cat, items]) => {
+        const st = getCategoryStyle(cat);
+        return `
+          <div>
+            <div class="text-[11px] font-bold text-slate-600 mb-1.5 flex items-center gap-1">
+              <span>${st.icon}</span><span>${escapeHtml(cat)}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${items.map(item => {
+                const fullKey = `${cat}::${item}`;
+                const checked = selectedSet.has(fullKey);
+                return `
+                  <label class="cursor-pointer select-none">
+                    <input type="checkbox" name="task-res" value="${escapeHtml(fullKey)}" ${checked ? 'checked' : ''} class="peer hidden" />
+                    <span class="inline-block px-2.5 py-1 rounded-lg border text-xs font-semibold transition peer-checked:bg-fae-orange peer-checked:text-white peer-checked:border-fae-orange bg-white text-slate-700 border-slate-300 hover:border-fae-orange">
+                      ${escapeHtml(item)}
+                    </span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const modal = document.getElementById('modal-task');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('modal-task');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function syncTaskStatusProgress() {
+      const st = document.getElementById('task-form-status').value;
+      const progInput = document.getElementById('task-form-progress');
+      if (st === 'Completada') progInput.value = 100;
+      else if (st === 'Pendiente') progInput.value = 0;
+      else if (st === 'En Progreso' && Number(progInput.value) === 0) progInput.value = 25;
+      document.getElementById('task-form-prog-label').textContent = progInput.value + '%';
+    }
+
+    function saveTaskForm(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      const id = document.getElementById('task-form-id').value;
+      const isGroup = document.getElementById('task-form-isgroup').value === 'true';
+      const name = document.getElementById('task-form-name').value.trim();
+      const duration = Math.max(1, parseInt(document.getElementById('task-form-duration').value, 10) || 1);
+      const status = document.getElementById('task-form-status').value;
+      const progress = parseInt(document.getElementById('task-form-progress').value, 10) || 0;
+      const notes = document.getElementById('task-form-notes').value.trim();
+      const resources = Array.from(document.querySelectorAll('input[name="task-res"]:checked')).map(el => el.value);
+
+      if (id) {
+        const t = proj.tasks.find(x => x.id === id);
+        if (t) {
+          Object.assign(t, { name, duration, status, progress, notes, resources });
+        }
+        showToast('Etapa actualizada.', 'success');
+      } else {
+        proj.tasks.push({
+          id: uid(),
+          isGroup,
+          name,
+          duration: isGroup ? 0 : duration,
+          status: isGroup ? 'En Progreso' : status,
+          progress: isGroup ? 0 : progress,
+          resources: isGroup ? [] : resources,
+          notes
+        });
+        showToast(isGroup ? 'Capítulo agregado.' : 'Nueva etapa agregada al cronograma.', 'success');
+      }
+
+      proj.updatedAt = Date.now();
+      saveState();
+      closeTaskModal();
+      renderAll();
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        appState.customLogoDataUrl = reader.result;
+        saveState();
+        renderAll();
+        showToast('Logotipo corporativo actualizado para pantalla, PDF y Excel.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function exportAllBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `FAE_Respaldo_Obras_${toISODate(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.', 'success');
+    }
+
+    function importAllBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.projects)) {
+            appState = { ...appState, ...parsed };
+            saveState();
+            renderAll();
+            showToast('Respaldo restaurado correctamente.', 'success');
+          }
+        } catch (err) {
+          showToast('Archivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-fae-black text-white border border-fae-orange'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold pointer-events-auto animate-fade ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
