@@ -218,7 +218,7 @@
         <!-- Exportación Rápida e Impresión (visibles dentro de una Obra activa) -->
         <div id="header-workspace-export-btns" class="hidden flex items-center gap-1.5">
           <button onclick="copySummaryToClipboard()" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
             <span>Copiar Resumen</span>
           </button>
           <button onclick="exportCurrentModuleToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
@@ -3480,7 +3480,7 @@
           <text x="646" y="212" font-family="Inter, sans-serif" font-size="9" font-weight="700" fill="#7DD3FC">Cap. Tracción Q_adm,trac:</text>
           <text x="900" y="212" font-family="Inter, sans-serif" font-size="9.5" font-weight="800" fill="#38BDF8" text-anchor="end">${fmt(s.Q_adm_trac, 1)} t</text>
           <text x="646" y="231" font-family="Inter, sans-serif" font-size="9" font-weight="700" fill="#94A3B8">Demanda Comp. / Trac.:</text>
-          <text x="900" y="231" font-family="Inter, sans-serif" font-size="9" font-weight="800" fill="#FBBF24" text-anchor="end">${fmt(s.P_max_serv, 1)} t / ${fmt(s.T_max_serv, 1)} t</text>
+          <text x="900" y="231" font-family="Inter, sans-serif" font-size="9.5" font-weight="800" fill="#FBBF24" text-anchor="end">${fmt(s.P_max_serv, 1)} t / ${fmt(s.T_max_serv, 1)} t</text>
           <text x="773" y="254" font-family="Inter, sans-serif" font-size="8.5" font-weight="800" fill="${(s.usoGeoMax <= 100 && s.usoTracGeo <= 100) ? '#34D399' : '#FB7185'}" text-anchor="middle">
             ${(s.usoGeoMax <= 100 && s.usoTracGeo <= 100) ? '✔ LONGITUD L SUFICIENTE EN PUNTA Y FUSTE' : '⚠️ AUMENTAR LONGITUD L O DIÁMETRO D'}
           </text>
@@ -5181,15 +5181,23 @@
       const rQTrac = isStrataPil ? (rSumFric + 1) : 0;
       const rQComp = isStrataPil ? (rSumFric + 2) : 0;
 
-      const rowsData = isPil ? [
-        ['Capacidad Axial Pilote (Compresión)', Number(s.P_max_serv.toFixed(2)), 't', isStrataPil ? { formula: `F${rQComp}` } : Number(s.Q_adm.toFixed(2))],
-        ['Tracción / Arrancamiento Suelo (Fricción)', Number(s.T_max_serv.toFixed(2)), 't', isStrataPil ? { formula: `F${rQTrac}` } : Number(s.Q_adm_trac.toFixed(2))],
-        ['Tracción Estructural Acero Pilote (ADN 420)', Number(s.T_max_u.toFixed(2)), 't', Number(s.phiTn_pile_ton.toFixed(2))],
-        ['Punzonado en Cabezal (perímetro d/2)', Number(s.Vu_punch_ton.toFixed(2)), 't', Number(s.phiVc_punch_ton.toFixed(2))],
-        ['Corte Unidireccional Cabezal (dist. d)', Number(s.Vu_shear_ton.toFixed(2)), 't', Number(s.phiVc_shear_ton.toFixed(2))],
-        ['Armadura Longitudinal Pilote (As)', Number(s.As_pile_req.toFixed(2)), 'cm²', Number(s.As_pile_prov.toFixed(2))],
-        ['Armadura Tensores Cabezal (As máx)', Number(Math.max(s.Asx_req, s.Asy_req).toFixed(2)), 'cm²', Number(Math.min(s.Asx_prov, s.Asy_prov).toFixed(2))]
-      ] : [
+      const rowsData = isPil ? (
+        s.hasCap ? [
+          ['Capacidad Axial Pilote (Compresión)', Number(s.P_max_serv.toFixed(2)), 't', isStrataPil ? { formula: `F${rQComp}` } : Number(s.Q_adm.toFixed(2))],
+          ['Tracción / Arrancamiento Suelo (Fricción)', Number(s.T_max_serv.toFixed(2)), 't', isStrataPil ? { formula: `F${rQTrac}` } : Number(s.Q_adm_trac.toFixed(2))],
+          ['Tracción Estructural Acero Pilote (ADN 420)', Number(s.T_max_u.toFixed(2)), 't', Number(s.phiTn_pile_ton.toFixed(2))],
+          ['Punzonado en Cabezal (perímetro d/2)', Number(s.Vu_punch_ton.toFixed(2)), 't', Number(s.phiVc_punch_ton.toFixed(2))],
+          ['Corte Unidireccional Cabezal (dist. d)', Number(s.Vu_shear_ton.toFixed(2)), 't', Number(s.phiVc_shear_ton.toFixed(2))],
+          ['Armadura Longitudinal Pilote (As)', Number(s.As_pile_req.toFixed(2)), 'cm²', Number(s.As_pile_prov.toFixed(2))],
+          ['Armadura Tensores Cabezal (As máx)', Number(Math.max(s.Asx_req, s.Asy_req).toFixed(2)), 'cm²', Number(Math.min(s.Asx_prov, s.Asy_prov).toFixed(2))]
+        ] : [
+          ['Capacidad Axial Pilote (Compresión)', Number(s.P_max_serv.toFixed(2)), 't', isStrataPil ? { formula: `F${rQComp}` } : Number(s.Q_adm.toFixed(2))],
+          ['Tracción / Arrancamiento Suelo (Fricción)', Number(s.T_max_serv.toFixed(2)), 't', isStrataPil ? { formula: `F${rQTrac}` } : Number(s.Q_adm_trac.toFixed(2))],
+          ['Compresión Estructural Pilote (ELU)', Number(s.P_max_u.toFixed(2)), 't', Number(s.phiPn_ton.toFixed(2))],
+          ['Tracción Estructural Acero Pilote (ADN 420)', Number(s.T_max_u.toFixed(2)), 't', Number(s.phiTn_pile_ton.toFixed(2))],
+          ['Armadura Longitudinal Pilote (As)', Number(s.As_pile_req.toFixed(2)), 'cm²', Number(s.As_pile_prov.toFixed(2))]
+        ]
+      ) : [
         ['Tensión Admisible Terreno (Servicio)', Number(s.sigmaMaxKgCm2.toFixed(3)), 'kg/cm²', Number(s.sigmaAdmKgCm2.toFixed(3))],
         ['Punzonado Bidireccional (perímetro d/2)', Number(s.Vu_punch_ton.toFixed(2)), 't', Number(s.phiVc_punch_ton.toFixed(2))],
         ['Corte Unidireccional Viga (dist. d)', Number(s.Vu_shear_gov.toFixed(2)), 't', Number(s.phiVc_shear_gov.toFixed(2))],
@@ -5617,10 +5625,17 @@
               ${isPil ? `
                 <tr><td>Capacidad Portante Pilote (Compresión)</td><td style="text-align:center;">${fmt(s.P_max_serv, 1)} t</td><td style="text-align:center;">${fmt(s.Q_adm, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoGeoMax, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoGeoMax <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
                 <tr><td>Tracción / Arrancamiento Suelo (Viento)</td><td style="text-align:center;">${fmt(s.T_max_serv, 1)} t</td><td style="text-align:center;">${fmt(s.Q_adm_trac, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoTracGeo, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoTracGeo <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
+                ${!s.hasCap ? `
+                  <tr><td>Capacidad Estructural Pilote (Compresión ELU)</td><td style="text-align:center;">${fmt(s.P_max_u, 1)} t</td><td style="text-align:center;">${fmt(s.phiPn_ton, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoPileStruct, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoPileStruct <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
+                ` : ''}
                 <tr><td>Tracción Estructural Acero Pilote (ADN 420)</td><td style="text-align:center;">${fmt(s.T_max_u, 1)} t</td><td style="text-align:center;">${fmt(s.phiTn_pile_ton, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoTracSteel, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoTracSteel <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
-                <tr><td>Punzonado Cabezal (perímetro d/2)</td><td style="text-align:center;">${fmt(s.Vu_punch_ton, 1)} t</td><td style="text-align:center;">${fmt(s.phiVc_punch_ton, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoPunch, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoPunch <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
-                <tr><td>Corte Unidireccional Cabezal (dist. d)</td><td style="text-align:center;">${fmt(s.Vu_shear_ton, 1)} t</td><td style="text-align:center;">${fmt(s.phiVc_shear_ton, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoShear, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoShear <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
-                <tr><td>Armadura Pilote y Tensores Cabezal</td><td style="text-align:center;">${s.barQty}Ø${s.barDia} / Ø${s.capDiaX} c/${s.capSepX}</td><td style="text-align:center;">ρ=${fmt(s.rho_pile, 2)}% (≥0,50%)</td><td style="text-align:center; font-weight:700;">${fmt(s.usoRebarMax, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoRebarMax <= 100 ? 'VERIFICA' : 'INSUF.'}</td></tr>
+                ${s.hasCap ? `
+                  <tr><td>Punzonado Cabezal (perímetro d/2)</td><td style="text-align:center;">${fmt(s.Vu_punch_ton, 1)} t</td><td style="text-align:center;">${fmt(s.phiVc_punch_ton, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoPunch, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoPunch <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
+                  <tr><td>Corte Unidireccional Cabezal (dist. d)</td><td style="text-align:center;">${fmt(s.Vu_shear_ton, 1)} t</td><td style="text-align:center;">${fmt(s.phiVc_shear_ton, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoShear, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoShear <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
+                  <tr><td>Armadura Pilote y Tensores Cabezal</td><td style="text-align:center;">${s.barQty}Ø${s.barDia} / Ø${s.capDiaX} c/${s.capSepX}</td><td style="text-align:center;">ρ=${fmt(s.rho_pile, 2)}% (≥0,50%)</td><td style="text-align:center; font-weight:700;">${fmt(s.usoRebarMax, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoRebarMax <= 100 ? 'VERIFICA' : 'INSUF.'}</td></tr>
+                ` : `
+                  <tr><td>Armadura Longitudinal y Estribos Pilote</td><td style="text-align:center;">${s.barQty}Ø${s.barDia} + Est. Ø${s.stirrupDia} c/${s.stirrupSep}</td><td style="text-align:center;">ρ=${fmt(s.rho_pile, 2)}% (≥0,50%)</td><td style="text-align:center; font-weight:700;">${fmt(s.usoRebarMax, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoRebarMax <= 100 ? 'VERIFICA' : 'INSUF.'}</td></tr>
+                `}
               ` : `
                 <tr><td>Tensión Admisible Terreno</td><td style="text-align:center;">${fmt(s.sigmaMaxKgCm2, 2)} kg/cm²</td><td style="text-align:center;">${fmt(s.sigmaAdmKgCm2, 2)} kg/cm²</td><td style="text-align:center; font-weight:700;">${fmt(s.usoSoil, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoSoil <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
                 <tr><td>Punzonado Bidireccional (d/2)</td><td style="text-align:center;">${fmt(s.Vu_punch_ton, 1)} t</td><td style="text-align:center;">${fmt(s.phiVc_punch_ton, 1)} t</td><td style="text-align:center; font-weight:700;">${fmt(s.usoPunch, 0)}%</td><td style="text-align:center; font-weight:700;">${s.usoPunch <= 100 ? 'VERIFICA' : 'EXCEDE'}</td></tr>
