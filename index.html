@@ -609,7 +609,7 @@
     </header>
 
     <div class="section-intro">
-      <span>Herramientas de Cálculo y Producción (7)</span>
+      <span>Herramientas de Cálculo y Producción (<span id="apps-count">8</span>)</span>
     </div>
 
     <main class="grid-apps">
@@ -879,6 +879,24 @@
         frame.src = construirUrlConResponsable(appActualUrl, sesion ? sesion.nombreCompleto : '');
       }, 60);
     }
+
+    /* =====================================================================
+       CONTEO AUTOMÁTICO DE APLICACIONES EN EL MENÚ
+       ===================================================================== */
+    function actualizarContadorApps() {
+      const contenedorApps = document.querySelector('.grid-apps');
+      const contadorEl = document.getElementById('apps-count');
+      if (!contenedorApps || !contadorEl) return;
+
+      const tarjetas = Array.from(contenedorApps.querySelectorAll('.app-btn'));
+      const visibles = tarjetas.filter(
+        (btn) => !btn.hidden && btn.style.display !== 'none'
+      );
+
+      contadorEl.textContent = visibles.length;
+    }
+
+    document.addEventListener('DOMContentLoaded', actualizarContadorApps);
 
     window.addEventListener('popstate', function () {
       if (document.getElementById('visor').style.display === 'flex') {
