@@ -40,6 +40,110 @@
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #64748B; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+
+    /* =====================================================================
+       ESTILOS DEL SISTEMA DE NOTAS Y AYUDA PRÁCTICA (UX)
+       Se integra sobre la estética FAE existente sin alterar el layout base
+       ===================================================================== */
+    .fae-help-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      min-width: 15px;
+      border-radius: 9999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1;
+      vertical-align: middle;
+      margin-left: 4px;
+      cursor: pointer;
+      border: 1px solid #CBD5E1;
+      background-color: #F1F5F9;
+      color: #475569;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      font-family: 'Inter', sans-serif;
+      text-transform: none;
+      letter-spacing: 0;
+      padding: 0;
+    }
+    .fae-help-btn:hover,
+    .fae-help-btn:focus-visible,
+    .fae-help-btn[aria-expanded="true"] {
+      background-color: #F36F13;
+      border-color: #F36F13;
+      color: #FFFFFF;
+      transform: scale(1.08);
+      outline: none;
+    }
+    /* Variante para fondos oscuros (header, encabezados de tabla, totales, modales) */
+    .fae-help-btn--dark {
+      background-color: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #E2E8F0;
+    }
+    .fae-help-btn--dark:hover,
+    .fae-help-btn--dark:focus-visible,
+    .fae-help-btn--dark[aria-expanded="true"] {
+      background-color: #F36F13;
+      border-color: #F36F13;
+      color: #FFFFFF;
+    }
+    /* Fondo suave solo visible en móvil cuando el popover se fija */
+    #fae-help-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 12, 14, 0.45);
+      backdrop-filter: blur(1px);
+      z-index: 68;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+    #fae-help-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    /* Popover flotante de ayuda (siempre por encima de modales y tablas con scroll) */
+    #fae-help-popover {
+      position: fixed;
+      z-index: 70;
+      width: 348px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 14px;
+      box-shadow: 0 20px 45px -10px rgba(11, 12, 14, 0.32), 0 4px 12px rgba(11, 12, 14, 0.10);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    #fae-help-popover.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    #fae-help-popover.is-mobile {
+      left: 12px !important;
+      right: 12px !important;
+      bottom: 12px !important;
+      top: auto !important;
+      width: auto !important;
+      max-width: none !important;
+      max-height: 78vh;
+    }
+    .fae-help-body {
+      overflow-y: auto;
+    }
+    .fae-help-body::-webkit-scrollbar { width: 6px; }
+    .fae-help-body::-webkit-scrollbar-track { background: #F1F5F9; }
+    .fae-help-body::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -79,6 +183,7 @@
         <div class="flex items-center bg-fae-dark border border-fae-border rounded-lg px-2.5 py-1.5">
           <label for="project-select" class="text-[11px] uppercase tracking-wider text-slate-400 mr-2 font-semibold">Obra:</label>
           <select id="project-select" onchange="switchProject(this.value)" class="bg-transparent text-white text-sm font-semibold focus:outline-none max-w-[170px] sm:max-w-[220px] truncate cursor-pointer"></select>
+          <button type="button" class="fae-help-btn fae-help-btn--dark mr-1" data-help-key="project-select" aria-label="Ayuda sobre Selector de Obra">?</button>
           <button onclick="openProjectModal()" title="Nueva Planilla de Obra" class="ml-2 bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-bold px-2 py-1 rounded transition">+ Nueva</button>
           <button onclick="openEditProjectModal()" title="Editar Datos de la Obra" class="ml-1 text-slate-400 hover:text-white p-1 rounded transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -89,20 +194,25 @@
         <div class="flex items-center bg-fae-dark border border-fae-border rounded-lg px-2.5 py-1.5">
           <label for="project-date" class="text-[11px] uppercase tracking-wider text-slate-400 mr-2 font-semibold">Fecha:</label>
           <input type="date" id="project-date" onchange="updateProjectDate(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-semibold focus:outline-none [color-scheme:dark]" />
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="project-date" aria-label="Ayuda sobre Fecha">?</button>
         </div>
 
         <!-- Diámetros Rápidos -->
         <div class="hidden xl:flex items-center bg-fae-steel/80 border border-fae-border rounded-lg px-3 py-1.5 gap-2">
           <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Hierro Liso:</span>
           <span id="header-diam-badge" class="text-xs font-extrabold text-fae-orange">Ø 16 mm</span>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="header-diam-badge" aria-label="Ayuda sobre Indicador de Diámetro">?</button>
         </div>
 
         <!-- Logo Personalizado -->
-        <label title="Cargar logotipo propio (PNG/JPG)" class="cursor-pointer bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-2.5 py-2 rounded-lg transition flex items-center gap-1.5">
-          <span>🖼️</span>
-          <span class="hidden lg:inline">Logo</span>
-          <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
-        </label>
+        <div class="flex items-center gap-0.5">
+          <label title="Cargar logotipo propio (PNG/JPG)" class="cursor-pointer bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-2.5 py-2 rounded-lg transition flex items-center gap-1.5">
+            <span>🖼️</span>
+            <span class="hidden lg:inline">Logo</span>
+            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+          </label>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="logo-upload" aria-label="Ayuda sobre Logo Personalizado">?</button>
+        </div>
 
         <!-- Exportación Ejecutiva -->
         <div class="flex items-center gap-1.5">
@@ -110,22 +220,30 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <span>PDF Formal</span>
           </button>
-          <button id="btn-export-excel" onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="export-pdf" aria-label="Ayuda sobre Exportar PDF Formal">?</button>
+          <button id="btn-export-excel" onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 ml-1">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <span>Excel Formal</span>
           </button>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="export-excel" aria-label="Ayuda sobre Exportar Excel Formal">?</button>
         </div>
       </div>
 
       <!-- Botón Acción en Home -->
       <div id="home-header-actions" class="hidden items-center gap-2">
-        <button onclick="exportAllBackup()" class="bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
-          💾 Respaldo JSON
-        </button>
-        <label class="cursor-pointer bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
-          📂 Restaurar JSON
-          <input type="file" accept=".json" onchange="importAllBackup(event)" class="hidden" />
-        </label>
+        <div class="flex items-center gap-0.5">
+          <button onclick="exportAllBackup()" class="bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
+            💾 Respaldo JSON
+          </button>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="backup-export" aria-label="Ayuda sobre Respaldo JSON">?</button>
+        </div>
+        <div class="flex items-center gap-0.5">
+          <label class="cursor-pointer bg-fae-dark hover:bg-fae-steel border border-fae-border text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
+            📂 Restaurar JSON
+            <input type="file" accept=".json" onchange="importAllBackup(event)" class="hidden" />
+          </label>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="backup-import" aria-label="Ayuda sobre Restaurar JSON">?</button>
+        </div>
         <button onclick="openProjectModal()" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
           <span>+ Nueva Obra</span>
         </button>
@@ -175,19 +293,19 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
             <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
               <div id="home-kpi-total" class="text-2xl font-extrabold text-white">0</div>
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Obras Guardadas</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold inline-flex items-center justify-center">Obras Guardadas <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="home-kpi-total" aria-label="Ayuda sobre Obras Guardadas">?</button></div>
             </div>
             <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
               <div id="home-kpi-tensores" class="text-2xl font-extrabold text-fae-orange">0</div>
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Tensores Totales</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold inline-flex items-center justify-center">Tensores Totales <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="home-kpi-tensores" aria-label="Ayuda sobre Tensores Totales">?</button></div>
             </div>
             <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
               <div id="home-kpi-meters" class="text-2xl font-extrabold text-emerald-400">0 m</div>
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Hierro Liso Total</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold inline-flex items-center justify-center">Hierro Liso Total <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="home-kpi-meters" aria-label="Ayuda sobre Hierro Liso Total">?</button></div>
             </div>
             <div class="bg-fae-black/60 border border-fae-border rounded-xl p-3 text-center">
               <div id="home-kpi-weight" class="text-2xl font-extrabold text-sky-400">0 kg</div>
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Peso Estimado</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold inline-flex items-center justify-center">Peso Estimado <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="home-kpi-weight" aria-label="Ayuda sobre Peso Estimado">?</button></div>
             </div>
           </div>
         </div>
@@ -195,16 +313,20 @@
 
       <!-- Barra de Búsqueda -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div class="relative flex-1">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <input type="text" id="home-search" oninput="renderHome()" placeholder="Buscar obra por código, nombre, cliente o ubicación..." class="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-fae-orange" />
+        <div class="relative flex-1 flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="home-search" oninput="renderHome()" placeholder="Buscar obra por código, nombre, cliente o ubicación..." class="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-fae-orange" />
+          </div>
+          <button type="button" class="fae-help-btn" data-help-key="home-search" aria-label="Ayuda sobre Buscador de Obras">?</button>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           <select id="home-sort" onchange="renderHome()" class="text-xs font-semibold border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-none focus:border-fae-orange">
             <option value="recent">Orden: Más reciente</option>
             <option value="tensores">Orden: Mayor cantidad de tensores</option>
             <option value="name">Orden: Alfabético</option>
           </select>
+          <button type="button" class="fae-help-btn" data-help-key="home-sort" aria-label="Ayuda sobre Ordenar Obras">?</button>
         </div>
       </div>
 
@@ -216,7 +338,10 @@
     <section id="project-kpi-strip" class="hidden mb-6">
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Tensores</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Total Tensores</span>
+            <button type="button" class="fae-help-btn" data-help-key="kpi-total-qty" aria-label="Ayuda sobre Total Tensores">?</button>
+          </div>
           <div class="flex items-baseline gap-2 mt-1">
             <span id="kpi-total-qty" class="text-2xl font-extrabold text-fae-orange">0</span>
             <span class="text-xs font-semibold text-slate-500">unid.</span>
@@ -225,7 +350,10 @@
         </div>
 
         <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hierro Liso a Cortar</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Hierro Liso a Cortar</span>
+            <button type="button" class="fae-help-btn" data-help-key="kpi-total-cut-m" aria-label="Ayuda sobre Hierro Liso a Cortar">?</button>
+          </div>
           <div class="flex items-baseline gap-1.5 mt-1">
             <span id="kpi-total-cut-m" class="text-2xl font-extrabold text-slate-800">0.00</span>
             <span class="text-xs font-semibold text-slate-500">m</span>
@@ -234,7 +362,10 @@
         </div>
 
         <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Long. Terminada Total</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Long. Terminada Total</span>
+            <button type="button" class="fae-help-btn" data-help-key="kpi-total-fin-m" aria-label="Ayuda sobre Longitud Terminada Total">?</button>
+          </div>
           <div class="flex items-baseline gap-1.5 mt-1">
             <span id="kpi-total-fin-m" class="text-2xl font-extrabold text-slate-800">0.00</span>
             <span class="text-xs font-semibold text-slate-500">m</span>
@@ -243,7 +374,10 @@
         </div>
 
         <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Peso Hierro Liso</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Peso Hierro Liso</span>
+            <button type="button" class="fae-help-btn" data-help-key="kpi-total-weight" aria-label="Ayuda sobre Peso Hierro Liso">?</button>
+          </div>
           <div class="flex items-baseline gap-1.5 mt-1">
             <span id="kpi-total-weight" class="text-2xl font-extrabold text-indigo-600">0.0</span>
             <span class="text-xs font-semibold text-slate-500">kg</span>
@@ -252,7 +386,10 @@
         </div>
 
         <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Puntas Roscadas</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Puntas Roscadas</span>
+            <button type="button" class="fae-help-btn" data-help-key="kpi-threaded-ends" aria-label="Ayuda sobre Puntas Roscadas">?</button>
+          </div>
           <div class="flex items-baseline gap-1.5 mt-1">
             <span id="kpi-threaded-ends" class="text-2xl font-extrabold text-amber-600">0</span>
             <span class="text-xs font-semibold text-slate-500">extremos</span>
@@ -261,7 +398,10 @@
         </div>
 
         <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cota Transversal (C)</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Cota Transversal (C)</span>
+            <button type="button" class="fae-help-btn" data-help-key="kpi-c-sample" aria-label="Ayuda sobre Cota Transversal C">?</button>
+          </div>
           <div class="flex items-baseline gap-1.5 mt-1">
             <span id="kpi-c-sample" class="text-2xl font-extrabold text-slate-800">7970</span>
             <span class="text-xs font-semibold text-slate-500">mm</span>
@@ -292,7 +432,7 @@
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-fae-orange">1. Especificación de Tensor y Roscado</div>
                 <div class="grid grid-cols-3 gap-3">
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Redondo Liso Ø (mm)</label>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Redondo Liso Ø (mm)<button type="button" class="fae-help-btn" data-help-key="param-diam-liso" aria-label="Ayuda sobre Redondo Liso">?</button></label>
                     <select id="param-diam-liso" onchange="updateGlobalParam('diamLiso', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-extrabold bg-white focus:outline-none focus:border-fae-orange">
                       <option value="12">Ø 12 mm</option>
                       <option value="14">Ø 14 mm</option>
@@ -304,7 +444,7 @@
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Ø Roscado (mm)</label>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Ø Roscado (mm)<button type="button" class="fae-help-btn" data-help-key="param-diam-roscado" aria-label="Ayuda sobre Diámetro Roscado">?</button></label>
                     <select id="param-diam-roscado" onchange="updateGlobalParam('diamRoscado', this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-extrabold bg-white focus:outline-none focus:border-fae-orange">
                       <option value="12">Ø 1/2" (12.70 mm)</option>
                       <option value="14">Ø 9/16" (14.29 mm)</option>
@@ -317,12 +457,12 @@
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1" title="Longitud de roscado libre sin soldar por cada extremo del tensor">Long. Roscado Libre (mm)</label>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1" title="Longitud de roscado libre sin soldar por cada extremo del tensor">Long. Roscado Libre (mm)<button type="button" class="fae-help-btn" data-help-key="param-long-roscado" aria-label="Ayuda sobre Longitud Roscado Libre">?</button></label>
                     <input type="number" id="param-long-roscado" min="0" max="1000" step="5" onchange="updateGlobalParam('longRoscadoLibre', this.value)" class="w-full border border-sky-300 bg-sky-50/70 rounded-lg px-2.5 py-2 text-xs font-extrabold text-sky-900 focus:outline-none focus:border-fae-orange" />
                   </div>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1" title="Solape de rosca soldada sobre el hierro liso (para referencia de corte de varilla roscada)">Long. Roscado Soldado en Hierro Liso (mm/extremo)</label>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1" title="Solape de rosca soldada sobre el hierro liso (para referencia de corte de varilla roscada)">Long. Roscado Soldado en Hierro Liso (mm/extremo)<button type="button" class="fae-help-btn" data-help-key="param-roscado-soldado" aria-label="Ayuda sobre Longitud Roscado Soldado">?</button></label>
                   <input type="number" id="param-roscado-soldado" min="0" max="500" step="5" onchange="updateGlobalParam('longRoscadoSoldado', this.value)" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-fae-orange" />
                 </div>
               </div>
@@ -332,20 +472,20 @@
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">2. Geometría de Perfil de Viga y Cartabón (Esquema)</div>
                 <div class="grid grid-cols-3 gap-3">
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">ALAS Perfil (mm)</label>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">ALAS Perfil (mm)<button type="button" class="fae-help-btn" data-help-key="param-alas" aria-label="Ayuda sobre ALAS Perfil">?</button></label>
                     <input type="number" id="param-alas" min="0" max="2000" step="5" onchange="updateGlobalParam('alasMm', this.value)" class="w-full border border-sky-300 bg-sky-50/80 rounded-lg px-2.5 py-2 text-xs font-extrabold text-sky-900 focus:outline-none focus:border-fae-orange" />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">ALMA Perfil (mm)</label>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">ALMA Perfil (mm)<button type="button" class="fae-help-btn" data-help-key="param-alma" aria-label="Ayuda sobre ALMA Perfil">?</button></label>
                     <input type="number" id="param-alma" min="0" max="4000" step="10" onchange="updateGlobalParam('almaMm', this.value)" class="w-full border border-sky-300 bg-sky-50/80 rounded-lg px-2.5 py-2 text-xs font-extrabold text-sky-900 focus:outline-none focus:border-fae-orange" />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1" title="Centro de agujero cartabón desde filo de ala">Centro Agujero Cartabón (mm)</label>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1" title="Centro de agujero cartabón desde filo de ala">Centro Agujero Cartabón (mm)<button type="button" class="fae-help-btn" data-help-key="param-cartabon" aria-label="Ayuda sobre Centro Agujero Cartabón">?</button></label>
                     <input type="number" id="param-cartabon" min="0" max="500" step="1" onchange="updateGlobalParam('centroCartabonMm', this.value)" class="w-full border border-sky-300 bg-sky-50/80 rounded-lg px-2.5 py-2 text-xs font-extrabold text-sky-900 focus:outline-none focus:border-fae-orange" />
                   </div>
                 </div>
                 <div class="text-[11px] text-slate-600 bg-white/80 rounded-lg p-2.5 border border-amber-200/70 leading-relaxed">
-                  <strong>Fórmula Geométrica Aplicada:</strong><br/>
+                  <strong>Fórmula Geométrica Aplicada:<button type="button" class="fae-help-btn" data-help-key="formula-box" aria-label="Ayuda sobre Fórmulas Geométricas">?</button></strong><br/>
                   • <code>C = Distancia entre ejes − ALAS − (2 × Centro Cartabón)</code><br/>
                   • <code>L_terminada = √( C² + D² )</code><br/>
                   • <code>L_cortar_liso = L_terminada − (2 × Long. Roscado Libre)</code>
@@ -363,12 +503,13 @@
         <div class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
           <div class="bg-fae-dark text-white px-5 py-3.5 border-b-2 border-fae-orange flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-extrabold uppercase tracking-wider">Esquema Geométrico de Replanteo y Detalle de Extremo</h2>
+              <h2 class="text-sm font-extrabold uppercase tracking-wider flex items-center">Esquema Geométrico de Replanteo y Detalle de Extremo <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="scheme-canvas" aria-label="Ayuda sobre Esquema Geométrico">?</button></h2>
               <p class="text-[11px] text-slate-400">Representación técnica dinámica incluida en las exportaciones Excel y PDF</p>
             </div>
             <div class="flex items-center gap-2">
               <label class="text-[11px] text-slate-300 font-semibold">Visualizar Fila:</label>
               <select id="scheme-row-selector" onchange="renderGeometricPreview()" class="bg-fae-steel text-white text-xs font-bold rounded-lg px-2.5 py-1 border border-fae-border focus:outline-none focus:border-fae-orange"></select>
+              <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="scheme-row-selector" aria-label="Ayuda sobre Selector de Fila del Esquema">?</button>
             </div>
           </div>
           <div class="p-4 bg-slate-50 flex-1 flex items-center justify-center">
@@ -398,15 +539,15 @@
           <table class="w-full text-left border-collapse min-w-[1160px]">
             <thead>
               <tr class="bg-fae-dark text-white text-[11px] uppercase tracking-wider">
-                <th class="py-3 px-3 w-12 text-center">#</th>
-                <th class="py-3 px-3 w-36">Posición / Ejes</th>
-                <th class="py-3 px-3 w-36 text-center">Medida entre Ejes (mm)</th>
-                <th class="py-3 px-3 w-44 text-center bg-fae-steel">Medida Centros Agujeros<br/><span class="text-[9px] text-fae-orange">(Entre Ejes Vigas) [C]</span></th>
-                <th class="py-3 px-3 w-44 text-center">Medida Centros Agujeros<br/><span class="text-[9px] text-slate-300">(Sentido de la Viga) [D]</span></th>
-                <th class="py-3 px-3 w-44 text-center bg-fae-steel">Medida Terminada Tensor<br/><span class="text-[9px] text-emerald-400">(Liso + Roscado) (mm)</span></th>
-                <th class="py-3 px-3 w-44 text-center bg-fae-steel">Medida a Cortar<br/><span class="text-[9px] text-amber-400">(Hierro Liso) (mm)</span></th>
-                <th class="py-3 px-3 w-28 text-center">Cantidad<br/><span class="text-[9px] text-slate-300">(Unid.)</span></th>
-                <th class="py-3 px-3 w-32 text-center">Total Hierro<br/><span class="text-[9px] text-slate-300">(m)</span></th>
+                <th class="py-3 px-3 w-12 text-center"><span class="whitespace-nowrap">#<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-index" aria-label="Ayuda sobre Número de Fila">?</button></span></th>
+                <th class="py-3 px-3 w-36"><span class="whitespace-nowrap">Posición / Ejes<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-pos" aria-label="Ayuda sobre Posición o Ejes">?</button></span></th>
+                <th class="py-3 px-3 w-36 text-center">Medida entre Ejes (mm)<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-dist-ejes" aria-label="Ayuda sobre Medida entre Ejes">?</button></th>
+                <th class="py-3 px-3 w-44 text-center bg-fae-steel">Medida Centros Agujeros<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-c" aria-label="Ayuda sobre Cota C entre Vigas">?</button><br/><span class="text-[9px] text-fae-orange">(Entre Ejes Vigas) [C]</span></th>
+                <th class="py-3 px-3 w-44 text-center">Medida Centros Agujeros<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-d" aria-label="Ayuda sobre Cota D Sentido Viga">?</button><br/><span class="text-[9px] text-slate-300">(Sentido de la Viga) [D]</span></th>
+                <th class="py-3 px-3 w-44 text-center bg-fae-steel">Medida Terminada Tensor<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-fin" aria-label="Ayuda sobre Medida Terminada Tensor">?</button><br/><span class="text-[9px] text-emerald-400">(Liso + Roscado) (mm)</span></th>
+                <th class="py-3 px-3 w-44 text-center bg-fae-steel">Medida a Cortar<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-cut" aria-label="Ayuda sobre Medida a Cortar Hierro Liso">?</button><br/><span class="text-[9px] text-amber-400">(Hierro Liso) (mm)</span></th>
+                <th class="py-3 px-3 w-28 text-center">Cantidad<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-qty" aria-label="Ayuda sobre Cantidad de Tensores">?</button><br/><span class="text-[9px] text-slate-300">(Unid.)</span></th>
+                <th class="py-3 px-3 w-32 text-center">Total Hierro<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="col-total-m" aria-label="Ayuda sobre Total Hierro en metros">?</button><br/><span class="text-[9px] text-slate-300">(m)</span></th>
                 <th class="py-3 px-3 w-28 text-right">Acciones</th>
               </tr>
             </thead>
@@ -427,13 +568,15 @@
             <p class="text-xs text-slate-500">Cálculo automático de aprovechamiento de barras estándar de 12 m (considerando 3 mm de pérdida por corte de sierra/disco) y listado de puntas roscadas.</p>
           </div>
           <div class="flex items-center gap-3">
-            <div class="bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 text-xs">
+            <div class="bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 text-xs flex items-center gap-1">
               <span class="text-slate-500">Largo Barra Comercial:</span>
               <strong class="text-slate-900 ml-1">12.000 mm</strong>
+              <button type="button" class="fae-help-btn" data-help-key="cut-stock-len" aria-label="Ayuda sobre Largo Barra Comercial">?</button>
             </div>
-            <div class="bg-fae-orangeLight px-3 py-2 rounded-xl border border-fae-orange/30 text-xs">
+            <div class="bg-fae-orangeLight px-3 py-2 rounded-xl border border-fae-orange/30 text-xs flex items-center gap-1">
               <span class="text-slate-700">Barras Requeridas:</span>
               <strong id="cut-summary-bars" class="text-fae-orange ml-1 text-sm">0</strong>
+              <button type="button" class="fae-help-btn" data-help-key="cut-summary-bars" aria-label="Ayuda sobre Barras Requeridas">?</button>
             </div>
           </div>
         </div>
@@ -463,17 +606,17 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">1. Esquema Geométrico de Cálculo y Detalle de Tensor</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3 flex items-center">1. Esquema Geométrico de Cálculo y Detalle de Tensor <button type="button" class="fae-help-btn" data-help-key="exec-scheme" aria-label="Ayuda sobre Gráfico de Esquema Geométrico">?</button></h3>
             <img id="preview-chart-scheme" alt="Esquema Geométrico" class="w-full rounded-lg border border-slate-200 bg-white shadow-sm" />
           </div>
           <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">2. Comparativa de Longitudes Terminadas vs. Corte Liso (mm)</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3 flex items-center">2. Comparativa de Longitudes Terminadas vs. Corte Liso (mm) <button type="button" class="fae-help-btn" data-help-key="exec-bars" aria-label="Ayuda sobre Comparativa de Longitudes">?</button></h3>
             <img id="preview-chart-bars" alt="Gráfico Longitudes" class="w-full rounded-lg border border-slate-200 bg-white shadow-sm" />
           </div>
         </div>
 
         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">3. Distribución de Metros y Cantidad por Tramo / Posición</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3 flex items-center">3. Distribución de Metros y Cantidad por Tramo / Posición <button type="button" class="fae-help-btn" data-help-key="exec-dist" aria-label="Ayuda sobre Distribución de Metros y Cantidad">?</button></h3>
           <img id="preview-chart-dist" alt="Gráfico Distribución" class="w-full rounded-lg border border-slate-200 bg-white shadow-sm" />
         </div>
       </div>
@@ -499,39 +642,42 @@
         <input type="hidden" id="proj-form-id" />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Código Obra</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Código Obra<button type="button" class="fae-help-btn" data-help-key="proj-form-code" aria-label="Ayuda sobre Código de Obra">?</button></label>
             <input type="text" id="proj-form-code" required placeholder="OB-2026-01" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:border-fae-orange" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de la Obra *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de la Obra *<button type="button" class="fae-help-btn" data-help-key="proj-form-name" aria-label="Ayuda sobre Nombre de Obra">?</button></label>
             <input type="text" id="proj-form-name" required placeholder="Ej: Nave Industrial Estructura Reticulada" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Comitente *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Comitente *<button type="button" class="fae-help-btn" data-help-key="proj-form-client" aria-label="Ayuda sobre Cliente">?</button></label>
             <input type="text" id="proj-form-client" required placeholder="Ej: Cliente Industrial S.A." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación<button type="button" class="fae-help-btn" data-help-key="proj-form-location" aria-label="Ayuda sobre Ubicación">?</button></label>
             <input type="text" id="proj-form-location" placeholder="Ej: Buenos Aires" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Planilla *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Planilla *<button type="button" class="fae-help-btn" data-help-key="proj-form-date" aria-label="Ayuda sobre Fecha Planilla">?</button></label>
             <input type="date" id="proj-form-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Responsable Técnico</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Responsable Técnico<button type="button" class="fae-help-btn" data-help-key="proj-form-manager" aria-label="Ayuda sobre Responsable Técnico">?</button></label>
             <input type="text" id="proj-form-manager" placeholder="Ing. Andrés Eduardo Altuve Pérez" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-fae-orange" />
           </div>
         </div>
         <div id="proj-template-box" class="bg-fae-orangeLight border border-fae-orange/30 rounded-xl p-3">
-          <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
-            <input type="checkbox" id="proj-form-template" checked class="accent-fae-orange w-4 h-4 rounded" />
-            <span>Cargar datos iniciales de Planilla Base (EJES 1-2 y EJES 2-7 · 8350 mm)</span>
-          </label>
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
+              <input type="checkbox" id="proj-form-template" checked class="accent-fae-orange w-4 h-4 rounded" />
+              <span>Cargar datos iniciales de Planilla Base (EJES 1-2 y EJES 2-7 · 8350 mm)</span>
+            </label>
+            <button type="button" class="fae-help-btn shrink-0" data-help-key="proj-form-template" aria-label="Ayuda sobre Datos Iniciales de Planilla Base">?</button>
+          </div>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
           <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
@@ -553,23 +699,23 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Posición / Tramo de Ejes *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Posición / Tramo de Ejes *<button type="button" class="fae-help-btn" data-help-key="tensor-form-pos" aria-label="Ayuda sobre Posición de Tensor">?</button></label>
             <input type="text" id="tensor-form-pos" required placeholder="Ej: EJES 1-2" list="positions-datalist" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold uppercase focus:outline-none focus:border-fae-orange" />
             <datalist id="positions-datalist"></datalist>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Distancia entre Ejes de Vigas (mm) *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Distancia entre Ejes de Vigas (mm) *<button type="button" class="fae-help-btn" data-help-key="tensor-form-ejes" aria-label="Ayuda sobre Distancia entre Ejes">?</button></label>
             <input type="number" id="tensor-form-ejes" min="100" max="50000" step="1" value="8350" required oninput="updateModalLivePreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:border-fae-orange" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Medida Centros Agujeros Sentido Viga [D] (mm) *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Medida Centros Agujeros Sentido Viga [D] (mm) *<button type="button" class="fae-help-btn" data-help-key="tensor-form-viga" aria-label="Ayuda sobre Medida Sentido Viga D">?</button></label>
             <input type="number" id="tensor-form-viga" min="100" max="50000" step="1" value="5160" required oninput="updateModalLivePreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:border-fae-orange" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Cantidad de Tensores (Unid.) *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cantidad de Tensores (Unid.) *<button type="button" class="fae-help-btn" data-help-key="tensor-form-qty" aria-label="Ayuda sobre Cantidad de Tensores">?</button></label>
             <input type="number" id="tensor-form-qty" min="1" max="9999" step="1" value="2" required oninput="updateModalLivePreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:border-fae-orange" />
           </div>
         </div>
@@ -577,15 +723,15 @@
         <!-- Previsualización instantánea del cálculo geométrico -->
         <div class="bg-slate-900 text-white rounded-xl p-3.5 border border-slate-700 grid grid-cols-3 gap-2 text-center">
           <div>
-            <div class="text-[10px] uppercase text-slate-400">Entre Agujeros Vigas [C]</div>
+            <div class="text-[10px] uppercase text-slate-400">Entre Agujeros Vigas [C]<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="modal-prev-c" aria-label="Ayuda sobre Vista Previa C">?</button></div>
             <div id="modal-prev-c" class="text-sm font-extrabold text-fae-orange mt-0.5">7970 mm</div>
           </div>
           <div>
-            <div class="text-[10px] uppercase text-slate-400">Medida Terminada</div>
+            <div class="text-[10px] uppercase text-slate-400">Medida Terminada<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="modal-prev-fin" aria-label="Ayuda sobre Vista Previa Medida Terminada">?</button></div>
             <div id="modal-prev-fin" class="text-sm font-extrabold text-emerald-400 mt-0.5">9494.6 mm</div>
           </div>
           <div>
-            <div class="text-[10px] uppercase text-slate-400">Corte Hierro Liso</div>
+            <div class="text-[10px] uppercase text-slate-400">Corte Hierro Liso<button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="modal-prev-cut" aria-label="Ayuda sobre Vista Previa Corte Hierro Liso">?</button></div>
             <div id="modal-prev-cut" class="text-sm font-extrabold text-amber-400 mt-0.5">9294.6 mm</div>
           </div>
         </div>
@@ -595,6 +741,44 @@
           <button type="submit" class="px-5 py-2 rounded-lg text-xs font-bold bg-fae-orange hover:bg-fae-orangeHover text-white shadow">Guardar Tensor</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== POPOVER GLOBAL DE AYUDA PRÁCTICA (UX) ==================== -->
+  <div id="fae-help-backdrop" aria-hidden="true"></div>
+  <div id="fae-help-popover" role="dialog" aria-modal="false" aria-labelledby="fae-help-title" aria-hidden="true">
+    <div class="bg-fae-black text-white px-4 py-3 border-b-2 border-fae-orange flex items-start justify-between gap-3 shrink-0">
+      <div>
+        <div class="flex items-center gap-1.5 mb-0.5">
+          <span id="fae-help-badge" class="inline-block text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-fae-orange/20 text-fae-orange border border-fae-orange/40">AYUDA</span>
+        </div>
+        <h4 id="fae-help-title" class="text-xs sm:text-sm font-extrabold leading-snug text-white">Guía del campo</h4>
+      </div>
+      <button type="button" id="fae-help-close" class="text-slate-400 hover:text-white text-xl leading-none px-1 -mt-0.5 focus:outline-none" aria-label="Cerrar ayuda">&times;</button>
+    </div>
+    <div class="fae-help-body p-4 space-y-3 text-xs text-slate-700 leading-relaxed">
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
+          <span>💡</span> <span>Qué es y para qué sirve</span>
+        </div>
+        <p id="fae-help-what" class="text-slate-700"></p>
+      </div>
+      <div class="pt-2 border-t border-slate-100">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 mb-1.5 flex items-center gap-1">
+          <span>📋</span> <span>Paso a paso</span>
+        </div>
+        <ol id="fae-help-steps" class="list-decimal list-inside space-y-1 text-slate-700"></ol>
+      </div>
+      <div class="bg-fae-orangeLight border-l-4 border-fae-orange rounded-r-lg p-2.5">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-fae-orangeHover mb-0.5 flex items-center gap-1">
+          <span>🛠️</span> <span>Plan B (si no tienes el dato o dudas)</span>
+        </div>
+        <p id="fae-help-planb" class="text-slate-800 text-[11.5px] leading-snug"></p>
+      </div>
+    </div>
+    <div class="px-4 py-1.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-400 flex items-center justify-between shrink-0">
+      <span>Guía práctica · FAE Estructuras</span>
+      <span>Esc o clic fuera para cerrar</span>
     </div>
   </div>
 
@@ -1480,9 +1664,6 @@
         ws1.getRow(4).height = 8;
 
         // Fila 5 y 6: Parámetros Constructivos Editables (Enlazados por fórmula a toda la tabla)
-        // K5 = Redondo liso D (mm) | K6 = Ø Roscado (mm)
-        // M5 = Longitud Roscado Libre sin soldar (mm) | M6 = Longitud Roscado Soldado en Liso (mm)
-        // K8 = ALAS (mm) | K9 = ALMA (mm) | K10 = Centro agujero cartabón desde filo ala (mm)
         const r5 = ws1.getRow(5); r5.height = 22;
         r5.getCell(1).value = 'Redondo liso, D (mm):';
         r5.getCell(2).value = Number(proj.diamLiso) || 16;
@@ -2140,15 +2321,15 @@
 
               <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-xs">
                 <div class="bg-slate-50 rounded-lg p-2">
-                  <div class="text-[10px] text-slate-400 uppercase font-bold">Tensores</div>
+                  <div class="text-[10px] text-slate-400 uppercase font-bold inline-flex items-center justify-center">Tensores<button type="button" class="fae-help-btn" data-help-key="home-card-tensores" aria-label="Ayuda sobre Tensores de la obra">?</button></div>
                   <div class="font-extrabold text-slate-800 mt-0.5">${summary.totalQty} u.</div>
                 </div>
                 <div class="bg-slate-50 rounded-lg p-2">
-                  <div class="text-[10px] text-slate-400 uppercase font-bold">Hierro Liso</div>
+                  <div class="text-[10px] text-slate-400 uppercase font-bold inline-flex items-center justify-center">Hierro Liso<button type="button" class="fae-help-btn" data-help-key="home-card-liso" aria-label="Ayuda sobre Hierro Liso de la obra">?</button></div>
                   <div class="font-extrabold text-fae-orange mt-0.5">${fmtNum(summary.totalCutM, 2)} m</div>
                 </div>
                 <div class="bg-slate-50 rounded-lg p-2">
-                  <div class="text-[10px] text-slate-400 uppercase font-bold">Barras 12m</div>
+                  <div class="text-[10px] text-slate-400 uppercase font-bold inline-flex items-center justify-center">Barras 12m<button type="button" class="fae-help-btn" data-help-key="home-card-barras" aria-label="Ayuda sobre Barras de 12m de la obra">?</button></div>
                   <div class="font-extrabold text-emerald-700 mt-0.5">${summary.cuttingPlan.totalBars} b.</div>
                 </div>
               </div>
@@ -2245,6 +2426,7 @@
         <tr>
           <td colspan="7" class="py-3 px-4 text-right uppercase tracking-wider text-slate-300">
             Totales Generales de Obra (Hierro Liso Ø ${proj.diamLiso} mm · ${fmtNum(summary.totalWeightKg, 1)} kg):
+            <button type="button" class="fae-help-btn fae-help-btn--dark" data-help-key="tfoot-totals" aria-label="Ayuda sobre Totales Generales">?</button>
           </td>
           <td class="py-3 px-3 text-center text-fae-orange text-sm">${summary.totalQty} unid.</td>
           <td class="py-3 px-3 text-center text-emerald-400 text-sm">${fmtNum(summary.totalCutM, 2)} m</td>
@@ -2286,8 +2468,9 @@
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50">
             <div class="flex flex-wrap items-center justify-between text-xs mb-2">
               <span class="font-extrabold text-slate-900">Barra Comercial #${idx + 1} (12.000 mm · Ø ${proj.diamLiso} mm)</span>
-              <span class="text-slate-600">
+              <span class="text-slate-600 inline-flex items-center flex-wrap gap-0.5">
                 Utilizado: <strong>${fmtNum(b.used, 0)} mm</strong> · Despunte sobrante: <strong class="${b.waste > 2000 ? 'text-emerald-700' : 'text-slate-500'}">${fmtNum(b.waste, 0)} mm</strong>
+                <button type="button" class="fae-help-btn" data-help-key="cut-bar-detail" aria-label="Ayuda sobre Despunte y Utilizado de Barra">?</button>
               </span>
             </div>
             <div class="w-full h-7 bg-slate-200 rounded-lg overflow-hidden flex">
@@ -2664,6 +2847,862 @@
       loadState();
       renderAll();
     });
+
+    /* ============================================================================
+       8. SISTEMA DE NOTAS Y AYUDA PRÁCTICA (UX)
+       Módulo independiente: no altera ni interfiere con ninguna función previa.
+       Cada entrada contiene: badge, title, what, steps[], planB.
+       ============================================================================ */
+    const HELP_GUIDES = {
+      /* --- BARRA SUPERIOR (HEADER) --- */
+      'project-select': {
+        badge: 'CONTROL',
+        title: 'Selector de Obra Activa',
+        what: 'Te permite cambiar rápidamente entre las distintas planillas de obras guardadas en este navegador sin volver al inicio.',
+        steps: [
+          'Haz clic en el menú desplegable y elige el código o nombre de la obra.',
+          'Todos los cálculos, esquemas, gráficos y exportaciones se actualizarán al instante.',
+          'Si quieres editar el nombre o cliente, usa el ícono de lápiz a la derecha.'
+        ],
+        planB: 'Si no ves tu obra, pulsa "+ Nueva" para crearla o revisa en "Inicio / Obras" si la respaldaste en un archivo JSON.'
+      },
+      'project-date': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Fecha de la Planilla',
+        what: 'Registra la fecha de emisión o última revisión del cómputo de tensores. Aparece impresa en el encabezado del PDF y Excel formal.',
+        steps: [
+          'Haz clic en el campo y selecciona día, mes y año desde el calendario.',
+          'Se guarda automáticamente apenas eliges la fecha.'
+        ],
+        planB: 'Si no tienes una fecha específica de entrega o emisión, deja la fecha de hoy. Es el criterio estándar para trazabilidad en taller.'
+      },
+      'header-diam-badge': {
+        badge: 'INDICADOR',
+        title: 'Resumen Rápido de Diámetros',
+        what: 'Muestra de un vistazo qué diámetro de barra lisa y de extremo roscado está activo en la obra actual para evitar confusiones antes de exportar.',
+        steps: [
+          'Solo lectura: lee los valores que elegiste en el bloque "1. Especificación de Tensor y Roscado".',
+          'Verifica que coincida con la orden de compra o plano antes de mandar a cortar.'
+        ],
+        planB: 'Si dudas qué diámetro usar, revisa la pestaña "Planilla de Cálculo" → "Redondo Liso Ø". El valor base habitual en naves estándar es Ø 16 mm.'
+      },
+      'logo-upload': {
+        badge: 'PERSONALIZACIÓN',
+        title: 'Cargar Logotipo Propio',
+        what: 'Reemplaza el logo de FAE por tu propio logotipo en pantalla, en los planos PDF y en las hojas de Excel que exportes.',
+        steps: [
+          'Haz clic en "Logo" y selecciona una imagen desde tu equipo (PNG o JPG).',
+          'Se recomienda fondo transparente o negro/oscuro para que resalte bien en el encabezado.',
+          'El cambio se guarda automáticamente en el navegador.'
+        ],
+        planB: 'Si no tienes el logo a mano en buena calidad, deja el logo FAE predeterminado; es nítido, vectorial y no deforma al imprimir.'
+      },
+      'export-pdf': {
+        badge: 'ENTREGABLE',
+        title: 'Exportar PDF Formal (A4)',
+        what: 'Genera un informe técnico listo para imprimir o enviar a taller/cliente con tabla de corte, KPIs, esquema geométrico, gráficos y bloque de firmas.',
+        steps: [
+          'Confirma que la tabla no tenga filas vacías ni medidas en cero.',
+          'Haz clic en "PDF Formal" y espera unos segundos mientras se arma el archivo.',
+          'Abre el PDF descargado para verificar que las medidas y totales sean legibles.'
+        ],
+        planB: 'Si no se descarga o aparece un aviso, revisa que tu navegador permita descargas y que tengas conexión a internet (la librería PDF se carga al abrir la app).'
+      },
+      'export-excel': {
+        badge: 'ENTREGABLE',
+        title: 'Exportar Excel Formal (.xlsx)',
+        what: 'Descarga un libro de Excel profesional con dos hojas: el listado con fórmulas vivas (editables) y el despiece de barras de 12 m con gráficos incrustados.',
+        steps: [
+          'Verifica los parámetros de perfil y filas antes de exportar.',
+          'Haz clic en "Excel Formal".',
+          'En Excel podrás editar las celdas celestes y los resultados se recalcularán solos.'
+        ],
+        planB: 'Si en el visor web de Excel no ves los totales actualizados, ábrelo en Microsoft Excel / LibreOffice y habilita la edición para forzar el recálculo.'
+      },
+      'backup-export': {
+        badge: 'RESPALDO',
+        title: 'Respaldo JSON (Todas las Obras)',
+        what: 'Descarga una copia de seguridad completa con todas tus obras, configuraciones y logo personalizado en un archivo .json ligero.',
+        steps: [
+          'Haz clic en "Respaldo JSON".',
+          'Guarda el archivo en una carpeta segura, Drive o correo.'
+        ],
+        planB: 'Como los datos se guardan solo en este navegador, te conviene hacer un respaldo JSON al terminar cada jornada o antes de borrar el historial.'
+      },
+      'backup-import': {
+        badge: 'RESTAURACIÓN',
+        title: 'Restaurar JSON',
+        what: 'Recupera todas las obras guardadas previamente en un archivo de respaldo .json (por ejemplo, si cambiaste de PC o navegador).',
+        steps: [
+          'Haz clic en "Restaurar JSON".',
+          'Elige el archivo "FAE_Respaldo_Tensores_...json" descargado antes.',
+          'Las obras se cargarán y aparecerán en la grilla principal.'
+        ],
+        planB: 'Ojo: restaurar reemplaza la lista actual con la del archivo. Si no estás seguro, haz primero un "Respaldo JSON" de lo que tienes abierto.'
+      },
+
+      /* --- VISTA HOME MULTI-OBRA --- */
+      'home-kpi-total': {
+        badge: 'INDICADOR GLOBAL',
+        title: 'Obras Guardadas',
+        what: 'Cantidad total de planillas de obras almacenadas actualmente en tu navegador.',
+        steps: [
+          'Sube en +1 cada vez que creas o duplicas una obra.',
+          'Solo cuenta los proyectos de este equipo/navegador.'
+        ],
+        planB: 'Si el número aparece en 1 y esperabas más obras, usa "Restaurar JSON" para traer tu último respaldo.'
+      },
+      'home-kpi-tensores': {
+        badge: 'INDICADOR GLOBAL',
+        title: 'Tensores Totales',
+        what: 'Suma de todas las unidades de tensores sumando todas tus obras guardadas (útil para medir volumen global de taller).',
+        steps: [
+          'Se calcula automáticamente sumando la columna "Cantidad" de cada obra.'
+        ],
+        planB: 'Si necesitas el total de una sola obra, no mires este número: entra a esa obra con "Abrir Planilla".'
+      },
+      'home-kpi-meters': {
+        badge: 'INDICADOR GLOBAL',
+        title: 'Hierro Liso Total (m)',
+        what: 'Metros lineales totales de redondo liso a cortar entre todas las obras registradas.',
+        steps: [
+          'Surge de multiplicar la medida de corte de cada tensor por su cantidad y sumar todas las obras.',
+          'No incluye puntas roscadas ni despuntes de barra de 12 m.'
+        ],
+        planB: 'Para compras reales, recuerda sumar siempre el margen de despunte que ves en la pestaña "Optimización de Corte" de cada obra.'
+      },
+      'home-kpi-weight': {
+        badge: 'INDICADOR GLOBAL',
+        title: 'Peso Estimado Total (kg)',
+        what: 'Peso teórico en kilogramos del hierro liso de todas las obras, según el diámetro cargado en cada una.',
+        steps: [
+          'Se calcula automáticamente usando la densidad del acero (7.850 kg/m³).'
+        ],
+        planB: 'Usa este valor para estimar flete o presupuesto rápido; para remitos oficiales pide el peso real en balanza o lista del proveedor.'
+      },
+      'home-search': {
+        badge: 'FILTRO',
+        title: 'Buscador de Obras',
+        what: 'Filtra en tiempo real las tarjetas de obra por código, nombre, cliente o ubicación.',
+        steps: [
+          'Escribe una palabra clave (por ejemplo "Nave", "OB-2026" o el nombre del cliente).',
+          'No distingue mayúsculas ni minúsculas.',
+          'Borra el texto para volver a ver todas.'
+        ],
+        planB: 'Si no aparece nada, prueba buscando solo 2 o 3 letras del código o limpia la barra por completo.'
+      },
+      'home-sort': {
+        badge: 'FILTRO',
+        title: 'Orden de las Obras',
+        what: 'Cambia el orden en el que se muestran las tarjetas de proyectos en pantalla.',
+        steps: [
+          '"Más reciente": muestra primero la última obra que editaste.',
+          '"Mayor cantidad de tensores": prioriza las obras más grandes.',
+          '"Alfabético": ordena de la A a la Z por nombre.'
+        ],
+        planB: 'Deja "Más reciente" si trabajas sobre una o dos obras activas al día.'
+      },
+      'home-card-tensores': {
+        badge: 'RESUMEN OBRA',
+        title: 'Tensores de esta Obra',
+        what: 'Total de barras tensoras individuales que deben fabricarse en este proyecto.',
+        steps: [
+          'Cuenta cada diagonal por separado (un cruce en X completo son 2 tensores).'
+        ],
+        planB: 'Si ves un número impar y tus cruces son en X, revisa la cantidad cargada dentro de la planilla.'
+      },
+      'home-card-liso': {
+        badge: 'RESUMEN OBRA',
+        title: 'Hierro Liso Neto (m)',
+        what: 'Metros exactos de barra lisa necesarios para cortar todos los tensores de esta obra (sin sobrantes).',
+        steps: [
+          'Sirve como referencia rápida de consumo neto de material.'
+        ],
+        planB: 'No compres exactamente este metraje: compra según el número de "Barras 12m" que figura al lado.'
+      },
+      'home-card-barras': {
+        badge: 'RESUMEN OBRA',
+        title: 'Barras Comerciales de 12 m',
+        what: 'Cantidad real de barras estándar de 12.000 mm que hay que retirar o comprar optimizando los cortes.',
+        steps: [
+          'El algoritmo acomoda piezas grandes y chicas en barras de 12 m restando 3 mm por corte de disco.'
+        ],
+        planB: 'Si algún tensor supera los 12 m de largo, aparecerá asignado a una barra propia; deberás prever empalme o barra especial.'
+      },
+
+      /* --- PANEL KPI OBRA ACTIVA --- */
+      'kpi-total-qty': {
+        badge: 'DATO CALCULADO',
+        title: 'Total Tensores (unid.)',
+        what: 'Suma total de tensores individuales a fabricar en la obra activa y cuántos tramos/ítems distintos la componen.',
+        steps: [
+          'Se actualiza solo cuando agregas filas o cambias cantidades con los botones − / +.',
+          'Úsalo para controlar que no te falte ningún cruce en X del plano de cubierta.'
+        ],
+        planB: 'Tip rápido: cuenta en planta cuántos paños llevan cruce en X y multiplica por 2; debe coincidir con este total.'
+      },
+      'kpi-total-cut-m': {
+        badge: 'DATO CALCULADO',
+        title: 'Hierro Liso a Cortar (m)',
+        what: 'Longitud neta total de hierro redondo liso que saldrá de la sierra, descontando las puntas roscadas.',
+        steps: [
+          'Comprueba debajo cuántas barras comerciales de 12 m pide y el % de aprovechamiento.',
+          'Cuanto más alto sea el % de aprovechamiento, menos chatarra generas.'
+        ],
+        planB: 'Si el aprovechamiento baja del 70%, revisa en la pestaña "Optimización de Corte" si hay sobrantes largos reutilizables para otros elementos de obra.'
+      },
+      'kpi-total-fin-m': {
+        badge: 'DATO CALCULADO',
+        title: 'Longitud Terminada Total (m)',
+        what: 'Suma de los largos finales de todos los tensores ya con sus extremos roscados soldados (de centro a centro de agujero).',
+        steps: [
+          'Debajo verás cuántos metros corresponden al total de roscado libre (sin soldar).'
+        ],
+        planB: 'Este dato no se usa para cortar el hierro liso; sirve para control de montaje, transporte o cálculo de pintura/galvanizado.'
+      },
+      'kpi-total-weight': {
+        badge: 'DATO CALCULADO',
+        title: 'Peso Hierro Liso (kg)',
+        what: 'Peso teórico total del acero redondo liso de los tramos netos a cortar, más el peso lineal por metro del diámetro elegido.',
+        steps: [
+          'Si cambias "Redondo Liso Ø" en los parámetros, este peso se recalcula al instante.',
+          'Recuerda que no incluye el peso de varillas roscadas, tuercas ni arandelas.'
+        ],
+        planB: 'Para estimar compra en barra completa de 12 m, multiplica: (N.º barras de 12m) × 12 × (kg/m indicado aquí abajo).'
+      },
+      'kpi-threaded-ends': {
+        badge: 'DATO CALCULADO',
+        title: 'Puntas Roscadas (extremos)',
+        what: 'Cantidad total de extremos roscados a preparar y soldar. Siempre es el doble de la cantidad de tensores (2 por barra).',
+        steps: [
+          'Úsalo para pedir varillas roscadas, tuercas (o contratuercas) y arandelas.',
+          'Ejemplo: 13 tensores = 26 puntas roscadas = mínimo 26 tuercas + 26 arandelas (o el doble si usas doble tuerca).'
+        ],
+        planB: 'Compra siempre un 5%–10% extra de tuercas y arandelas para cubrir pérdidas en obra o montaje en altura.'
+      },
+      'kpi-c-sample': {
+        badge: 'DATO CALCULADO',
+        title: 'Cota Transversal [C] (de referencia)',
+        what: 'Muestra la distancia real entre centros de agujeros entre vigas [C] tomada de la primera fila de la tabla, junto al resumen del perfil.',
+        steps: [
+          'Sirve como chequeo visual rápido después de modificar ALAS, ALMA o Cartabón.',
+          'Si distintas filas tienen diferente "Medida entre Ejes", mira cada valor [C] en su fila de la tabla.'
+        ],
+        planB: 'Si este valor te da 0 o menor a lo esperado, revisa que no hayas puesto ALAS o Cartabón en centímetros en vez de milímetros.'
+      },
+
+      /* --- PESTAÑA 1: PARÁMETROS CONSTRUCTIVOS --- */
+      'param-diam-liso': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Redondo Liso Ø (mm)',
+        what: 'Diámetro de la barra de acero lisa que forma el cuerpo central del tensor. Define el peso lineal (kg/m) y el consumo de material.',
+        steps: [
+          'Consulta el plano estructural o la memoria de cálculo (ej.: "tensores Ø16", "barra lisa Ø20").',
+          'Selecciona el diámetro en milímetros desde la lista.',
+          'El cambio actualiza al instante el peso total, el esquema y los reportes.'
+        ],
+        planB: 'Si no tienes el plano de cálculo a mano, Ø 16 mm es el diámetro más usado en naves industriales medianas (cargas livianas/medias); Ø 12 o 14 mm en tinglados chicos y Ø 20 mm en luces grandes.'
+      },
+      'param-diam-roscado': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Ø Roscado (mm / pulgadas)',
+        what: 'Diámetro de la punta o varilla roscada que se suelda en ambos extremos del redondo liso para vincular y tesar el tensor en el cartabón.',
+        steps: [
+          'Revisa la rosca especificada en obra (suele venir en pulgadas: 5/8", 3/4", etc.).',
+          'Elígela igual o un escalón mayor que el hierro liso para que el fondo de filete no quede más débil que la barra.'
+        ],
+        planB: 'Si no tienes el dato confirmado, iguala el diámetro al redondo liso (ej.: liso Ø 16 mm → roscado 5/8" / 15.88 mm). Si usas diámetros mayores a 1", confirma la medida exacta en mm en la orden de compra.'
+      },
+      'param-long-roscado': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Long. Roscado Libre (mm)',
+        what: 'Largo de rosca que queda sobresaliendo sin soldar en cada extremo del tensor. La app lo descuenta dos veces de la medida terminada para saber cuánto cortar de hierro liso.',
+        steps: [
+          'Mide en el detalle constructivo desde el tope del hierro liso hasta el centro del agujero/tuerca de montaje.',
+          'Cárgala en milímetros por UN solo extremo (el cálculo multiplica × 2 automáticamente).'
+        ],
+        planB: 'Si todavía no está definido el detalle de taller, usa 100 mm por lado (valor estándar de la planilla base). Permite buen margen para tuerca, arandela y ajuste de tensado en obra.'
+      },
+      'param-roscado-soldado': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Long. Roscado Soldado (mm/extremo)',
+        what: 'Tramo de solape donde la varilla roscada se monta y suelda sobre el hierro liso. NO altera el corte del hierro liso, pero sí sirve para calcular cuánta varilla roscada comprar/cortar.',
+        steps: [
+          'Confirma con el jefe de taller cuánto solape de cordón de soldadura usan (ej.: 4 a 5 veces el diámetro de la barra).',
+          'Para cortar cada punta roscada: suma Roscado Libre + Roscado Soldado.'
+        ],
+        planB: 'Si no tienes el dato, deja 80 mm por extremo (estándar FAE para Ø16). Como regla práctica segura usa entre 5×Ø (ej.: 80 mm para Ø16, 100 mm para Ø20).'
+      },
+      'param-alas': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'ALAS Perfil (mm)',
+        what: 'Ancho total del ala de la viga o columna metálica donde se suelda el cartabón. Se resta de la distancia entre ejes para ubicar el filo interno del perfil.',
+        steps: [
+          'Busca en el plano la designación de la viga (ej.: IPE 300, W, perfil soldado alma llena).',
+          'Ingresa el ancho de la chapa del ala (bf) en milímetros.',
+          'Revisa el dibujo 2 de la derecha ("ALAS") para confirmar que coincide con la cota correcta.'
+        ],
+        planB: 'Si aún no tienes el plano de fabricación de la viga, mide el ancho del ala con cinta en planta o usa 300 mm como valor provisional (y vuelve a corregirlo antes de emitir el corte definitivo).'
+      },
+      'param-alma': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'ALMA Perfil (mm)',
+        what: 'Altura total del perfil de viga. Se utiliza como referencia visual y constructiva en el esquema técnico y la ficha PDF/Excel (no modifica la diagonal en planta).',
+        steps: [
+          'Toma la altura nominal del perfil en milímetros (ej.: para un perfil de 50 cm de alto, ingresa 500).'
+        ],
+        planB: 'Si no tienes el dato exacto, deja 500 mm como referencia. Al no afectar la fórmula de corte horizontal, no te frena para avanzar con el despiece.'
+      },
+      'param-cartabon': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Centro Agujero Cartabón (mm)',
+        what: 'Distancia en milímetros desde el filo exterior del ala de la viga hasta el centro del agujero (ojal/perforación) del cartabón donde se vincula el tensor.',
+        steps: [
+          'Abre el detalle del cartabón en el plano de taller.',
+          'Mide únicamente desde el borde/filo del ala hacia adentro del paño hasta el eje del agujero.',
+          'La fórmula lo multiplica × 2 (uno de cada lado entre las dos vigas).'
+        ],
+        planB: 'Si todavía no diseñaron la chapa cartabón, usa 40 mm (valor típico que deja espacio cómodo para llave/tuerca y soldadura). Confírmalo antes de cortar definitivamente.'
+      },
+      'formula-box': {
+        badge: 'REFERENCIA',
+        title: 'Cómo Calcula la App',
+        what: 'Resume las tres fórmulas geométricas exactas heredadas de la planilla base Excel FAE para que puedas verificar cualquier número a mano.',
+        steps: [
+          '1) C = Distancia entre ejes − ALAS − (2 × Centro Cartabón).',
+          '2) L_terminada = √(C² + D²) (teorema de Pitágoras en planta).',
+          '3) L_cortar_liso = L_terminada − (2 × Roscado Libre).'
+        ],
+        planB: 'Si necesitas auditar un valor en calculadora científica, recuerda usar todos los números en milímetros y nunca mezclar centímetros o metros.'
+      },
+      'scheme-canvas': {
+        badge: 'ESQUEMA TÉCNICO',
+        title: 'Esquema Geométrico de Replanteo',
+        what: 'Dibujo técnico automático con 3 vistas: planta del faldón (triangulación), sección del perfil con cartabón y despiece longitudinal del tensor.',
+        steps: [
+          'Úsalo para chequear visualmente que tus cotas tengan sentido físico (el tensor en naranja debe verse proporcionado).',
+          'Este mismo plano se incrusta automáticamente en el Excel y el PDF formal.'
+        ],
+        planB: 'Si el texto de alguna cota dice 0 mm, revisa primero que la fila seleccionada tenga medidas válidas de Ejes y Sentido Viga.'
+      },
+      'scheme-row-selector': {
+        badge: 'CONTROL VISUAL',
+        title: 'Visualizar Fila en el Esquema',
+        what: 'Elige qué fila de la tabla quieres reflejar en el dibujo técnico (sus cotas Ejes, C, D, Terminada y Corte se actualizan al instante).',
+        steps: [
+          'Despliega la lista y selecciona el tramo/fila que quieres inspeccionar.',
+          'Útil para revisar medidas distintas antes de mandar el plano a taller.'
+        ],
+        planB: 'Solo cambia la vista en pantalla; al exportar PDF/Excel el esquema de referencia toma automáticamente la primera fila de la tabla.'
+      },
+
+      /* --- PESTAÑA 1: TABLA PRINCIPAL DE TENSORES --- */
+      'col-index': {
+        badge: 'COLUMNA',
+        title: 'Número de Fila (#)',
+        what: 'Identificador secuencial automático de cada ítem en la tabla. También se usa en las etiquetas de corte de barras de 12 m (ej.: "EJES 1-2 (#1)").',
+        steps: [
+          'No hace falta editarlo: se numera solo de arriba hacia abajo.'
+        ],
+        planB: 'Si necesitas mantener un orden lógico de montaje, duplica o carga las filas en el orden de ejes (1-2, 2-3, etc.).'
+      },
+      'col-pos': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Posición / Ejes',
+        what: 'Etiqueta que indica en qué paño o entre qué ejes de la estructura va montado ese tensor (es lo que verá el operario en taller y montaje).',
+        steps: [
+          'Haz clic en la celda y escribe el nombre del tramo (ej.: "EJES 1-2", "FALDÓN NORTE").',
+          'Se guarda automáticamente en mayúsculas.'
+        ],
+        planB: 'Si todavía no tienes la nomenclatura final de ejes del plano, usa "TRAMO 1", "TRAMO 2" o la ubicación aproximada (ej.: "FRENTE").'
+      },
+      'col-dist-ejes': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Medida entre Ejes (mm)',
+        what: 'Separación teórica de eje a eje entre las dos vigas/pórticos que vincula el tensor (en milímetros).',
+        steps: [
+          'Tómala directamente de la grilla de ejes del plano de planta o estructura.',
+          'Ejemplo: si los pórticos están cada 8,35 m, escribe 8350 (siempre en mm, sin punto ni coma).'
+        ],
+        planB: 'Si no tienes el plano de ejes, mide en obra de centro de viga a centro de viga. Si mides luz libre interna entre alas, súmale el ancho de 1 ALAS antes de cargarla.'
+      },
+      'col-c': {
+        badge: 'DATO CALCULADO',
+        title: 'Centros Agujeros Entre Vigas [C]',
+        what: 'Distancia horizontal real (en mm) entre los centros de los dos agujeros de cartabón, ya descontadas las alas y los dos retiros de cartabón.',
+        steps: [
+          'Se calcula automáticamente: Medida entre Ejes − ALAS − (2 × Centro Cartabón).',
+          'No se edita a mano; para ajustarla corrige la distancia entre ejes o los parámetros de perfil.'
+        ],
+        planB: 'Si quieres verificarla en obra, mide directamente con cinta la distancia perpendicular entre el centro del agujero izquierdo y el derecho.'
+      },
+      'col-d': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Centros Agujeros Sentido Viga [D]',
+        what: 'Distancia en milímetros a lo largo de la pendiente/eje de la viga entre los dos agujeros que forman el paño del cruce (el otro cateto del triángulo).',
+        steps: [
+          'En el plano de cubierta o faldón, ubica la separación entre los dos cartabones consecutivos sobre la misma viga.',
+          'Cárgalo en milímetros (ej.: 5160, 5915, 5435).'
+        ],
+        planB: 'Ojo en cubiertas inclinadas: usa la medida REAL inclinada a lo largo de la viga (en verdadera magnitud), no la proyección horizontal en planta. Si solo tienes la horizontal, divídela por cos(ángulo del techo).'
+      },
+      'col-fin': {
+        badge: 'DATO CALCULADO',
+        title: 'Medida Terminada Tensor (mm)',
+        what: 'Largo final que debe medir el tensor ya fabricado (con sus puntas roscadas soldadas), tomado de centro de agujero a centro de agujero.',
+        steps: [
+          'Calculado por Pitágoras: √(C² + D²).',
+          'Úsalo en taller como medida de control de calidad al finalizar la soldadura.'
+        ],
+        planB: 'Si al replantear en obra el largo real difiere ±15 mm, la punta roscada libre suele absorber ese ajuste mediante las tuercas.'
+      },
+      'col-cut': {
+        badge: 'DATO CALCULADO',
+        title: 'Medida a Cortar Hierro Liso (mm)',
+        what: 'LA MEDIDA CLAVE DE SIERRA: largo exacto al que debes cortar la barra de hierro redondo liso antes de soldar las puntas roscadas.',
+        steps: [
+          'Sale de restar 2 × Long. Roscado Libre a la Medida Terminada.',
+          'Dicta o entrega esta columna al operario de corte junto con la columna Cantidad.'
+        ],
+        planB: 'Si dudas si el operario descontó el roscado, recuérdale: esta columna ya tiene el descuento hecho; NO debe volver a restar la rosca.'
+      },
+      'col-qty': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Cantidad de Tensores (Unid.)',
+        what: 'Cuántos tensores idénticos de esa misma medida se necesitan fabricar.',
+        steps: [
+          'Usa los botones "−" y "+" para sumar o restar rápidamente, o edítalo desde el ícono de lápiz.',
+          'Cuenta barras individuales: cada cruz de San Andrés (en X) lleva 2 tensores.'
+        ],
+        planB: 'Si un faldón es simétrico al otro lado de la cumbrera, recuerda multiplicar por 2 para cubrir ambas aguas de la nave.'
+      },
+      'col-total-m': {
+        badge: 'DATO CALCULADO',
+        title: 'Total Hierro de la Fila (m)',
+        what: 'Metros lineales totales de hierro liso que consume solo esa fila (Medida a Cortar × Cantidad ÷ 1000).',
+        steps: [
+          'Te ayuda a detectar rápido qué fila representa el mayor peso o consumo de la obra.'
+        ],
+        planB: 'Para pedir barras enteras de 12 m no sumes y dividas a ojo aquí; revisa la pestaña "Optimización de Corte" que acomoda los despuntes.'
+      },
+      'tfoot-totals': {
+        badge: 'RESUMEN TABLA',
+        title: 'Totales Generales de Obra',
+        what: 'Muestra al pie el peso neto total en kg, la suma de unidades a fabricar y los metros lineales totales de hierro liso a cortar.',
+        steps: [
+          'Compara estos números con tu orden de trabajo antes de aprobar la exportación PDF/Excel.'
+        ],
+        planB: 'Si ves 0 kg o una cifra rara, revisa que ninguna fila tenga valor inválido en "Medida entre Ejes", "Sentido Viga" o "Cantidad".'
+      },
+
+      /* --- PESTAÑA 2: OPTIMIZACIÓN DE CORTE --- */
+      'cut-stock-len': {
+        badge: 'PARÁMETRO FIJO',
+        title: 'Largo Barra Comercial (12.000 mm)',
+        what: 'Longitud estándar de fábrica del hierro redondo liso en plaza (12 metros). Sirve de base para calcular cuántas barras debes comprar.',
+        steps: [
+          'El cálculo resta automáticamente 3 mm de merma por cada corte de disco/sierra.'
+        ],
+        planB: 'Si tu proveedor solo entrega barras de 6 m (6.000 mm), ten en cuenta que casi ningún tensor largo de faldón entrará entero y deberás prever empalmes.'
+      },
+      'cut-summary-bars': {
+        badge: 'RESULTADO',
+        title: 'Barras Requeridas y Aprovechamiento',
+        what: 'Número mínimo de barras de 12 m calculado para cortar todos los tensores y el porcentaje de acero efectivamente aprovechado.',
+        steps: [
+          'Usa el número de barras directamente para tu pedido de compra al corralón/distribuidor.',
+          'Revisa el %: arriba del 80% se considera muy eficiente.'
+        ],
+        planB: 'Si compras justo y manejas barras de gran longitud, considera pedir 1 barra adicional de resguardo si el proyecto no admite demoras por error de corte.'
+      },
+      'cut-bar-detail': {
+        badge: 'DESPIECE TALLER',
+        title: 'Utilizado vs. Despunte Sobrante',
+        what: 'Te dice exactamente cuántos milímetros se cortan en esta barra y qué largo queda de sobrante (retazo) al final.',
+        steps: [
+          'Entrega este gráfico a la sierra: cada bloque de color indica qué pieza sacar de esa barra.',
+          'Los sobrantes en texto verde (> 2.000 mm) vale la pena guardarlos en el rack de retazos útiles.'
+        ],
+        planB: 'Si aparece una barra marcada como sobrante 0 y es más larga que 12.000 mm, significa que ese tensor supera el largo comercial estándar: habrá que empalmarlo.'
+      },
+
+      /* --- PESTAÑA 3: VISTA PREVIA INFORME EJECUTIVO --- */
+      'exec-scheme': {
+        badge: 'GRÁFICO 1',
+        title: 'Previsualización del Esquema Geométrico',
+        what: 'Copia exacta de alta resolución del plano técnico acotado que se incrustará en la hoja PDF y en la hoja 1 del Excel.',
+        steps: [
+          'Verifica que los textos de perfil (ALAS, ALMA, cartabón) y diámetros sean los correctos antes de descargar.'
+        ],
+        planB: 'Si necesitas cambiar la fila mostrada en pantalla vuelve a la pestaña 1; recuerda que los archivos exportados toman la primera fila como ejemplo tipo.'
+      },
+      'exec-bars': {
+        badge: 'GRÁFICO 2',
+        title: 'Comparativa Terminada vs. Corte Liso',
+        what: 'Gráfico de barras horizontales para detectar de un vistazo las diferencias de largo entre ítems y evitar confusiones entre medida terminada (gris) y corte real (naranja).',
+        steps: [
+          'Compara la barra naranja (corte hierro liso) con la gris (total con puntas roscadas).',
+          'Muestra hasta los primeros 14 ítems de la tabla.'
+        ],
+        planB: 'Si tienes más de 14 filas en la obra, revisa la tabla completa en la Hoja 1 del Excel o en la tabla principal del PDF.'
+      },
+      'exec-dist': {
+        badge: 'GRÁFICO 3',
+        title: 'Distribución por Tramo / Posición',
+        what: 'Agrupa automáticamente las filas con el mismo nombre de "Posición / Ejes" para mostrarte qué proporción de unidades (dona) y de metros (barras) se lleva cada sector.',
+        steps: [
+          'Útil para planificar despachos parciales o priorizar qué tramos fabricar primero en taller.'
+        ],
+        planB: 'Si un mismo eje aparece duplicado en el gráfico con dos colores distintos, revisa que esté escrito igual en la tabla (sin espacios extra ni guiones distintos).'
+      },
+
+      /* --- MODAL: NUEVA / EDITAR OBRA --- */
+      'proj-form-code': {
+        badge: 'CAMPO DE ENTRADA',
+        title: 'Código Obra',
+        what: 'Identificador interno único del proyecto. Se usa en encabezados, listados y en el nombre de los archivos PDF y Excel descargados.',
+        steps: [
+          'Usa un formato corto y fácil de buscar (ejemplo: OB-2026-01 o OT-452).',
+          'Se convierte automáticamente a mayúsculas.'
+        ],
+        planB: 'Si todavía no tienes un código administrativo asignado, deja el correlativo sugerido automáticamente por la app (puedes cambiarlo después).'
+      },
+      'proj-form-name': {
+        badge: 'OBLIGATORIO',
+        title: 'Nombre de la Obra',
+        what: 'Título descriptivo del trabajo para reconocerlo rápido en el inicio y en la carátula de los informes entregables.',
+        steps: [
+          'Escribe el tipo de estructura y una referencia clara (ej.: "Nave Industrial Depósito Sur - Tensores Cubierta").'
+        ],
+        planB: 'Si aún no tiene nombre oficial, usa "Estructura + Apellido/Razón Social" (ej.: "Galpón Metalúrgica Pérez").'
+      },
+      'proj-form-client': {
+        badge: 'OBLIGATORIO',
+        title: 'Cliente / Comitente',
+        what: 'Empresa, estudio o persona para quien se fabrican los tensores. Figura en los reportes formales.',
+        steps: [
+          'Ingresa la razón social o nombre comercial del cliente.'
+        ],
+        planB: 'Si es una obra interna de stock o cotización preliminar, escribe "Interno FAE" o "Presupuesto / A confirmar".'
+      },
+      'proj-form-location': {
+        badge: 'OPCIONAL',
+        title: 'Ubicación de la Obra',
+        what: 'Ciudad, parque industrial o dirección de montaje. Sirve como dato de referencia y para filtrar en el buscador.',
+        steps: [
+          'Escribe localidad y provincia (ej.: "La Matanza, Buenos Aires").'
+        ],
+        planB: 'Si aún no conoces la dirección exacta de obra, puedes dejarlo en blanco o escribir solo la localidad/provincia.'
+      },
+      'proj-form-date': {
+        badge: 'OBLIGATORIO',
+        title: 'Fecha Planilla',
+        what: 'Fecha inicial de creación o emisión técnica de esta planilla de tensores.',
+        steps: [
+          'Selecciona la fecha correspondiente desde el calendario.'
+        ],
+        planB: 'Deja la fecha actual que viene cargada por defecto; luego podrás cambiarla desde el encabezado en cualquier momento.'
+      },
+      'proj-form-manager': {
+        badge: 'OPCIONAL',
+        title: 'Responsable Técnico',
+        what: 'Nombre del ingeniero o encargado de oficina técnica que elaboró la planilla. Aparece en el pie de firma del PDF.',
+        steps: [
+          'Escribe nombre y apellido (con título si corresponde).'
+        ],
+        planB: 'Si prefieres un nombre de equipo o no sabes aún quién firmará, escribe "Oficina Técnica FAE".'
+      },
+      'proj-form-template': {
+        badge: 'PLANTILLA',
+        title: 'Cargar Datos de Planilla Base',
+        what: 'Al crear una obra nueva, marca esta opción para empezar con un ejemplo precargado (EJES 1-2 y 2-7 con vigas de 8.350 mm) en lugar de una tabla vacía.',
+        steps: [
+          'Déjalo marcado si quieres editar valores sobre un ejemplo real.',
+          'Desmárcalo si prefieres arrancar desde cero y cargar solo tus filas.'
+        ],
+        planB: 'En caso de duda, déjalo marcado: siempre puedes editar o borrar las filas de ejemplo en segundos.'
+      },
+
+      /* --- MODAL: AGREGAR / EDITAR TENSOR --- */
+      'tensor-form-pos': {
+        badge: 'OBLIGATORIO',
+        title: 'Posición / Tramo de Ejes',
+        what: 'Identifica a qué paño o eje pertenece el tensor que estás cargando. El desplegable te sugiere los nombres que ya usaste para no duplicar etiquetas.',
+        steps: [
+          'Elige una posición existente de la lista o escribe una nueva (ej.: "EJES 3-4").'
+        ],
+        planB: 'Si tienes dudas de cómo nombrar tramos, usa siempre el par de ejes que encierra el paño (ej.: "EJES 1-2").'
+      },
+      'tensor-form-ejes': {
+        badge: 'OBLIGATORIO',
+        title: 'Distancia entre Ejes de Vigas (mm)',
+        what: 'Distancia en milímetros de eje a eje entre los dos pórticos/vigas donde se fijará el tensor.',
+        steps: [
+          'Ingresa la cota en milímetros (sin separador de miles, ej.: 8350 para 8,35 m).',
+          'Observa cómo se actualizan al instante los tres valores de abajo.'
+        ],
+        planB: 'Si no tienes el dato del plano, repite el último valor cargado en la obra (la app ya te lo precompleta automáticamente).'
+      },
+      'tensor-form-viga': {
+        badge: 'OBLIGATORIO',
+        title: 'Sentido Viga [D] (mm)',
+        what: 'Distancia real entre centros de agujeros tomada a lo largo de la viga/faldón (entre cartabones del mismo pórtico).',
+        steps: [
+          'Toma la medida inclinada real sobre la viga en milímetros (ej.: 5160).',
+          'Revisa la vista previa negra de abajo para chequear que la medida de corte sea lógica.'
+        ],
+        planB: 'Si solo cuentas con la proyección horizontal en planta y conoces la pendiente del techo, calcula: D = Horizontal ÷ cos(ángulo). Si no sabes la pendiente, déjala marcada "A verificar" en la Posición.'
+      },
+      'tensor-form-qty': {
+        badge: 'OBLIGATORIO',
+        title: 'Cantidad de Tensores (Unid.)',
+        what: 'Número de piezas idénticas que se van a cortar con estas dimensiones.',
+        steps: [
+          'Ingresa un número entero mayor o igual a 1.',
+          'Recuerda que cada cruz en X son 2 barras.'
+        ],
+        planB: 'Si no estás seguro de la cantidad total todavía, carga 2 (1 cruce completo) y ajústalo después fácilmente con los botones − / + en la tabla.'
+      },
+      'modal-prev-c': {
+        badge: 'VISTA PREVIA',
+        title: 'Entre Agujeros Vigas [C]',
+        what: 'Anticipo en vivo de la distancia real perpendicular entre agujeros de cartabón antes de guardar la fila.',
+        steps: [
+          'Calcula: Distancia entre Ejes − ALAS − (2 × Centro Cartabón).'
+        ],
+        planB: 'Si aparece un valor absurdamente bajo o 0 mm, revisa que no te falte un cero en la distancia entre ejes (ej.: 835 en vez de 8350).'
+      },
+      'modal-prev-fin': {
+        badge: 'VISTA PREVIA',
+        title: 'Medida Terminada (Vista Previa)',
+        what: 'Largo final del tensor completo (de centro de agujero a centro de agujero) una vez soldadas las puntas roscadas.',
+        steps: [
+          'Compárala con la diagonal aproximada del plano para detectar errores de tipeo antes de guardar.'
+        ],
+        planB: 'Regla rápida de control: la diagonal siempre tiene que ser MAYOR tanto que [C] como que [D], y menor que la suma de ambos (C + D).'
+      },
+      'modal-prev-cut': {
+        badge: 'VISTA PREVIA',
+        title: 'Corte Hierro Liso (Vista Previa)',
+        what: 'Largo exacto en milímetros al que deberás cortar la barra lisa si guardas estos datos.',
+        steps: [
+          'Ya descuenta las dos longitudes de roscado libre configuradas en la obra.'
+        ],
+        planB: 'Si pasa de 12.000 mm, el sistema lo marcará como barra especial porque supera el largo estándar comercial de una barra de 12 m.'
+      }
+    };
+
+    (function initFaeHelpSystem() {
+      try {
+        const popover = document.getElementById('fae-help-popover');
+        const backdrop = document.getElementById('fae-help-backdrop');
+        const closeBtn = document.getElementById('fae-help-close');
+        const badgeEl = document.getElementById('fae-help-badge');
+        const titleEl = document.getElementById('fae-help-title');
+        const whatEl = document.getElementById('fae-help-what');
+        const stepsEl = document.getElementById('fae-help-steps');
+        const planBEl = document.getElementById('fae-help-planb');
+
+        if (!popover || !backdrop) return;
+
+        let activeTrigger = null;
+        let isPinned = false;
+        let hoverOpenTimer = null;
+        let hoverCloseTimer = null;
+
+        const supportsHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        function isMobileView() {
+          return window.innerWidth < 640;
+        }
+
+        function fillPopover(key) {
+          const data = HELP_GUIDES[key];
+          if (!data) return false;
+          badgeEl.textContent = data.badge || 'AYUDA';
+          titleEl.textContent = data.title || 'Guía práctica';
+          whatEl.textContent = data.what || '';
+          planBEl.textContent = data.planB || '';
+          stepsEl.innerHTML = '';
+          (data.steps || []).forEach(stepText => {
+            const li = document.createElement('li');
+            li.textContent = stepText;
+            stepsEl.appendChild(li);
+          });
+          return true;
+        }
+
+        function positionPopover(trigger) {
+          if (isMobileView()) {
+            popover.classList.add('is-mobile');
+            popover.style.left = '';
+            popover.style.top = '';
+            backdrop.classList.toggle('is-open', isPinned);
+            return;
+          }
+
+          popover.classList.remove('is-mobile');
+          backdrop.classList.remove('is-open');
+
+          const rect = trigger.getBoundingClientRect();
+          const pad = 12;
+          const gap = 8;
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+
+          // Medir dimensiones reales ya renderizado
+          const popRect = popover.getBoundingClientRect();
+          const popW = popRect.width || 348;
+          const popH = Math.min(popRect.height || 280, vh - pad * 2);
+
+          // Horizontal: intentar alinear a la izquierda del botón; si desborda, ajustar
+          let left = rect.left - 8;
+          if (left + popW > vw - pad) {
+            left = vw - popW - pad;
+          }
+          if (left < pad) left = pad;
+
+          // Vertical: preferir abajo; si no hay espacio, arriba; si tampoco, centrado clamped
+          let top = rect.bottom + gap;
+          if (top + popH > vh - pad) {
+            const aboveTop = rect.top - popH - gap;
+            if (aboveTop >= pad) {
+              top = aboveTop;
+            } else {
+              top = Math.max(pad, vh - popH - pad);
+            }
+          }
+
+          popover.style.left = `${Math.round(left)}px`;
+          popover.style.top = `${Math.round(top)}px`;
+        }
+
+        function openHelp(trigger, pin = false) {
+          const key = trigger.getAttribute('data-help-key');
+          if (!fillPopover(key)) return;
+
+          if (activeTrigger && activeTrigger !== trigger) {
+            activeTrigger.setAttribute('aria-expanded', 'false');
+          }
+
+          activeTrigger = trigger;
+          isPinned = pin;
+          trigger.setAttribute('aria-expanded', 'true');
+          popover.setAttribute('aria-hidden', 'false');
+          backdrop.setAttribute('aria-hidden', pin && isMobileView() ? 'false' : 'true');
+
+          // Primero posicionamos con el contenido actualizado y luego mostramos
+          positionPopover(trigger);
+          popover.classList.add('is-open');
+          // Re-ajustar tras calcular altura exacta con texto nuevo
+          requestAnimationFrame(() => positionPopover(trigger));
+        }
+
+        function closeHelp() {
+          clearTimeout(hoverOpenTimer);
+          clearTimeout(hoverCloseTimer);
+          popover.classList.remove('is-open');
+          backdrop.classList.remove('is-open');
+          popover.setAttribute('aria-hidden', 'true');
+          backdrop.setAttribute('aria-hidden', 'true');
+          if (activeTrigger) {
+            activeTrigger.setAttribute('aria-expanded', 'false');
+            activeTrigger = null;
+          }
+          isPinned = false;
+        }
+
+        // Delegación de eventos: funciona incluso en tablas y tarjetas re-renderizadas dinámicamente
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('.fae-help-btn');
+          if (btn) {
+            e.preventDefault();
+            e.stopPropagation();
+            clearTimeout(hoverOpenTimer);
+            clearTimeout(hoverCloseTimer);
+            // Si ya estaba fijado en este mismo botón, cerrar (toggle)
+            if (activeTrigger === btn && isPinned) {
+              closeHelp();
+            } else {
+              openHelp(btn, true);
+            }
+            return;
+          }
+
+          // Cerrar si el clic ocurre fuera del popover y fuera del botón
+          if (!popover.contains(e.target) && popover.classList.contains('is-open')) {
+            closeHelp();
+          }
+        });
+
+        // Soporte hover sutil en escritorio (solo si no está fijado con clic)
+        if (supportsHover) {
+          document.addEventListener('mouseover', (e) => {
+            const btn = e.target.closest('.fae-help-btn');
+            if (!btn) return;
+            if (isPinned && activeTrigger !== btn) return;
+            clearTimeout(hoverCloseTimer);
+            if (activeTrigger === btn && popover.classList.contains('is-open')) return;
+            hoverOpenTimer = setTimeout(() => {
+              if (!isPinned) openHelp(btn, false);
+            }, 280);
+          });
+
+          document.addEventListener('mouseout', (e) => {
+            const btn = e.target.closest('.fae-help-btn');
+            if (!btn) return;
+            clearTimeout(hoverOpenTimer);
+            if (!isPinned) {
+              hoverCloseTimer = setTimeout(() => {
+                if (!popover.matches(':hover')) closeHelp();
+              }, 220);
+            }
+          });
+
+          popover.addEventListener('mouseenter', () => {
+            clearTimeout(hoverCloseTimer);
+          });
+
+          popover.addEventListener('mouseleave', () => {
+            if (!isPinned) {
+              hoverCloseTimer = setTimeout(closeHelp, 180);
+            }
+          });
+        }
+
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeHelp();
+        });
+
+        backdrop.addEventListener('click', closeHelp);
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && popover.classList.contains('is-open')) {
+            closeHelp();
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          if (popover.classList.contains('is-open') && activeTrigger) {
+            positionPopover(activeTrigger);
+          }
+        });
+
+        // Si el usuario scrollea fuera del popover estando en hover (no fijado), cerrar para no desalinearlo
+        window.addEventListener('scroll', () => {
+          if (popover.classList.contains('is-open') && activeTrigger) {
+            if (!isPinned) {
+              closeHelp();
+            } else if (!isMobileView()) {
+              positionPopover(activeTrigger);
+            }
+          }
+        }, true);
+      } catch (err) {
+        console.warn('No se pudo inicializar el sistema de ayuda UX:', err);
+      }
+    })();
   </script>
 </body>
 </html>
