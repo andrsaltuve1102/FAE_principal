@@ -32,6 +32,136 @@
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade { animation: fadeIn 0.2s ease-out; }
+
+    /* ============================================================================
+       ESTILOS AISLADOS: SISTEMA DE NOTAS Y AYUDA PRÁCTICA (FAE HELP SYSTEM)
+       ============================================================================ */
+    .fae-help-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      min-width: 15px;
+      border-radius: 9999px;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+      cursor: help;
+      flex-shrink: 0;
+      vertical-align: middle;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      user-select: none;
+      padding: 0;
+    }
+    .fae-help-btn.fae-help-sm {
+      width: 13px;
+      height: 13px;
+      min-width: 13px;
+      font-size: 8.5px;
+    }
+    .fae-help-btn.fae-help-light {
+      background-color: #e2e8f0;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+    .fae-help-btn.fae-help-light:hover,
+    .fae-help-btn.fae-help-light:focus-visible,
+    .fae-help-btn.fae-help-light.is-active {
+      background-color: #F36F13;
+      color: #ffffff;
+      border-color: #D95D08;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(243, 111, 19, 0.25);
+    }
+    .fae-help-btn.fae-help-dark {
+      background-color: #2c3340;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+    }
+    .fae-help-btn.fae-help-dark:hover,
+    .fae-help-btn.fae-help-dark:focus-visible,
+    .fae-help-btn.fae-help-dark.is-active {
+      background-color: #F36F13;
+      color: #ffffff;
+      border-color: #F36F13;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(243, 111, 19, 0.35);
+    }
+    .fae-help-btn.fae-help-accent {
+      background-color: rgba(255, 255, 255, 0.85);
+      color: #475569;
+      border: 1px solid rgba(148, 163, 184, 0.65);
+    }
+    .fae-help-btn.fae-help-accent:hover,
+    .fae-help-btn.fae-help-accent:focus-visible,
+    .fae-help-btn.fae-help-accent.is-active {
+      background-color: #F36F13;
+      color: #ffffff;
+      border-color: #D95D08;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(243, 111, 19, 0.25);
+    }
+    .fae-help-logo-pos {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      z-index: 10;
+    }
+
+    /* Backdrop responsive para móvil / panel fijado */
+    #fae-help-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 12, 14, 0.45);
+      z-index: 59;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    #fae-help-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Panel flotante inteligente (sin recortes por overflow de tablas) */
+    #fae-help-popover {
+      position: fixed;
+      z-index: 60;
+      width: 340px;
+      max-width: calc(100vw - 24px);
+      max-height: min(76vh, 460px);
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow: 0 20px 38px -12px rgba(11, 12, 14, 0.35), 0 4px 12px rgba(11, 12, 14, 0.12);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    #fae-help-popover.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    @media (max-width: 639px) {
+      #fae-help-popover {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 14px !important;
+        top: auto !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: 78vh !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
@@ -49,6 +179,7 @@
         <div class="relative group cursor-pointer" onclick="document.getElementById('logo-upload-input').click()" title="Clic para cambiar logotipo FAE">
           <img id="header-logo-img" alt="FAE Logo" class="h-10 w-auto rounded-md border border-slate-700 bg-fae-black object-contain" />
           <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          <button type="button" class="fae-help-btn fae-help-dark fae-help-logo-pos" data-help="header_logo" aria-label="Ayuda sobre logotipo FAE">?</button>
         </div>
         <div>
           <div class="text-[11px] font-extrabold tracking-widest text-fae-orange uppercase">FAE · Fabricación de Estructuras S.A.</div>
@@ -72,8 +203,14 @@
 
       <!-- CONTROLES OBRA ACTIVA -->
       <div id="active-project-controls" class="hidden flex flex-wrap items-center gap-2">
-        <select id="project-select" onchange="switchProject(this.value)" class="bg-fae-steel text-white text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none max-w-[230px] sm:max-w-xs"></select>
-        <input type="date" id="project-date" onchange="updateProjectDate(this.value)" class="bg-fae-steel text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none" />
+        <div class="inline-flex items-center gap-1">
+          <select id="project-select" onchange="switchProject(this.value)" class="bg-fae-steel text-white text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none max-w-[230px] sm:max-w-xs"></select>
+          <button type="button" class="fae-help-btn fae-help-dark" data-help="header_project_select" aria-label="Ayuda sobre selector de obra">?</button>
+        </div>
+        <div class="inline-flex items-center gap-1">
+          <input type="date" id="project-date" onchange="updateProjectDate(this.value)" class="bg-fae-steel text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none" />
+          <button type="button" class="fae-help-btn fae-help-dark" data-help="header_project_date" aria-label="Ayuda sobre fecha de cómputo">?</button>
+        </div>
         <button onclick="openEditProjectModal()" title="Editar datos de obra" class="bg-fae-steel hover:bg-slate-700 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-bold border border-slate-700 transition">✏️ Obra</button>
         <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3 py-2 rounded-lg shadow transition">📄 PDF</button>
         <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-2 rounded-lg shadow transition">📊 Excel</button>
@@ -95,7 +232,10 @@
             🗄️ Base de Datos Perfiles y Chapas
           </button>
         </div>
-        <div id="nav-project-code" class="text-[11px] font-mono font-bold text-fae-orange py-1.5"></div>
+        <div class="flex items-center gap-1.5 py-1.5">
+          <div id="nav-project-code" class="text-[11px] font-mono font-bold text-fae-orange"></div>
+          <button type="button" class="fae-help-btn fae-help-dark fae-help-sm" data-help="header_project_code" aria-label="Ayuda sobre código de contrato y cliente">?</button>
+        </div>
       </div>
     </div>
   </header>
@@ -104,32 +244,50 @@
   <section id="project-kpi-strip" class="hidden bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 py-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 border-t-2 border-t-fae-orange">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Acero Total Obra</div>
+        <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 uppercase">
+          <span>Acero Total Obra</span>
+          <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="kpi_total_acero" aria-label="Ayuda sobre Acero Total Obra">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-total-kg">0,0</span> <span class="text-xs font-bold text-slate-500">kg</span></div>
         <div id="kpi-total-tn" class="text-[11px] font-semibold text-fae-orange">0,00 toneladas</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Largueros</div>
+        <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 uppercase">
+          <span>Largueros</span>
+          <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="kpi_largueros" aria-label="Ayuda sobre KPI Largueros">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-largueros-kg">0,0</span> <span class="text-xs font-bold text-slate-500">kg</span></div>
         <div id="kpi-largueros-barras" class="text-[11px] font-semibold text-slate-600">0,00 barras de 12m</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Cordones + Diagonales</div>
+        <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 uppercase">
+          <span>Cordones + Diagonales</span>
+          <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="kpi_estruct" aria-label="Ayuda sobre KPI Cordones y Diagonales">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-estruct-kg">0,0</span> <span class="text-xs font-bold text-slate-500">kg</span></div>
         <div id="kpi-estruct-barras" class="text-[11px] font-semibold text-indigo-700">0,00 barras cordones</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Zinguería (1.2x2.4)</div>
+        <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 uppercase">
+          <span>Zinguería (1.2x2.4)</span>
+          <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="kpi_zingueria" aria-label="Ayuda sobre KPI Zinguería">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-zing-chapas">0,00</span> <span class="text-xs font-bold text-slate-500">ch.</span></div>
         <div id="kpi-zing-ml" class="text-[11px] font-semibold text-amber-700">0,0 ml totales</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Cubierta / Cenefa</div>
+        <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 uppercase">
+          <span>Cubierta / Cenefa</span>
+          <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="kpi_cubierta" aria-label="Ayuda sobre KPI Cubierta y Cenefa">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-chapa-m2">0,0</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
         <div id="kpi-aislacion-rollos" class="text-[11px] font-semibold text-sky-700">Aislación: 0,00 rollos</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Extractores Eólicos</div>
+        <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 uppercase">
+          <span>Extractores Eólicos</span>
+          <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="kpi_extractores" aria-label="Ayuda sobre KPI Extractores Eólicos">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-ext-unid">0</span> <span class="text-xs font-bold text-slate-500">unid.</span></div>
         <div id="kpi-ext-caudal" class="text-[11px] font-semibold text-emerald-700">0 m³/h caudal</div>
       </div>
@@ -143,25 +301,40 @@
     <div id="view-home" class="space-y-6 animate-fade">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-fae-orange">
-          <div class="text-xs font-bold text-slate-500 uppercase">Obras Registradas</div>
+          <div class="flex items-center justify-between gap-1 text-xs font-bold text-slate-500 uppercase">
+            <span>Obras Registradas</span>
+            <button type="button" class="fae-help-btn fae-help-light" data-help="home_kpi_total" aria-label="Ayuda sobre Obras Registradas">?</button>
+          </div>
           <div id="home-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-slate-800">
-          <div class="text-xs font-bold text-slate-500 uppercase">Acero Acumulado (kg)</div>
+          <div class="flex items-center justify-between gap-1 text-xs font-bold text-slate-500 uppercase">
+            <span>Acero Acumulado (kg)</span>
+            <button type="button" class="fae-help-btn fae-help-light" data-help="home_kpi_kg" aria-label="Ayuda sobre Acero Acumulado">?</button>
+          </div>
           <div id="home-kpi-kg" class="text-2xl font-extrabold text-fae-orange mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-indigo-600">
-          <div class="text-xs font-bold text-slate-500 uppercase">Barras 12m Totales</div>
+          <div class="flex items-center justify-between gap-1 text-xs font-bold text-slate-500 uppercase">
+            <span>Barras 12m Totales</span>
+            <button type="button" class="fae-help-btn fae-help-light" data-help="home_kpi_barras" aria-label="Ayuda sobre Barras 12m Totales">?</button>
+          </div>
           <div id="home-kpi-barras" class="text-2xl font-extrabold text-indigo-700 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-sky-600">
-          <div class="text-xs font-bold text-slate-500 uppercase">Cubiertas Totales (m²)</div>
+          <div class="flex items-center justify-between gap-1 text-xs font-bold text-slate-500 uppercase">
+            <span>Cubiertas Totales (m²)</span>
+            <button type="button" class="fae-help-btn fae-help-light" data-help="home_kpi_m2" aria-label="Ayuda sobre Cubiertas Totales">?</button>
+          </div>
           <div id="home-kpi-m2" class="text-2xl font-extrabold text-sky-700 mt-1">0</div>
         </div>
       </div>
 
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <input id="home-search" oninput="renderHome()" type="text" placeholder="🔍 Buscar por Nº Contrato / Obra, nombre, cliente o ubicación..." class="flex-1 min-w-[240px] border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold focus:border-fae-orange focus:outline-none" />
+        <div class="flex-1 min-w-[240px] flex items-center gap-1.5">
+          <input id="home-search" oninput="renderHome()" type="text" placeholder="🔍 Buscar por Nº Contrato / Obra, nombre, cliente o ubicación..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold focus:border-fae-orange focus:outline-none" />
+          <button type="button" class="fae-help-btn fae-help-light" data-help="home_search" aria-label="Ayuda sobre búsqueda de obras">?</button>
+        </div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold text-slate-500">Ordenar:</span>
           <select id="home-sort" onchange="renderHome()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white focus:border-fae-orange focus:outline-none">
@@ -169,6 +342,7 @@
             <option value="weight">Mayor tonelaje</option>
             <option value="name">Nombre A-Z</option>
           </select>
+          <button type="button" class="fae-help-btn fae-help-light" data-help="home_sort" aria-label="Ayuda sobre ordenamiento de obras">?</button>
         </div>
       </div>
 
@@ -179,7 +353,10 @@
     <div id="tab-acopio" class="hidden space-y-6 animate-fade">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="acopio-project-title" class="text-base font-extrabold text-slate-900"></h2>
+          <div class="flex items-center gap-1.5">
+            <h2 id="acopio-project-title" class="text-base font-extrabold text-slate-900"></h2>
+            <button type="button" class="fae-help-btn fae-help-light" data-help="acopio_meta" aria-label="Ayuda sobre encabezado de obra">?</button>
+          </div>
           <p id="acopio-project-meta" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -201,21 +378,21 @@
           <table class="w-full text-left border-collapse min-w-[780px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-36">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5">Perfil</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
-                <th class="py-2.5 px-3 w-28 text-right">Peso (kg/ml)</th>
-                <th class="py-2.5 px-3 w-28 text-right">Peso (kg)</th>
-                <th class="py-2.5 px-3 w-28 text-right bg-orange-50 text-fae-orange">Barras 12m</th>
+                <th class="py-2.5 px-2.5 w-36"><span class="inline-flex items-center gap-1 whitespace-nowrap">Sector <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_sector" aria-label="Ayuda sobre Sector en Largueros">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1 whitespace-nowrap">Posición <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_posicion" aria-label="Ayuda sobre Posición en Largueros">?</button></span></th>
+                <th class="py-2.5 px-2.5"><span class="inline-flex items-center gap-1 whitespace-nowrap">Perfil <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_perfil" aria-label="Ayuda sobre Perfil en Largueros">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">Long. (m) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_longitud" aria-label="Ayuda sobre Longitud en Largueros">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">Cantidad <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_cantidad" aria-label="Ayuda sobre Cantidad en Largueros">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso (kg/ml) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_peso_ml" aria-label="Ayuda sobre Peso kg/ml en Largueros">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso (kg) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_peso_kg" aria-label="Ayuda sobre Peso total kg en Largueros">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right bg-orange-50 text-fae-orange"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Barras 12m <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="larg_barras" aria-label="Ayuda sobre Barras 12m en Largueros">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-largueros" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Largueros:</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1">Subtotal Largueros: <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="larg_subtotal" aria-label="Ayuda sobre Subtotal Largueros">?</button></span></td>
                 <td id="foot-largueros-kg" class="py-2.5 px-3 text-right font-mono text-slate-900">0,00 kg</td>
                 <td id="foot-largueros-barras" class="py-2.5 px-3 text-right font-mono text-fae-orange bg-orange-50">0,00 barras</td>
                 <td></td>
@@ -241,21 +418,21 @@
           <table class="w-full text-left border-collapse min-w-[780px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-32">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5">Perfil / Tubo</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
-                <th class="py-2.5 px-3 w-28 text-right">Peso (kg/ml)</th>
-                <th class="py-2.5 px-3 w-28 text-right">Peso (kg)</th>
-                <th class="py-2.5 px-3 w-28 text-right bg-indigo-50 text-indigo-800">Barras 12m</th>
+                <th class="py-2.5 px-2.5 w-32"><span class="inline-flex items-center gap-1 whitespace-nowrap">Sector <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_sector" aria-label="Ayuda sobre Sector en Cordones">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1 whitespace-nowrap">Posición <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_posicion" aria-label="Ayuda sobre Posición en Cordones">?</button></span></th>
+                <th class="py-2.5 px-2.5"><span class="inline-flex items-center gap-1 whitespace-nowrap">Perfil / Tubo <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_perfil" aria-label="Ayuda sobre Perfil o Tubo en Cordones">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">Long. (m) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_longitud" aria-label="Ayuda sobre Longitud en Cordones">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">Cantidad <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_cantidad" aria-label="Ayuda sobre Cantidad en Cordones">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso (kg/ml) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_peso_ml" aria-label="Ayuda sobre Peso kg/ml en Cordones">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso (kg) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_peso_kg" aria-label="Ayuda sobre Peso total kg en Cordones">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right bg-indigo-50 text-indigo-800"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Barras 12m <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="cord_barras" aria-label="Ayuda sobre Barras 12m en Cordones">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-cordones" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Cordones:</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1">Subtotal Cordones: <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="cord_subtotal" aria-label="Ayuda sobre Subtotal Cordones">?</button></span></td>
                 <td id="foot-cordones-kg" class="py-2.5 px-3 text-right font-mono text-slate-900">0,00 kg</td>
                 <td id="foot-cordones-barras" class="py-2.5 px-3 text-right font-mono text-indigo-700 bg-indigo-50">0,00 barras</td>
                 <td></td>
@@ -281,21 +458,21 @@
           <table class="w-full text-left border-collapse min-w-[780px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-32">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5">Perfil Ángulo (L)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
-                <th class="py-2.5 px-3 w-28 text-right">Peso (kg/ml)</th>
-                <th class="py-2.5 px-3 w-28 text-right">Total Kgs.</th>
-                <th class="py-2.5 px-3 w-28 text-right bg-indigo-50 text-indigo-800">Barras 6m</th>
+                <th class="py-2.5 px-2.5 w-32"><span class="inline-flex items-center gap-1 whitespace-nowrap">Sector <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_sector" aria-label="Ayuda sobre Sector en Puntales y Diagonales">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1 whitespace-nowrap">Posición <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_posicion" aria-label="Ayuda sobre Posición en Puntales y Diagonales">?</button></span></th>
+                <th class="py-2.5 px-2.5"><span class="inline-flex items-center gap-1 whitespace-nowrap">Perfil Ángulo (L) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_perfil" aria-label="Ayuda sobre Perfil Ángulo L">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">Long. (m) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_longitud" aria-label="Ayuda sobre Longitud en Puntales y Diagonales">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">Cantidad <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_cantidad" aria-label="Ayuda sobre Cantidad en Puntales y Diagonales">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso (kg/ml) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_peso_ml" aria-label="Ayuda sobre Peso kg/ml en Ángulo L">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Total Kgs. <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_peso_kg" aria-label="Ayuda sobre Total Kgs en Puntales y Diagonales">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right bg-indigo-50 text-indigo-800"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Barras 6m <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="diag_barras" aria-label="Ayuda sobre Barras 6m">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-diagonales" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Puntales y Diagonales:</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1">Subtotal Puntales y Diagonales: <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="diag_subtotal" aria-label="Ayuda sobre Subtotal Puntales y Diagonales">?</button></span></td>
                 <td id="foot-diagonales-kg" class="py-2.5 px-3 text-right font-mono text-slate-900">0,00 kg</td>
                 <td id="foot-diagonales-barras" class="py-2.5 px-3 text-right font-mono text-indigo-700 bg-indigo-50">0,00 barras</td>
                 <td></td>
@@ -318,20 +495,20 @@
           <table class="w-full text-left border-collapse min-w-[760px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-36">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5">Tipo de Chapa Lisa</th>
-                <th class="py-2.5 px-2.5 w-28 text-center">Long. (ml)</th>
-                <th class="py-2.5 px-3 w-28 text-right">m² / Chapa</th>
-                <th class="py-2.5 px-2.5 w-44">Desarrollo</th>
-                <th class="py-2.5 px-3 w-28 text-right bg-amber-50 text-amber-800">Chapas</th>
+                <th class="py-2.5 px-2.5 w-36"><span class="inline-flex items-center gap-1 whitespace-nowrap">Sector <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="zing_sector" aria-label="Ayuda sobre Sector en Zinguería">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1 whitespace-nowrap">Posición <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="zing_posicion" aria-label="Ayuda sobre Posición en Zinguería">?</button></span></th>
+                <th class="py-2.5 px-2.5"><span class="inline-flex items-center gap-1 whitespace-nowrap">Tipo de Chapa Lisa <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="zing_tipo" aria-label="Ayuda sobre Tipo de Chapa Lisa">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-28 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">Long. (ml) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="zing_longitud" aria-label="Ayuda sobre Longitud ml en Zinguería">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">m² / Chapa <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="zing_area" aria-label="Ayuda sobre m² por chapa lisa">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-44"><span class="inline-flex items-center gap-1 whitespace-nowrap">Desarrollo <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="zing_desarrollo" aria-label="Ayuda sobre Desarrollo en cm">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right bg-amber-50 text-amber-800"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Chapas <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="zing_chapas" aria-label="Ayuda sobre cantidad de chapas">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-zingueria" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Zinguería:</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1">Subtotal Zinguería: <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="zing_subtotal" aria-label="Ayuda sobre Subtotal Zinguería">?</button></span></td>
                 <td id="foot-zingueria-chapas" class="py-2.5 px-3 text-right font-mono text-amber-800 bg-amber-50">0,00 chapas</td>
                 <td></td>
               </tr>
@@ -353,10 +530,10 @@
               <table class="w-full text-left border-collapse">
                 <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
                   <tr>
-                    <th class="py-2 px-2">Sector</th>
-                    <th class="py-2 px-2">Pos.</th>
-                    <th class="py-2 px-2">Tipo Chapa</th>
-                    <th class="py-2 px-2 text-right">m²</th>
+                    <th class="py-2 px-2"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Sector <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="chapa_sector" aria-label="Ayuda sobre Sector en Chapa Cubierta">?</button></span></th>
+                    <th class="py-2 px-2"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Pos. <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="chapa_pos" aria-label="Ayuda sobre Posición en Chapa Cubierta">?</button></span></th>
+                    <th class="py-2 px-2"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Tipo Chapa <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="chapa_tipo" aria-label="Ayuda sobre Tipo Chapa">?</button></span></th>
+                    <th class="py-2 px-2 text-right"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">m² <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="chapa_m2" aria-label="Ayuda sobre m² en Chapa Cubierta">?</button></span></th>
                     <th class="py-2 px-1 w-6"></th>
                   </tr>
                 </thead>
@@ -365,7 +542,7 @@
             </div>
           </div>
           <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex justify-between items-center text-xs font-extrabold">
-            <span class="text-slate-600 uppercase">Total Superficie:</span>
+            <span class="inline-flex items-center gap-1 text-slate-600 uppercase">Total Superficie: <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="chapa_total" aria-label="Ayuda sobre Total Superficie">?</button></span>
             <span id="foot-chapa-m2" class="font-mono text-sky-700">0,00 m²</span>
           </div>
         </div>
@@ -381,11 +558,11 @@
               <table class="w-full text-left border-collapse">
                 <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
                   <tr>
-                    <th class="py-2 px-2">Sector</th>
-                    <th class="py-2 px-2">Tipo</th>
-                    <th class="py-2 px-1.5 text-right">m²</th>
-                    <th class="py-2 px-1.5 text-right">m²/R</th>
-                    <th class="py-2 px-2 text-right bg-orange-50 text-fae-orange">Rollos</th>
+                    <th class="py-2 px-2"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Sector <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="aisl_sector" aria-label="Ayuda sobre Sector en Aislación">?</button></span></th>
+                    <th class="py-2 px-2"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Tipo <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="aisl_tipo" aria-label="Ayuda sobre Tipo de Aislación">?</button></span></th>
+                    <th class="py-2 px-1.5 text-right"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">m² <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="aisl_m2" aria-label="Ayuda sobre m² en Aislación">?</button></span></th>
+                    <th class="py-2 px-1.5 text-right"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">m²/R <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="aisl_rend" aria-label="Ayuda sobre rendimiento m² por rollo">?</button></span></th>
+                    <th class="py-2 px-2 text-right bg-orange-50 text-fae-orange"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">Rollos <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="aisl_rollos" aria-label="Ayuda sobre Rollos de aislación">?</button></span></th>
                     <th class="py-2 px-1 w-6"></th>
                   </tr>
                 </thead>
@@ -394,7 +571,7 @@
             </div>
           </div>
           <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex justify-between items-center text-xs font-extrabold">
-            <span class="text-slate-600 uppercase">Total Rollos:</span>
+            <span class="inline-flex items-center gap-1 text-slate-600 uppercase">Total Rollos: <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="aisl_total" aria-label="Ayuda sobre Total Rollos">?</button></span>
             <span id="foot-aislacion-rollos" class="font-mono text-fae-orange">0,00 un.</span>
           </div>
         </div>
@@ -410,10 +587,10 @@
               <table class="w-full text-left border-collapse">
                 <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
                   <tr>
-                    <th class="py-2 px-2">Sector</th>
-                    <th class="py-2 px-2">Ø Boca</th>
-                    <th class="py-2 px-1.5 text-center">Cant.</th>
-                    <th class="py-2 px-2 text-right bg-emerald-50 text-emerald-800">m³/h</th>
+                    <th class="py-2 px-2"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Sector <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="ext_sector" aria-label="Ayuda sobre Sector en Extractores">?</button></span></th>
+                    <th class="py-2 px-2"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Ø Boca <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="ext_boca" aria-label="Ayuda sobre diámetro de boca">?</button></span></th>
+                    <th class="py-2 px-1.5 text-center"><span class="inline-flex items-center justify-center gap-0.5 whitespace-nowrap">Cant. <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="ext_cant" aria-label="Ayuda sobre cantidad de extractores">?</button></span></th>
+                    <th class="py-2 px-2 text-right bg-emerald-50 text-emerald-800"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">m³/h <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="ext_caudal" aria-label="Ayuda sobre caudal m³/h">?</button></span></th>
                     <th class="py-2 px-1 w-6"></th>
                   </tr>
                 </thead>
@@ -422,7 +599,7 @@
             </div>
           </div>
           <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex justify-between items-center text-xs font-extrabold">
-            <span class="text-slate-600 uppercase">Total (<span id="foot-ext-unid">0</span> un.):</span>
+            <span class="inline-flex items-center gap-1 text-slate-600 uppercase">Total (<span id="foot-ext-unid">0</span> un.): <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="ext_total" aria-label="Ayuda sobre Total Extractores y Caudal">?</button></span>
             <span id="foot-ext-caudal" class="font-mono text-emerald-700">0 m³/h</span>
           </div>
         </div>
@@ -452,9 +629,15 @@
             <h2 class="text-base font-extrabold text-slate-900">Base de Datos Técnica FAE (Perfiles, Ángulos, Tubos y Chapas)</h2>
             <p class="text-xs text-slate-500">Tablas normalizadas extraídas del Excel de Estructuras Reticuladas vinculadas a los cálculos de acopio.</p>
           </div>
-          <input id="db-search" oninput="renderDatabaseTab()" type="text" placeholder="🔍 Filtrar perfil, ángulo, tubo o medida..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold w-full sm:w-72 focus:border-fae-orange focus:outline-none" />
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <input id="db-search" oninput="renderDatabaseTab()" type="text" placeholder="🔍 Filtrar perfil, ángulo, tubo o medida..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold w-full sm:w-72 focus:border-fae-orange focus:outline-none" />
+            <button type="button" class="fae-help-btn fae-help-light" data-help="db_search" aria-label="Ayuda sobre filtro de base de datos">?</button>
+          </div>
         </div>
-        <div id="db-cat-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
+        <div class="flex items-start gap-2 pt-1">
+          <div id="db-cat-pills" class="flex flex-wrap gap-1.5 flex-1"></div>
+          <button type="button" class="fae-help-btn fae-help-light mt-1" data-help="db_cat_pills" aria-label="Ayuda sobre categorías de tablas">?</button>
+        </div>
       </div>
       <div id="db-tables-container" class="space-y-5"></div>
     </div>
@@ -480,41 +663,89 @@
         <input type="hidden" id="proj-form-id" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Nº Contrato / Obra *</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-code" class="block font-bold text-slate-700">Nº Contrato / Obra *</label>
+              <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="proj_code" aria-label="Ayuda sobre Nº Contrato / Obra">?</button>
+            </div>
             <input id="proj-form-code" required type="text" placeholder="CT-2026-019" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase focus:border-fae-orange focus:outline-none" />
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Fecha de Cómputo *</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-date" class="block font-bold text-slate-700">Fecha de Cómputo *</label>
+              <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="proj_date" aria-label="Ayuda sobre Fecha de Cómputo">?</button>
+            </div>
             <input id="proj-form-date" required type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold focus:border-fae-orange focus:outline-none" />
           </div>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Nombre de la Obra *</label>
+          <div class="flex items-center gap-1.5 mb-1">
+            <label for="proj-form-name" class="block font-bold text-slate-700">Nombre de la Obra *</label>
+            <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="proj_name" aria-label="Ayuda sobre Nombre de la Obra">?</button>
+          </div>
           <input id="proj-form-name" required type="text" placeholder="Ej: Nave Reticulada 25x50m - Estructura Parabólica" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold focus:border-fae-orange focus:outline-none" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Cliente *</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-client" class="block font-bold text-slate-700">Cliente *</label>
+              <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="proj_client" aria-label="Ayuda sobre Cliente">?</button>
+            </div>
             <input id="proj-form-client" required type="text" placeholder="Razón social del cliente" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold focus:border-fae-orange focus:outline-none" />
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Ubicación</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-location" class="block font-bold text-slate-700">Ubicación</label>
+              <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="proj_location" aria-label="Ayuda sobre Ubicación">?</button>
+            </div>
             <input id="proj-form-location" type="text" placeholder="Parque Industrial / Localidad" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
           </div>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Responsable Técnico</label>
+          <div class="flex items-center gap-1.5 mb-1">
+            <label for="proj-form-manager" class="block font-bold text-slate-700">Responsable Técnico</label>
+            <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="proj_manager" aria-label="Ayuda sobre Responsable Técnico">?</button>
+          </div>
           <input id="proj-form-manager" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
         </div>
         <div id="proj-template-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-2.5">
-          <input id="proj-form-template" type="checkbox" checked class="accent-fae-orange w-4 h-4" />
-          <label for="proj-form-template" class="font-semibold text-slate-700 cursor-pointer">Inicializar con filas base de plantilla (Largueros, Cordones, Puntales/Diagonales L, Zinguería, Cubierta)</label>
+          <input id="proj-form-template" type="checkbox" checked class="accent-fae-orange w-4 h-4 shrink-0" />
+          <label for="proj-form-template" class="font-semibold text-slate-700 cursor-pointer flex-1">Inicializar con filas base de plantilla (Largueros, Cordones, Puntales/Diagonales L, Zinguería, Cubierta)</label>
+          <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="proj_template" aria-label="Ayuda sobre filas base de plantilla">?</button>
         </div>
         <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
           <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-lg font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
           <button type="submit" class="bg-fae-orange hover:bg-fae-orangeHover text-white font-extrabold px-5 py-2 rounded-lg shadow transition">Guardar Obra</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- OVERLAY GLOBAL DEL SISTEMA DE AYUDA (Tooltip / Popover Inteligente Responsivo) -->
+  <div id="fae-help-backdrop" aria-hidden="true"></div>
+  <div id="fae-help-popover" role="dialog" aria-live="polite" aria-hidden="true">
+    <div class="bg-fae-dark text-white px-3.5 py-2.5 border-b-2 border-fae-orange flex items-start justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div id="fae-help-cat" class="text-[10px] font-extrabold uppercase tracking-wider text-fae-orange"></div>
+        <h4 id="fae-help-title" class="text-xs font-extrabold leading-snug text-white mt-0.5"></h4>
+      </div>
+      <button type="button" id="fae-help-close" class="text-slate-400 hover:text-white text-sm font-bold leading-none p-0.5 shrink-0" aria-label="Cerrar ayuda">✕</button>
+    </div>
+    <div class="p-3.5 space-y-2.5 overflow-y-auto custom-scroll text-[11.5px] leading-relaxed text-slate-700">
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-0.5">Qué es y para qué sirve</div>
+        <p id="fae-help-what" class="text-slate-800"></p>
+      </div>
+      <div class="pl-2.5 border-l-2 border-slate-700">
+        <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-700 mb-1">Paso a paso</div>
+        <ul id="fae-help-steps" class="list-disc pl-3.5 space-y-1 text-slate-700"></ul>
+      </div>
+      <div class="bg-orange-50/80 border border-orange-200 rounded-lg p-2.5">
+        <div class="text-[10px] font-extrabold uppercase tracking-wide text-fae-orange mb-0.5">Plan B (si falta el dato o hay dudas)</div>
+        <p id="fae-help-planb" class="text-slate-700"></p>
+      </div>
+    </div>
+    <div id="fae-help-foot" class="bg-slate-50 border-t border-slate-200 px-3.5 py-1.5 text-[10px] text-slate-500 font-medium flex items-center justify-between shrink-0">
+      <span id="fae-help-hint">Clic en ? para fijar · Esc para cerrar</span>
     </div>
   </div>
 
@@ -1047,15 +1278,15 @@
 
               <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-xs">
                 <div class="bg-slate-50 rounded-lg p-2">
-                  <div class="text-[10px] text-slate-400 uppercase font-bold">Acero Total</div>
+                  <div class="text-[10px] text-slate-400 uppercase font-bold inline-flex items-center justify-center gap-0.5">Acero Total <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="home_card_acero" aria-label="Ayuda sobre Acero Total de tarjeta">?</button></div>
                   <div class="font-extrabold text-fae-orange mt-0.5">${fmtNum(totals.totalAceroKg, 0)} kg</div>
                 </div>
                 <div class="bg-slate-50 rounded-lg p-2">
-                  <div class="text-[10px] text-slate-400 uppercase font-bold">Barras 12m</div>
+                  <div class="text-[10px] text-slate-400 uppercase font-bold inline-flex items-center justify-center gap-0.5">Barras 12m <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="home_card_barras" aria-label="Ayuda sobre Barras 12m de tarjeta">?</button></div>
                   <div class="font-extrabold text-indigo-700 mt-0.5">${fmtNum(totals.totalBarras12m, 1)} un.</div>
                 </div>
                 <div class="bg-slate-50 rounded-lg p-2">
-                  <div class="text-[10px] text-slate-400 uppercase font-bold">Cubierta</div>
+                  <div class="text-[10px] text-slate-400 uppercase font-bold inline-flex items-center justify-center gap-0.5">Cubierta <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="home_card_cubierta" aria-label="Ayuda sobre Cubierta de tarjeta">?</button></div>
                   <div class="font-extrabold text-sky-700 mt-0.5">${fmtNum(totals.chapaM2, 0)} m²</div>
                 </div>
               </div>
@@ -1355,11 +1586,11 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-slate-100 text-slate-600 uppercase text-[10px]">
               <tr>
-                <th class="py-2 px-3">Perfil / Tubo</th>
-                <th class="py-2 px-3 text-right">Metros Lineales</th>
-                <th class="py-2 px-3 text-right">Peso (kg)</th>
-                <th class="py-2 px-3 text-right">Barras (12m)</th>
-                <th class="py-2 px-3 text-right bg-orange-50 text-fae-orange">A Pedir (Entero)</th>
+                <th class="py-2 px-3"><span class="inline-flex items-center gap-1 whitespace-nowrap">Perfil / Tubo <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_p12_perfil" aria-label="Ayuda sobre Perfil/Tubo consolidado">?</button></span></th>
+                <th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Metros Lineales <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_p12_ml" aria-label="Ayuda sobre Metros Lineales consolidado">?</button></span></th>
+                <th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso (kg) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_p12_kg" aria-label="Ayuda sobre Peso kg consolidado">?</button></span></th>
+                <th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Barras (12m) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_p12_exact" aria-label="Ayuda sobre Barras 12m exactas">?</button></span></th>
+                <th class="py-2 px-3 text-right bg-orange-50 text-fae-orange"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">A Pedir (Entero) <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="res_p12_pedir" aria-label="Ayuda sobre Barras 12m a pedir">?</button></span></th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200">
@@ -1385,11 +1616,11 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-slate-100 text-slate-600 uppercase text-[10px]">
               <tr>
-                <th class="py-2 px-3">Perfil Ángulo (L)</th>
-                <th class="py-2 px-3 text-right">Metros Lineales</th>
-                <th class="py-2 px-3 text-right">Peso Total (kg)</th>
-                <th class="py-2 px-3 text-right">Barras (6m)</th>
-                <th class="py-2 px-3 text-right bg-indigo-50 text-indigo-800">A Pedir (6m)</th>
+                <th class="py-2 px-3"><span class="inline-flex items-center gap-1 whitespace-nowrap">Perfil Ángulo (L) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_ang_perfil" aria-label="Ayuda sobre Perfil Ángulo consolidado">?</button></span></th>
+                <th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Metros Lineales <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_ang_ml" aria-label="Ayuda sobre Metros Lineales de ángulos">?</button></span></th>
+                <th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso Total (kg) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_ang_kg" aria-label="Ayuda sobre Peso Total de ángulos">?</button></span></th>
+                <th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Barras (6m) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_ang_exact" aria-label="Ayuda sobre Barras 6m exactas">?</button></span></th>
+                <th class="py-2 px-3 text-right bg-indigo-50 text-indigo-800"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">A Pedir (6m) <button type="button" class="fae-help-btn fae-help-accent fae-help-sm" data-help="res_ang_pedir" aria-label="Ayuda sobre Barras 6m a pedir">?</button></span></th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200">
@@ -1414,7 +1645,7 @@
           </div>
           <div class="p-4 space-y-3 text-xs">
             <div>
-              <div class="font-bold text-slate-700 mb-1.5">Chapa Cubierta / Cenefa (Acopio en m²):</div>
+              <div class="font-bold text-slate-700 mb-1.5 inline-flex items-center gap-1">Chapa Cubierta / Cenefa (Acopio en m²): <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_chapa_cub" aria-label="Ayuda sobre resumen Chapa Cubierta">?</button></div>
               ${sum.chapaCubierta.length === 0 ? `<div class="text-slate-400 italic">Sin chapas de cubierta cargadas.</div>` :
                 sum.chapaCubierta.map(c => `
                   <div class="flex justify-between py-1.5 px-3 bg-sky-50/60 rounded-lg border border-sky-200 mb-1">
@@ -1424,7 +1655,7 @@
                 `).join('')}
             </div>
             <div>
-              <div class="font-bold text-slate-700 mb-1.5">Chapa Lisa Zinguería (1.20m x 2.40m):</div>
+              <div class="font-bold text-slate-700 mb-1.5 inline-flex items-center gap-1">Chapa Lisa Zinguería (1.20m x 2.40m): <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_zing" aria-label="Ayuda sobre resumen Chapa Lisa Zinguería">?</button></div>
               ${sum.zingueria.length === 0 ? `<div class="text-slate-400 italic">Sin zinguería cargada.</div>` :
                 sum.zingueria.map(z => `
                   <div class="flex justify-between py-1.5 px-3 bg-amber-50/60 rounded-lg border border-amber-200 mb-1">
@@ -1443,7 +1674,7 @@
           </div>
           <div class="p-4 space-y-3 text-xs">
             <div>
-              <div class="font-bold text-slate-700 mb-1.5">Aislación (Rollos):</div>
+              <div class="font-bold text-slate-700 mb-1.5 inline-flex items-center gap-1">Aislación (Rollos): <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_aisl" aria-label="Ayuda sobre resumen Aislación">?</button></div>
               ${sum.aislacion.length === 0 ? `<div class="text-slate-400 italic">Sin aislación cargada.</div>` :
                 sum.aislacion.map(a => `
                   <div class="flex justify-between py-1.5 px-3 bg-orange-50/60 rounded-lg border border-orange-200 mb-1">
@@ -1453,7 +1684,7 @@
                 `).join('')}
             </div>
             <div>
-              <div class="font-bold text-slate-700 mb-1.5">Extractores Eólicos:</div>
+              <div class="font-bold text-slate-700 mb-1.5 inline-flex items-center gap-1">Extractores Eólicos: <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="res_ext" aria-label="Ayuda sobre resumen Extractores Eólicos">?</button></div>
               ${sum.extractores.length === 0 ? `<div class="text-slate-400 italic">Sin extractores cargados.</div>` :
                 sum.extractores.map(e => `
                   <div class="flex justify-between py-1.5 px-3 bg-emerald-50/60 rounded-lg border border-emerald-200 mb-1">
@@ -1502,9 +1733,9 @@
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] sticky top-0">
                   <tr>
-                    <th class="py-2 px-4">Designación Perfil / Tubo</th>
-                    <th class="py-2 px-4 text-right">Peso Lineal (kg/ml)</th>
-                    ${hasArea ? '<th class="py-2 px-4 text-right">Área Sección (cm²)</th>' : ''}
+                    <th class="py-2 px-4"><span class="inline-flex items-center gap-1 whitespace-nowrap">Designación Perfil / Tubo <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_col_name" aria-label="Ayuda sobre designación de perfil">?</button></span></th>
+                    <th class="py-2 px-4 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Peso Lineal (kg/ml) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_col_peso" aria-label="Ayuda sobre peso lineal en base de datos">?</button></span></th>
+                    ${hasArea ? '<th class="py-2 px-4 text-right"><span class="inline-flex items-center justify-end gap-1 whitespace-nowrap">Área Sección (cm²) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_col_area" aria-label="Ayuda sobre área de sección">?</button></span></th>' : ''}
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
@@ -1537,7 +1768,7 @@
               <div class="bg-fae-dark text-white px-4 py-2.5 font-extrabold text-xs uppercase border-b-2 border-fae-orange">Desarrollos Zinguería (Chapa 1.2x2.4m)</div>
               <div class="max-h-64 overflow-y-auto custom-scroll">
                 <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-100 text-[10px] uppercase"><tr><th class="py-2 px-3">Desarrollo</th><th class="py-2 px-3 text-center">Lonjas</th><th class="py-2 px-3 text-right">Ml/Chapa</th></tr></thead>
+                  <thead class="bg-slate-100 text-[10px] uppercase"><tr><th class="py-2 px-3"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Desarrollo <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_zing_des" aria-label="Ayuda sobre desarrollo de zinguería">?</button></span></th><th class="py-2 px-3 text-center"><span class="inline-flex items-center justify-center gap-0.5 whitespace-nowrap">Lonjas <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_zing_lonjas" aria-label="Ayuda sobre lonjas por chapa">?</button></span></th><th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">Ml/Chapa <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_zing_ml" aria-label="Ayuda sobre ml por chapa">?</button></span></th></tr></thead>
                   <tbody class="divide-y divide-slate-200">
                     ${EXCEL_DB.desarrollos.map(d => `<tr><td class="py-1.5 px-3 font-bold">${d.name}</td><td class="py-1.5 px-3 text-center">${d.lonjas}</td><td class="py-1.5 px-3 text-right font-mono">${fmtNum(d.ml, 1)} ml</td></tr>`).join('')}
                   </tbody>
@@ -1549,7 +1780,7 @@
               <div class="bg-fae-dark text-white px-4 py-2.5 font-extrabold text-xs uppercase border-b-2 border-fae-orange">Aislaciones Térmicas</div>
               <div class="max-h-64 overflow-y-auto custom-scroll">
                 <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-100 text-[10px] uppercase"><tr><th class="py-2 px-3">Tipo de Lana</th><th class="py-2 px-3 text-right">m² / Rollo</th></tr></thead>
+                  <thead class="bg-slate-100 text-[10px] uppercase"><tr><th class="py-2 px-3"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Tipo de Lana <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_aisl_tipo" aria-label="Ayuda sobre tipo de lana">?</button></span></th><th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">m² / Rollo <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_aisl_rend" aria-label="Ayuda sobre m² por rollo">?</button></span></th></tr></thead>
                   <tbody class="divide-y divide-slate-200">
                     ${EXCEL_DB.aislacion.map(a => `<tr><td class="py-1.5 px-3 font-bold">${a.name}</td><td class="py-1.5 px-3 text-right font-mono">${fmtNum(a.val, 1)} m²</td></tr>`).join('')}
                   </tbody>
@@ -1561,7 +1792,7 @@
               <div class="bg-fae-dark text-white px-4 py-2.5 font-extrabold text-xs uppercase border-b-2 border-fae-orange">Extractores Eólicos</div>
               <div class="max-h-64 overflow-y-auto custom-scroll">
                 <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-100 text-[10px] uppercase"><tr><th class="py-2 px-3">Ø Boca</th><th class="py-2 px-3 text-right">Caudal (m³/h)</th></tr></thead>
+                  <thead class="bg-slate-100 text-[10px] uppercase"><tr><th class="py-2 px-3"><span class="inline-flex items-center gap-0.5 whitespace-nowrap">Ø Boca <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_ext_boca" aria-label="Ayuda sobre diámetro de boca en DB">?</button></span></th><th class="py-2 px-3 text-right"><span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap">Caudal (m³/h) <button type="button" class="fae-help-btn fae-help-light fae-help-sm" data-help="db_ext_caudal" aria-label="Ayuda sobre caudal en DB">?</button></span></th></tr></thead>
                   <tbody class="divide-y divide-slate-200">
                     ${EXCEL_DB.extractores.map(e => `<tr><td class="py-1.5 px-3 font-bold">${e.name}</td><td class="py-1.5 px-3 text-right font-mono">${fmtNum(e.val, 0)} m³/h</td></tr>`).join('')}
                   </tbody>
@@ -2285,6 +2516,1290 @@
 
     loadState();
     renderAll();
+  </script>
+
+  <!-- ============================================================================
+       SISTEMA DE AYUDA PRÁCTICA (AISLADO · NO MODIFICA LÓGICA EXISTENTE)
+       ============================================================================ -->
+  <script>
+    (function () {
+      'use strict';
+
+      const FAE_HELP_DATA = {
+        /* ---------- HEADER Y SUBNAVEGACIÓN ---------- */
+        header_logo: {
+          category: 'Encabezado',
+          title: 'Logotipo FAE',
+          what: 'Es la imagen institucional que aparece arriba a la izquierda y se incrusta automáticamente en los PDF y Excel exportados.',
+          steps: [
+            'Haz clic sobre el logotipo para elegir una imagen desde tu equipo (PNG, JPG o SVG).',
+            'Se guarda automáticamente en el navegador y se actualiza en toda la app.'
+          ],
+          planB: 'Si no tienes el logo actualizado a mano, deja el logotipo FAE por defecto. Si tu imagen es muy pesada, usa una versión compacta (máximo 500 px de ancho) para no saturar el almacenamiento local.'
+        },
+        header_project_select: {
+          category: 'Encabezado · Obra Activa',
+          title: 'Selector de Obra Activa',
+          what: 'Permite cambiar rápidamente entre las distintas obras cargadas sin volver al inicio.',
+          steps: [
+            'Despliega la lista y selecciona la obra por su Nº de contrato o nombre.',
+            'Todas las tablas, KPIs y exportaciones se actualizan al instante.'
+          ],
+          planB: 'Si no encuentras la obra que buscas, pulsa "← Obras" arriba a la izquierda para usar el buscador, o crea una nueva obra desde la pantalla principal.'
+        },
+        header_project_date: {
+          category: 'Encabezado · Obra Activa',
+          title: 'Fecha de Cómputo',
+          what: 'Registra la fecha de emisión o última revisión del pedido de materiales. Aparece en PDF, Excel y WhatsApp.',
+          steps: [
+            'Haz clic en el calendario y elige el día del cómputo o revisión.',
+            'Se guarda automáticamente en la ficha de la obra.'
+          ],
+          planB: 'Si estás preparando un anteproyecto o no hay fecha oficial de orden de compra, deja la fecha del día actual y actualízala antes de emitir el pedido definitivo.'
+        },
+        header_project_code: {
+          category: 'Subnavegación',
+          title: 'Código de Contrato y Cliente',
+          what: 'Muestra de un vistazo qué contrato y qué cliente estás editando para evitar cargar materiales en la obra equivocada.',
+          steps: [
+            'Revisa este dato antes de agregar filas o exportar archivos.',
+            'Si necesitas corregirlo, pulsa "✏️ Obra" en la barra superior.'
+          ],
+          planB: 'Si todavía no existe un número de contrato definitivo, usa un identificador provisorio claro como "PRES-2026-01" o "ANTEP-01" hasta que administración asigne el definitivo.'
+        },
+
+        /* ---------- FRANJA DE KPIs OBRA ACTIVA ---------- */
+        kpi_total_acero: {
+          category: 'KPIs de Obra',
+          title: 'Acero Total Obra (kg y tn)',
+          what: 'Suma el peso teórico total en kilogramos (y su equivalente en toneladas) de largueros, cordones y puntales/diagonales.',
+          steps: [
+            'Se calcula solo: Largueros + Cordones + Puntales/Diagonales.',
+            'Úsalo para estimar fletes, capacidad de izaje y presupuesto grueso de acero.'
+          ],
+          planB: 'No incluye chapas, zinguería, cartelas, bulones ni placas base. Como regla rápida de ingeniería preliminar, considera entre 5% y 12% adicional para placas, nudos y despuntes al presupuestar.'
+        },
+        kpi_largueros: {
+          category: 'KPIs de Obra',
+          title: 'KPI Largueros',
+          what: 'Resume el peso total en kg y la cantidad teórica de barras comerciales de 12 m necesarias para todos los largueros.',
+          steps: [
+            'Verifica este indicador al completar la Tabla 1 (Largueros).',
+            'Para comprar, revisa siempre el redondeo hacia arriba en la pestaña "Resumen Consolidado".'
+          ],
+          planB: 'Si da 0,0 kg, revisa que cada fila tenga un perfil seleccionado, longitud mayor a 0 y cantidad mayor a 0.'
+        },
+        kpi_estruct: {
+          category: 'KPIs de Obra',
+          title: 'KPI Cordones + Diagonales',
+          what: 'Agrupa el peso total de la estructura principal reticulada (cordones de vigas/columnas + celosías en ángulo L).',
+          steps: [
+            'El número principal muestra kg totales (Tabla 2 + Tabla 3).',
+            'El subtítulo separa barras de 12 m de cordones y kg de perfiles L.'
+          ],
+          planB: 'Si solo estás computando una parte (ej. vigas antes que columnas), toma este dato como avance parcial y recuerda completar los cordones y celosías pendientes.'
+        },
+        kpi_zingueria: {
+          category: 'KPIs de Obra',
+          title: 'KPI Zinguería (1.2×2.4 m)',
+          what: 'Muestra la cantidad estimada de chapas lisas estándar (2,88 m² c/u) y el total de metros lineales de piezas plegadas.',
+          steps: [
+            'Se alimenta de la Tabla 4 (Zinguería).',
+            'El número principal es exacto; al pedir al proveedor redondea al entero superior.'
+          ],
+          planB: 'Si el proveedor trabaja chapas de otro formato (ej. bobina o 1,22×2,44 m), utiliza los "ml totales" como referencia directa para pedir los metros lineales con su desarrollo.'
+        },
+        kpi_cubierta: {
+          category: 'KPIs de Obra',
+          title: 'KPI Cubierta / Cenefa y Aislación',
+          what: 'Muestra los m² totales cargados en chapas de cubierta/cenefa y debajo los rollos teóricos de aislación térmica.',
+          steps: [
+            'Compara los m² de chapa de cubierta con los m² de aislación para detectar diferencias.',
+            'La cenefa normalmente no lleva aislación, por eso los m² totales de chapa pueden ser mayores.'
+          ],
+          planB: 'Si no tienes los metros de aislación definidos todavía, usa como base los m² de la cubierta (sin cenefas ni cerramientos descubiertos) y suma un 5%–8% por solapes.'
+        },
+        kpi_extractores: {
+          category: 'KPIs de Obra',
+          title: 'KPI Extractores Eólicos',
+          what: 'Indica la cantidad total de equipos eólicos y el caudal de ventilación combinado (m³/h) según el diámetro elegido.',
+          steps: [
+            'Se actualiza al cargar la Tabla 7 (Extractores Eólicos).',
+            'Compara el caudal total con el volumen del galpón para validar la renovación de aire.'
+          ],
+          planB: 'Como criterio rápido para naves industriales estándar (sin fuentes fuertes de calor/humo), busca entre 6 y 10 renovaciones de aire por hora según el volumen interior (largo × ancho × altura media).'
+        },
+
+        /* ---------- VISTA INICIO / CARTERA DE OBRAS ---------- */
+        home_kpi_total: {
+          category: 'Inicio · Cartera',
+          title: 'Obras Registradas',
+          what: 'Cuenta el total de proyectos guardados localmente en este navegador.',
+          steps: [
+            'Cada nueva obra o copia incrementa este contador.',
+            'Haz clic en "+ Nueva Obra" para sumar un cómputo.'
+          ],
+          planB: 'Como los datos viven en el navegador, exporta un "Respaldo JSON" periódicamente (ej. semanal) para no perder obras si limpias el historial o cambias de PC.'
+        },
+        home_kpi_kg: {
+          category: 'Inicio · Cartera',
+          title: 'Acero Acumulado (kg)',
+          what: 'Suma los kilogramos de acero estructural de todas las obras guardadas en la cartera.',
+          steps: [
+            'Sirve para ver la carga global de taller o volumen total de compras entre obras.',
+            'Incluye largueros, cordones y puntales/diagonales de cada proyecto.'
+          ],
+          planB: 'Si tienes obras de prueba o plantillas vacías/duplicadas, elimínalas o tenlas en cuenta para no duplicar este total al planificar compras conjuntas.'
+        },
+        home_kpi_barras: {
+          category: 'Inicio · Cartera',
+          title: 'Barras 12m Totales',
+          what: 'Suma las barras teóricas de 12 metros (largueros + cordones) de todas las obras registradas.',
+          steps: [
+            'Úsalo como referencia rápida para logística de transporte de barras largas (semi/carretón).'
+          ],
+          planB: 'Este indicador NO incluye los perfiles ángulo L (que se calculan en barras de 6 m). Para compras exactas, abre cada obra y revisa "Resumen Consolidado".'
+        },
+        home_kpi_m2: {
+          category: 'Inicio · Cartera',
+          title: 'Cubiertas Totales (m²)',
+          what: 'Suma los metros cuadrados de chapa de cubierta y cenefa registrados en todas las obras.',
+          steps: [
+            'Útil para dimensionar compras globales de chapa conformada o planificación de montaje.'
+          ],
+          planB: 'Incluye tanto cubierta como cenefa; si deseas ver solo m² de techo, revisa la tabla 5 dentro de cada obra.'
+        },
+        home_search: {
+          category: 'Inicio · Filtros',
+          title: 'Buscador de Obras',
+          what: 'Filtra instantáneamente las tarjetas de obra mientras escribes.',
+          steps: [
+            'Escribe parte del Nº de contrato (ej. 017), nombre del galpón, cliente o localidad.',
+            'Borra el texto para volver a mostrar toda la cartera.'
+          ],
+          planB: 'Si no aparece una obra esperada, prueba buscar solo por una palabra clave corta o el apellido/razón social del cliente (no distingue mayúsculas ni minúsculas).'
+        },
+        home_sort: {
+          category: 'Inicio · Filtros',
+          title: 'Ordenar Obras',
+          what: 'Define el criterio de orden de las tarjetas en pantalla.',
+          steps: [
+            '"Más recientes": prioriza las obras creadas o editadas último.',
+            '"Mayor tonelaje": útil para ver primero las obras más pesadas.',
+            '"Nombre A-Z": facilita buscar por orden alfabético.'
+          ],
+          planB: 'Si no sabes cuál elegir, deja "Más recientes" para tener siempre a mano el proyecto en el que trabajaste por última vez.'
+        },
+        home_card_acero: {
+          category: 'Tarjeta de Obra',
+          title: 'Acero Total (Obra)',
+          what: 'Peso teórico en kg del acero estructural (largueros + cordones + ángulos L) de esta obra puntual.',
+          steps: [
+            'Abre el cómputo para ver el desglose por rubro y tipo de perfil.'
+          ],
+          planB: 'Si marca 0 kg, es una obra recién creada o plantilla vacía lista para cargar datos.'
+        },
+        home_card_barras: {
+          category: 'Tarjeta de Obra',
+          title: 'Barras 12m (Obra)',
+          what: 'Cantidad teórica de barras de 12 m necesarias para largueros y cordones de esta obra.',
+          steps: [
+            'Redondea hacia arriba por cada perfil individual en la pestaña "Resumen Consolidado".'
+          ],
+          planB: 'No suma ángulos L de 6 m ni despuntes de corte; úsalo solo como referencia comparativa entre proyectos.'
+        },
+        home_card_cubierta: {
+          category: 'Tarjeta de Obra',
+          title: 'Cubierta (Obra)',
+          what: 'Superficie total en m² sumando todas las filas cargadas en "Chapa Cubierta / Cenefa".',
+          steps: [
+            'Verifica dentro de la obra si el total corresponde solo al techo o también incluye cenefas/cerramientos.'
+          ],
+          planB: 'Si aún no tienes el cómputo exacto de chapas, estima la planta (largo × ancho) multiplicada por 1,05 para pendientes suaves.'
+        },
+
+        /* ---------- ACOPIO: ENCABEZADO ---------- */
+        acopio_meta: {
+          category: 'Planilla de Acopio',
+          title: 'Encabezado de Obra',
+          what: 'Identifica el proyecto activo (número, nombre, cliente, ubicación y fecha) antes de iniciar la carga de planillas.',
+          steps: [
+            'Verifica que los datos coincidan con el plano de taller o la orden de trabajo.',
+            'Si algo cambió, haz clic en "Editar Encabezado".'
+          ],
+          planB: 'Si falta algún dato no obligatorio (como la ubicación exacta), puedes dejarlo en "A confirmar" y completarlo antes de generar el PDF definitivo.'
+        },
+
+        /* ---------- 1. LARGUEROS ---------- */
+        larg_sector: {
+          category: '1. Largueros',
+          title: 'Sector',
+          what: 'Indica en qué parte de la nave van instalados los largueros o correas (ej. techo o laterales).',
+          steps: [
+            'Escribe una etiqueta breve en mayúsculas, como CUBIERTA, CERRAMIENTO LATERAL, FRENTE o FONDO.',
+            'Te permite separar el pedido si en obra se montan en etapas.'
+          ],
+          planB: 'Si todos los largueros son iguales y van en el techo, usa "CUBIERTA". Si no sabes si diferenciar laterales, agrúpalos como "CERRAMIENTOS".'
+        },
+        larg_posicion: {
+          category: '1. Largueros',
+          title: 'Posición',
+          what: 'Es el código o marca de pieza del plano de fabricación/montaje (ej. LC-01, LL-02).',
+          steps: [
+            'Copia la etiqueta exacta que figura en el plano de correas.',
+            'Si un mismo perfil tiene distintos largos, crea una fila por cada posición.'
+          ],
+          planB: 'Si aún no tienes planos numerados, usa un código simple como "L-01", "L-02" o déjalo vacío temporalmente; no afecta los cálculos.'
+        },
+        larg_perfil: {
+          category: '1. Largueros',
+          title: 'Perfil (Larguero)',
+          what: 'Selecciona el perfil conformado (C o Z) o tubo estructural que forma las correas. De aquí se toma automáticamente el peso por metro.',
+          steps: [
+            'Lee la designación del plano (ej. C140/60/20 2 = alma 140 mm, ala 60 mm, pestaña 20 mm, espesor 2 mm).',
+            'Búscalo en el grupo correspondiente del desplegable.'
+          ],
+          planB: 'Si hay dudas y no tienes el cálculo definitivo, para luces estándar de 5 a 6 m entre pórticos suele usarse C120/50/15 e=2 mm (cerramientos) y C140/60/20 e=2 mm (cubierta). Confirmar siempre con ingeniería.'
+        },
+        larg_longitud: {
+          category: '1. Largueros',
+          title: 'Long. (m)',
+          what: 'Es el largo individual de cada larguero o tramo expresado en metros.',
+          steps: [
+            'Mide o toma del plano la longitud exacta de una pieza (ej. 6.00 o 5.85).',
+            'Usa punto o coma según tu teclado/navegador (el sistema muestra formato local al guardar).'
+          ],
+          planB: 'Si aún no tienes las medidas exactas de corte, ingresa la separación entre ejes de pórticos/columnas (ej. 6.00 m). Considera agregar +0.20 a +0.40 m si lleva solapes.'
+        },
+        larg_cantidad: {
+          category: '1. Largueros',
+          title: 'Cantidad',
+          what: 'Número total de piezas iguales con ese perfil y esa longitud.',
+          steps: [
+            'Cuenta líneas de correas en el plano × cantidad de vanos (módulos entre pórticos).',
+            'Ingresa siempre un número entero positivo.'
+          ],
+          planB: 'Para estimar rápido en cubierta: divide el ancho de caída por 1,20 m (separación típica), redondea hacia arriba, suma 1 y multiplica por la cantidad de vanos. Verificar con el calculista.'
+        },
+        larg_peso_ml: {
+          category: '1. Largueros · Calculado',
+          title: 'Peso (kg/ml)',
+          what: 'Peso teórico en kilogramos por cada metro lineal del perfil seleccionado. Es un dato de solo lectura.',
+          steps: [
+            'No hace falta escribirlo: se busca automáticamente en la Base de Datos Técnica al elegir el perfil.',
+            'Puedes revisar toda la tabla en la pestaña "Base de Datos Perfiles y Chapas".'
+          ],
+          planB: 'Si muestra 0,00, es porque no seleccionaste un perfil en la fila. Si el espesor comercial que vas a comprar varía respecto a la tabla, toma nota para ajustar la compra en kg.'
+        },
+        larg_peso_kg: {
+          category: '1. Largueros · Calculado',
+          title: 'Peso (kg)',
+          what: 'Peso total teórico en kilogramos de esta fila.',
+          steps: [
+            'Cálculo automático: Peso (kg/ml) × Longitud (m) × Cantidad.',
+            'Se suma directo al Subtotal de Largueros y al KPI Acero Total.'
+          ],
+          planB: 'No incluye bulones, tirafondos ni recortes. Si el número parece muy bajo o cero, revisa que Perfil, Longitud y Cantidad estén completos.'
+        },
+        larg_barras: {
+          category: '1. Largueros · Calculado',
+          title: 'Barras 12m',
+          what: 'Equivalente teórico en barras comerciales de 12 metros para esta fila.',
+          steps: [
+            'Cálculo automático: (Longitud × Cantidad) ÷ 12 m.',
+            'El resultado con decimales se consolida y redondea al entero superior en "Resumen Consolidado".'
+          ],
+          planB: '¡Atención! Este cálculo NO suma desperdicios de corte (ej. de una barra de 12 m salen solo dos piezas de 5,8 m, pero no de 6,2 m). Agrega un 5%–10% extra o verifica el despiece antes de comprar.'
+        },
+        larg_subtotal: {
+          category: '1. Largueros · Resumen',
+          title: 'Subtotal Largueros',
+          what: 'Suma total de kilogramos y barras teóricas de 12 m de todas las filas de esta tabla.',
+          steps: [
+            'Úsalo para controlar que no falte ningún vano o sector (ej. cubierta + frentes + laterales).'
+          ],
+          planB: 'Recuerda que si usas distintos espesores o perfiles C y Z mezclados, debes pedir cada uno por separado usando la pestaña "Resumen Consolidado".'
+        },
+
+        /* ---------- 2. CORDONES ---------- */
+        cord_sector: {
+          category: '2. Cordones',
+          title: 'Sector (Cordón)',
+          what: 'Clasifica el elemento estructural reticulado al que pertenece el cordón.',
+          steps: [
+            'Elige "VIGA" para cordón superior/inferior de cabriadas o vigas celosía.',
+            'Elige "COLUMNA" para montantes principales de columnas reticuladas.',
+            'Elige "ARRIOSTRAMIENTO" para vigas de viento o puntales de borde.'
+          ],
+          planB: 'Si la pieza es un elemento de borde o tensor que no es ni viga ni columna principal, déjalo en "ARRIOSTRAMIENTO" y acláralo en la columna Posición.'
+        },
+        cord_posicion: {
+          category: '2. Cordones',
+          title: 'Posición (Cordón)',
+          what: 'Identificador del plano estructural para ubicar rápido cada cordón (ej. CV-01 = Cordón Viga 1, CC-01 = Cordón Columna 1).',
+          steps: [
+            'Diferencia cordón superior e inferior (ej. CS-V1 / CI-V1) si llevan distintos perfiles o largos.',
+            'Copia la nomenclatura del plano de fabricación.'
+          ],
+          planB: 'Si no tienes marcas asignadas todavía, usa CV-01 para vigas y CC-01 para columnas.'
+        },
+        cord_perfil: {
+          category: '2. Cordones',
+          title: 'Perfil / Tubo',
+          what: 'Sección estructural del cordón. Permite elegir UPN, IPN, C, Z, U, Tubos estructurales o Ángulos L.',
+          steps: [
+            'Verifica en el plano tanto la medida como el espesor (ej. "80x100-3,2" o "UPN 160").',
+            'En vigas/columnas reticuladas de perfil doble (ej. 2 UPN espalda con espalda), carga la cantidad multiplicada por 2.'
+          ],
+          planB: 'Si no tienes el cálculo definitivo, nunca adivines secciones estructurales para comprar: deja la fila en blanco o coloca una nota de referencia y consulta al ingeniero calculista antes de emitir la orden.'
+        },
+        cord_longitud: {
+          category: '2. Cordones',
+          title: 'Long. (m)',
+          what: 'Longitud real de cada tramo de cordón en metros.',
+          steps: [
+            'En vigas a dos aguas o parabólicas, usa la longitud inclinada o desarrollada del cordón superior (no solo la luz horizontal).',
+            'En columnas, mide desde placa base hasta la cabeza/apoyo de viga.'
+          ],
+          planB: 'Si solo conoces la luz libre (L) de una viga a dos aguas con pendiente baja (10%–15%), puedes estimar el cordón superior como L × 1,02 de forma preliminar hasta tener el plano.'
+        },
+        cord_cantidad: {
+          category: '2. Cordones',
+          title: 'Cantidad',
+          what: 'Total de piezas individuales de ese cordón en toda la obra.',
+          steps: [
+            'Ejemplo: si hay 4 vigas y cada una tiene 2 cordones superiores (doble perfil) = 8 unidades.',
+            'Para columnas de 4 cordones (sección cajón), multiplica Nº de columnas × 4.'
+          ],
+          planB: 'Un error típico es olvidar multiplicar por 2 (dos cordones por viga) o por 4 (cuatro montantes por columna). Revisa siempre el corte transversal del plano.'
+        },
+        cord_peso_ml: {
+          category: '2. Cordones · Calculado',
+          title: 'Peso (kg/ml)',
+          what: 'Peso teórico en kg por metro lineal tomado automáticamente de la base de datos interna.',
+          steps: [
+            'Se completa solo al seleccionar el perfil o tubo.',
+            'Úsalo para chequear que elegiste el espesor correcto (ej. 3,2 mm vs 2,5 mm).'
+          ],
+          planB: 'Tip de control: verifica siempre contra el catálogo de tu proveedor si un peso te llama la atención (por ejemplo, en la tabla interna actual el "UPN 220" figura cargado como 86,40 kg/ml en lugar del nominal estándar ~29,4 kg/ml).'
+        },
+        cord_peso_kg: {
+          category: '2. Cordones · Calculado',
+          title: 'Peso (kg)',
+          what: 'Peso total teórico en kilogramos de esta línea de cordones.',
+          steps: [
+            'Fórmula automática: Peso (kg/ml) × Longitud (m) × Cantidad.',
+            'Se acumula en el Subtotal de Cordones y en el KPI general.'
+          ],
+          planB: 'Si sale un valor inesperadamente alto, revisa que hayas cargado metros (ej. 7.5) y no centímetros (750), y chequea el peso/ml del perfil.'
+        },
+        cord_barras: {
+          category: '2. Cordones · Calculado',
+          title: 'Barras 12m',
+          what: 'Equivalente teórico en barras comerciales de 12 m para estos cordones.',
+          steps: [
+            'Cálculo automático: (Longitud × Cantidad) ÷ 12 m.',
+            'Si un perfil viene de fábrica solo en 6 m (ej. ciertos tubos livianos), duplica el número de barras al pedir.'
+          ],
+          planB: 'Recuerda revisar desperdicios: por ejemplo, 24 columnas de 7,5 m teóricamente son 15 barras de 12 m, pero sin empalmes se necesitaría 1 barra entera por columna (24 barras). Haz un croquis de corte antes de comprar.'
+        },
+        cord_subtotal: {
+          category: '2. Cordones · Resumen',
+          title: 'Subtotal Cordones',
+          what: 'Totaliza los kilogramos y barras teóricas de 12 m de todas las vigas, columnas y arriostramientos cargados aquí.',
+          steps: [
+            'Compara este subtotal contra el peso de la memoria de cálculo o presupuesto.'
+          ],
+          planB: 'Si falta algún perfil especial (ej. W/HEB o caño redondo), no lo omitas: agrégalo como observación al exportar a Excel/PDF.'
+        },
+
+        /* ---------- 3. PUNTALES Y DIAGONALES ---------- */
+        diag_sector: {
+          category: '3. Puntales y Diagonales',
+          title: 'Sector (Celosía)',
+          what: 'Indica en qué estructura trabaja el perfil ángulo L.',
+          steps: [
+            '"VIGA": diagonales y montantes de cabriadas/vigas.',
+            '"COLUMNAS": celosías laterales o presillas de columnas reticuladas.',
+            '"CRUZ SAN ANDRÉS": contraventeos de techo o pared.'
+          ],
+          planB: 'Si hay dudas sobre si una pieza va en vigas o columnas, clasifícala en el elemento donde se suelda en taller.'
+        },
+        diag_posicion: {
+          category: '3. Puntales y Diagonales',
+          title: 'Posición',
+          what: 'Código de marca de la pieza en el plano de celosía (ej. DV-01 = diagonal viga, PV-01 = puntal viga).',
+          steps: [
+            'Agrupa con una fila distinta cada largo o espesor de ángulo.',
+            'Copia la etiqueta del plano de taller.'
+          ],
+          planB: 'Si no tienes el despiece numerado todavía, usa "D-01" para diagonales y "P-01" para puntales.'
+        },
+        diag_perfil: {
+          category: '3. Puntales y Diagonales',
+          title: 'Perfil Ángulo (L)',
+          what: 'Selecciona el ángulo laminado de alas iguales (ancho de ala × espesor en mm).',
+          steps: [
+            'Equivalencias usuales: 25,4 = 1"; 32 = 1¼"; 38 = 1½"; 45 = 1¾"; 51 = 2"; 64 = 2½"; 76,2 = 3".',
+            'Espesores usuales: 3,2 = 1/8"; 4,8 = 3/16"; 6,4 = 1/4"; 7,94 = 5/16"; 9,52 = 3/8".'
+          ],
+          planB: 'Si el plano dice medidas en pulgadas (ej. L 2" × 3/16"), selecciona "51*4,8". Para celosías livianas de vigas estándar suelen usarse 38*4,8 o 45*4,8 (siempre validar con ingeniería).'
+        },
+        diag_longitud: {
+          category: '3. Puntales y Diagonales',
+          title: 'Long. (m)',
+          what: 'Longitud de corte individual de cada diagonal o puntal expresada en metros.',
+          steps: [
+            'Puntales: es la altura entre ejes de cordones (ej. 1.00 a 1.20 m).',
+            'Diagonales: es la hipotenusa del módulo → √(alto² + ancho de módulo²).',
+            'Cargar en metros (ej. 1.45 m, NO 145).'
+          ],
+          planB: 'Si no tienes el plano exacto, calcula la diagonal con Pitágoras usando el alto de la viga/columna y el paso de los nudos, y suma +0.05 a +0.10 m por solape de soldadura.'
+        },
+        diag_cantidad: {
+          category: '3. Puntales y Diagonales',
+          title: 'Cantidad',
+          what: 'Cantidad total de trozos iguales de ángulo en toda la obra.',
+          steps: [
+            'Multiplica cantidad de diagonales/puntales por viga (o columna) × total de vigas (o columnas).',
+            'En columnas de 4 caras en celosía, recuerda contar las 4 caras.'
+          ],
+          planB: 'Es fácil subestimar las celosías: una vez calculado un módulo, verifica si lleva ángulo simple o doble en cada nudo antes de cerrar el pedido.'
+        },
+        diag_peso_ml: {
+          category: '3. Puntales y Diagonales · Calculado',
+          title: 'Peso (kg/ml)',
+          what: 'Peso teórico en kg por metro lineal del ángulo L elegido, tomado automáticamente de la base de datos.',
+          steps: [
+            'Se actualiza al cambiar el perfil ángulo.',
+            'Sirve para verificar rápidamente si el espesor cargado coincide con la especificación.'
+          ],
+          planB: 'Si aparece 0,00, selecciona un ángulo de la lista. Los pesos son teóricos nominales; los laminados reales pueden variar ±3% a ±5%.'
+        },
+        diag_peso_kg: {
+          category: '3. Puntales y Diagonales · Calculado',
+          title: 'Total Kgs.',
+          what: 'Peso total teórico en kilogramos para esa fila de puntales o diagonales.',
+          steps: [
+            'Cálculo automático: Peso (kg/ml) × Longitud (m) × Cantidad.',
+            'Se suma al subtotal de ángulos y al Acero Total de la obra.'
+          ],
+          planB: 'Muchos proveedores venden ángulos por kg además de por barra; usa este valor como referencia para comparar presupuestos.'
+        },
+        diag_barras: {
+          category: '3. Puntales y Diagonales · Calculado',
+          title: 'Barras 6m',
+          what: 'Cantidad teórica de barras comerciales de 6 metros (largo estándar habitual de ángulos L en plaza).',
+          steps: [
+            'Cálculo automático: (Longitud × Cantidad) ÷ 6 m.',
+            'En "Resumen Consolidado" se redondea hacia arriba.'
+          ],
+          planB: 'Si tu proveedor te entrega barras de 12 m, divide este valor por 2 y redondea hacia arriba. Agrega siempre 5%–8% de margen por cortes inclinados.'
+        },
+        diag_subtotal: {
+          category: '3. Puntales y Diagonales · Resumen',
+          title: 'Subtotal Puntales y Diagonales',
+          what: 'Suma el peso total y las barras teóricas de 6 m de todas las filas de perfiles L.',
+          steps: [
+            'Controla que figuren tanto vigas como columnas y cruces de San Andrés.'
+          ],
+          planB: 'Como referencia de control rápido en naves reticuladas típicas, las celosías suelen representar entre el 20% y el 35% del peso total de vigas/columnas.'
+        },
+
+        /* ---------- 4. ZINGUERÍA ---------- */
+        zing_sector: {
+          category: '4. Zinguería',
+          title: 'Sector (Zinguería)',
+          what: 'Indica qué tipo de pieza plegada se está computando (ej. canaletas, babetas, cumbreras o esquineros).',
+          steps: [
+            'Crea una fila distinta por cada tipo de plegado o ubicación (CANALETAS, BABETAS, CABALLETE, CENEFA, ESQUINERO).'
+          ],
+          planB: 'Si tienes dudas de cómo nombrar una pieza, describe su función (ej. "REMATE LATERAL" o "CANALETA EJE A") para que el zinguero la identifique sin errores.'
+        },
+        zing_posicion: {
+          category: '4. Zinguería',
+          title: 'Posición',
+          what: 'Código de plano o croquis de plegado asociado (ej. Z-01, Z-02).',
+          steps: [
+            'Vincula cada fila con su croquis de corte/doblado (medidas de cada ala y ángulos).'
+          ],
+          planB: 'Si todavía no enviaste los croquis de plegado, usa códigos correlativos (Z-01, Z-02...) o déjalo vacío temporalmente.'
+        },
+        zing_tipo: {
+          category: '4. Zinguería',
+          title: 'Tipo de Chapa Lisa',
+          what: 'Define el acabado de la chapa lisa base (galvanizada o color prepintada).',
+          steps: [
+            'Elige "Chapa lisa galvanizada" para piezas ocultas o cubiertas cincalum/galvanizadas.',
+            'Elige "Chapa lisa color" si debe coincidir con cerramientos o cenefas prepintadas.'
+          ],
+          planB: 'Si no tienes definido el color todavía pero sabes que será vista, selecciona "Chapa lisa color" y aclara el tono/calibre (habitual C-25 o C-24) al pedir presupuesto.'
+        },
+        zing_longitud: {
+          category: '4. Zinguería',
+          title: 'Long. (ml)',
+          what: 'Total de metros lineales a cubrir con esa pieza de zinguería.',
+          steps: [
+            'Canaletas: suma el largo de cada alero donde desagua el techo.',
+            'Caballete/Cumbrera: largo total de la cumbrera.',
+            'Babetas: suma todos los perímetros de encuentros y laterales.'
+          ],
+          planB: 'Agrega entre +5% y +10% extra sobre la medida neta del plano para contemplar solapes entre tramos de 2,40 m (típico 10–15 cm por unión).'
+        },
+        zing_area: {
+          category: '4. Zinguería · Calculado',
+          title: 'm² / Chapa',
+          what: 'Superficie de la chapa lisa estándar sobre la cual calcula la app (1,20 m × 2,40 m = 2,88 m²).',
+          steps: [
+            'Se muestra automáticamente al elegir el tipo de chapa lisa.',
+            'Es un dato fijo informativo.'
+          ],
+          planB: 'Si tu proveedor trabaja chapa de 1,22 m × 2,44 m o cortes a medida en bobina, igual sirve el cómputo como base segura.'
+        },
+        zing_desarrollo: {
+          category: '4. Zinguería',
+          title: 'Desarrollo',
+          what: 'Ancho total en centímetros de la pieza extendida (antes de plegar). Define cuántas lonjas de 2,40 m salen de una chapa.',
+          steps: [
+            'Suma todas las caras y pestañas del croquis de la pieza (ej. 10+15+15+10 = 50 cm).',
+            'El desplegable te muestra cuántos metros lineales rinde 1 chapa para ese desarrollo.'
+          ],
+          planB: 'Valores típicos orientativos: Babetas 25–35 cm · Caballete/Cumbrera 40–50 cm · Canaleta galpón 50–80 cm (según caída). Si tienes dudas, elige el múltiplo superior de 5 cm.'
+        },
+        zing_chapas: {
+          category: '4. Zinguería · Calculado',
+          title: 'Chapas',
+          what: 'Cantidad exacta de chapas lisas (1,20 × 2,40 m) necesarias para esa fila.',
+          steps: [
+            'Cálculo automático: Long. (ml) ÷ ml que rinde 1 chapa según el desarrollo elegido.',
+            'Redondea siempre hacia arriba para comprar chapas enteras.'
+          ],
+          planB: 'Nota práctica: si usas un mismo desarrollo pero de chapa distinta o si dos piezas comparten sobrantes de la misma chapa, revisa el total consolidado por tipo en "Resumen Consolidado".'
+        },
+        zing_subtotal: {
+          category: '4. Zinguería · Resumen',
+          title: 'Subtotal Zinguería',
+          what: 'Suma el total teórico de chapas lisas necesarias entre todas las filas.',
+          steps: [
+            'Recuerda revisar el desglose por acabado (galvanizada vs color) en "Resumen Consolidado".'
+          ],
+          planB: 'En obra siempre conviene contar con 1 chapa extra si el pedido supera 10 chapas, para cubrir errores de corte, esquinas especiales o remates de último momento.'
+        },
+
+        /* ---------- 5. CHAPA CUBIERTA / CENEFA ---------- */
+        chapa_sector: {
+          category: '5. Chapa Cubierta / Cenefa',
+          title: 'Sector',
+          what: 'Separa los distintos planos revestidos (ej. CUBIERTA, CENEFA, LATERAL, FRENTE).',
+          steps: [
+            'Crea una fila por cada sector o por cada tipo/calibre de chapa distinto.'
+          ],
+          planB: 'Si toda la cubierta usa la misma chapa, agrúpala en una sola fila "CUBIERTA" para simplificar.'
+        },
+        chapa_pos: {
+          category: '5. Chapa Cubierta / Cenefa',
+          title: 'Pos.',
+          what: 'Marca o referencia corta de plano (ej. CH-01, CH-02).',
+          steps: [
+            'Úsalo para vincular con la planilla de despiece de largos exactos de chapa.'
+          ],
+          planB: 'Si todavía no tienes despiece por largos, déjalo vacío o con un guión "-".'
+        },
+        chapa_tipo: {
+          category: '5. Chapa Cubierta / Cenefa',
+          title: 'Tipo Chapa',
+          what: 'Especifica el perfil de conformado, recubrimiento y calibre (espesor).',
+          steps: [
+            'T-101 / Sinusoidal: ancho útil ~100 cm (las más usadas en naves).',
+            'U-45: ancho útil ~45 cm (muy usada en pendientes bajas o cubiertas engrafadas).',
+            'C-25 (~0,5 mm): estándar. C-22 (~0,7 mm): más rígida / mayor exigencia.'
+          ],
+          planB: 'Si aún no definieron acabado o calibre, usa "T-101/ Sin. Cincalum C-25" para cubierta y "T-101/ Sin. Color C-25" para cenefas como estándar de referencia.'
+        },
+        chapa_m2: {
+          category: '5. Chapa Cubierta / Cenefa',
+          title: 'm²',
+          what: 'Superficie total de chapa en metros cuadrados para ese sector.',
+          steps: [
+            'Calcula largo de faldón × ancho real cubierto (o suma largo × ancho útil de todas las chapas).',
+            'Si lleva solapes longitudinales, súmalos a los m².'
+          ],
+          planB: 'Si solo conoces las medidas de planta (ej. 25 × 45 m), multiplica largo × ancho × 1,05 (pendiente típica 10–15% + solapes). Para cenefa: perímetro × altura de cenefa.'
+        },
+        chapa_total: {
+          category: '5. Chapa Cubierta / Cenefa',
+          title: 'Total Superficie',
+          what: 'Suma todos los m² cargados en esta tabla (cubierta + cenefas + cerramientos).',
+          steps: [
+            'Verifica el desglose por tipo/color en la pestaña "Resumen Consolidado".'
+          ],
+          planB: 'Al momento de comprar, los proveedores de chapa te pedirán cantidad de chapas y el largo exacto de cada hoja (no solo m²).'
+        },
+
+        /* ---------- 6. AISLACIÓN TÉRMICA ---------- */
+        aisl_sector: {
+          category: '6. Aislación Térmica',
+          title: 'Sector',
+          what: 'Indica en qué superficie se coloca el aislante (generalmente CUBIERTA o CERRAMIENTO).',
+          steps: [
+            'Separa en filas distintas si el techo lleva un espesor y las paredes otro.'
+          ],
+          planB: 'Lo más habitual es cargar solo "CUBIERTA". Si las paredes también llevan aislación, agrega una fila "CERRAMIENTO".'
+        },
+        aisl_tipo: {
+          category: '6. Aislación Térmica',
+          title: 'Tipo de Aislación',
+          what: 'Define el espesor de la lana de vidrio y el tipo de cara vista (barrera de vapor).',
+          steps: [
+            'Foil de aluminio: mayor barrera contra radiación/vapor y estética metálica.',
+            'Polipropileno blanco: interior luminoso, muy usado en depósitos y comercios.',
+            'A mayor espesor (80–150 mm), mayor aislación térmica pero menor m² por rollo.'
+          ],
+          planB: 'Si no está especificado por proyecto, la opción estándar más habitual en galpones es "Lana de 50mm con foil de aluminio" o "con polipropileno blanco".'
+        },
+        aisl_m2: {
+          category: '6. Aislación Térmica',
+          title: 'm²',
+          what: 'Área a aislar en metros cuadrados.',
+          steps: [
+            'Normalmente coincide con los m² de la chapa de cubierta (sin cenefas).'
+          ],
+          planB: 'Si tienes dudas, copia exactamente los m² del sector CUBIERTA de la tabla 5 y considera sumar +5% en el pedido final por solapes y remates en aleros.'
+        },
+        aisl_rend: {
+          category: '6. Aislación Térmica · Calculado',
+          title: 'm²/R (Rendimiento por rollo)',
+          what: 'Metros cuadrados que cubre un solo rollo según el espesor seleccionado (dato automático de la base técnica).',
+          steps: [
+            '50 mm → 16,8 m²/rollo · 80 mm → 10,8 m²/rollo · 100 mm → 8,4 m²/rollo · 125/150 mm → 6,0 m²/rollo.'
+          ],
+          planB: 'Verifica con el fabricante antes de comprar: algunos proveedores ofrecen rollos de 14 m², 18 m² o 21 m² según el ancho/largo comercial.'
+        },
+        aisl_rollos: {
+          category: '6. Aislación Térmica · Calculado',
+          title: 'Rollos',
+          what: 'Cantidad exacta de rollos requeridos para cubrir los m² ingresados.',
+          steps: [
+            'Cálculo automático: m² ÷ m²/R.',
+            'Para comprar, redondea hacia arriba al número entero.'
+          ],
+          planB: 'Recuerda sumar cintas de unión (aluminio o blanca), malla sostén (alambre galvanizado o plástica) y tensores, ya que esta planilla solo computa los rollos.'
+        },
+        aisl_total: {
+          category: '6. Aislación Térmica · Resumen',
+          title: 'Total Rollos',
+          what: 'Suma total de rollos exactos entre todas las filas de aislación.',
+          steps: [
+            'Revisa el redondeo entero por cada tipo en "Resumen Consolidado".'
+          ],
+          planB: 'En obra casi siempre conviene redondear con +1 rollo extra si la superficie supera los 500 m², para no frenar el techado por faltantes.'
+        },
+
+        /* ---------- 7. EXTRACTORES EÓLICOS ---------- */
+        ext_sector: {
+          category: '7. Extractores Eólicos',
+          title: 'Sector',
+          what: 'Identifica la zona o nave donde se instalarán los extractores (ej. CUBIERTA, SECTOR PRODUCCIÓN).',
+          steps: [
+            'Si la nave tiene áreas con distinta carga térmica, usa una fila por sector.'
+          ],
+          planB: 'Si es una nave única, escribe simplemente "CUBIERTA".'
+        },
+        ext_boca: {
+          category: '7. Extractores Eólicos',
+          title: 'Ø Boca',
+          what: 'Diámetro nominal de la garganta/base del extractor (en pulgadas y milímetros). Define su caudal de extracción.',
+          steps: [
+            'Elige el diámetro indicado en el proyecto (ej. 16", 20", 24" o 30").',
+            'Al elegirlo, el sistema asigna su caudal nominal (de 800 a 7.500 m³/h).'
+          ],
+          planB: 'En galpones industriales estándar el diámetro más común y rentable es "24\" (Ø= 600mm)" (5.800 m³/h). En naves pequeñas o talleres bajos suele usarse 16" o 20".'
+        },
+        ext_cant: {
+          category: '7. Extractores Eólicos',
+          title: 'Cant.',
+          what: 'Número entero de extractores eólicos de ese diámetro a instalar.',
+          steps: [
+            'Fórmula práctica: (Volumen nave en m³ × Renovaciones/h) ÷ Caudal de 1 extractor.',
+            'Redondea al entero superior y distribúyelos parejos cerca de la cumbrera.'
+          ],
+          planB: 'Guía rápida (si no hay cálculo térmico): 1 extractor de 24" cada 150–250 m² de nave estándar (6 a 8 m de altura). En procesos con mucho calor/humo, reduce el área a 100 m².'
+        },
+        ext_caudal: {
+          category: '7. Extractores Eólicos · Calculado',
+          title: 'm³/h (Caudal Total)',
+          what: 'Capacidad total de extracción de aire de esa fila (Cantidad × Caudal unitario del catálogo).',
+          steps: [
+            'Se calcula automáticamente al elegir Ø Boca y cargar Cant.',
+            'El rendimiento depende del viento real y diferencia térmica en el lugar.'
+          ],
+          planB: 'Los valores de catálogo son orientativos con viento moderado. Recuerda prever entradas de aire bajas (portones, celosías o persianas) para que los extractores realmente funcionen.'
+        },
+        ext_total: {
+          category: '7. Extractores Eólicos · Resumen',
+          title: 'Total Extractores y Caudal',
+          what: 'Suma total de unidades a comprar y el caudal acumulado de ventilación natural en toda la obra.',
+          steps: [
+            'Verifica que al pedirlos incluyas la base/garganta adaptada exactamente al perfil de chapa de la cubierta (T-101, Sinusoidal o U-45).'
+          ],
+          planB: 'Si todavía no sabes la pendiente del techo, aclara al proveedor si es cubierta estándar a dos aguas o parabólica para fabricar la base correcta.'
+        },
+
+        /* ---------- RESUMEN CONSOLIDADO DE COMPRA ---------- */
+        res_p12_perfil: {
+          category: 'Resumen · Perfiles 12m',
+          title: 'Perfil / Tubo (Consolidado)',
+          what: 'Agrupa automáticamente los perfiles y tubos idénticos aunque estén repetidos en distintas filas o entre Largueros y Cordones.',
+          steps: [
+            'Revisa que no haya dos filas con el mismo perfil escrito distinto (en esta app todos salen de la misma lista, así que se unifican solos).'
+          ],
+          planB: 'Usa esta lista agrupada para pedir cotización a distribuidores siderúrgicos y evitar duplicar ítems.'
+        },
+        res_p12_ml: {
+          category: 'Resumen · Perfiles 12m',
+          title: 'Metros Lineales (Consolidado)',
+          what: 'Total acumulado de metros lineales (Longitud × Cantidad) de ese perfil en toda la obra.',
+          steps: [
+            'Útil para comprobar la planilla de despiece o pedir corte a medida si tu proveedor lo ofrece.'
+          ],
+          planB: 'Este valor es neto y sin desperdicios. Verifica en taller si conviene agrupar recortes largos.'
+        },
+        res_p12_kg: {
+          category: 'Resumen · Perfiles 12m',
+          title: 'Peso (kg) Consolidado',
+          what: 'Peso teórico total en kg para ese perfil/tubo sumando todas sus apariciones.',
+          steps: [
+            'Sirve para comparar cotizaciones cuando el acero se factura por tonelada o kg.'
+          ],
+          planB: 'Los pesos de barra reales pueden variar levemente por tolerancia de laminación; confirma el peso final con el remito de balanza.'
+        },
+        res_p12_exact: {
+          category: 'Resumen · Perfiles 12m',
+          title: 'Barras (12m) Exactas',
+          what: 'Resultado decimal de dividir los metros lineales totales por 12 m.',
+          steps: [
+            'Te permite ver qué tan cerca estás del entero (ej. 10,08 barras vs 10,92 barras) antes de redondear.'
+          ],
+          planB: 'Si el decimal es muy bajo (ej. 10,05), revisa en el despiece si con los sobrantes de obra puedes ahorrar 1 barra o si conviene pedir igual 11.'
+        },
+        res_p12_pedir: {
+          category: 'Resumen · Perfiles 12m',
+          title: 'A Pedir (Entero)',
+          what: 'Cantidad mínima de barras enteras de 12 m redondeando hacia arriba el cómputo teórico.',
+          steps: [
+            'Es la base directa para enviar a Compras / Proveedor.'
+          ],
+          planB: 'Importante: este número redondea el total teórico pero NO optimiza cortes ni suma desperdicio. Antes de comprar, haz un anidado (plan de corte) o agrega 5%–10% de holgura según la geometría de tus piezas.'
+        },
+        res_ang_perfil: {
+          category: 'Resumen · Ángulos L (6m)',
+          title: 'Perfil Ángulo (L)',
+          what: 'Agrupa todos los ángulos laminados de igual medida y espesor usados en puntales, diagonales y cruces.',
+          steps: [
+            'Confirma las alas y espesor antes de enviar la solicitud de compra.'
+          ],
+          planB: 'En Argentina es frecuente que ángulos menores se vendan en barras de 6 m. Si necesitas barras de 12 m para tirantes largos, consúltalo explícitamente con la barraca.'
+        },
+        res_ang_ml: {
+          category: 'Resumen · Ángulos L (6m)',
+          title: 'Metros Lineales (Ángulo L)',
+          what: 'Suma neta en metros lineales de ese perfil ángulo en toda la tabla 3.',
+          steps: [
+            'Útil para estimar rendimiento de corte de diagonales y puntales en taller.'
+          ],
+          planB: 'Si hay muchas piezas cortas (ej. 1,15 m), el aprovechamiento por barra de 6 m será bueno (5 piezas × 1,15 = 5,75 m).'
+        },
+        res_ang_kg: {
+          category: 'Resumen · Ángulos L (6m)',
+          title: 'Peso Total (kg)',
+          what: 'Peso teórico en kilogramos acumulado para ese ángulo L.',
+          steps: [
+            'Compáralo con el peso comercial de cada barra para verificar presupuesto.'
+          ],
+          planB: 'Si el proveedor te cotiza solo en kilogramos, toma este valor + 5% de merma de cortes.'
+        },
+        res_ang_exact: {
+          category: 'Resumen · Ángulos L (6m)',
+          title: 'Barras (6m) Exactas',
+          what: 'Metros lineales totales divididos por 6 m (con decimales).',
+          steps: [
+            'Sirve para evaluar margen de sobrantes entre cortes.'
+          ],
+          planB: 'Si vas a comprar en barras de 12 m en vez de 6 m, divide este valor por 2 antes de redondear.'
+        },
+        res_ang_pedir: {
+          category: 'Resumen · Ángulos L (6m)',
+          title: 'A Pedir (6m)',
+          what: 'Redondeo al entero superior en barras comerciales de 6 metros.',
+          steps: [
+            'Úsalo como cantidad inicial de pedido por medida de ángulo.'
+          ],
+          planB: 'Si tus piezas son mayores a 3 m (ej. 3,4 m), de cada barra de 6 m sale solo 1 pieza entera; deberás verificar manualmente el plan de corte y sumar barras.'
+        },
+        res_chapa_cub: {
+          category: 'Resumen · Chapas',
+          title: 'Chapa Cubierta / Cenefa (Acopio en m²)',
+          what: 'Consolida los metros cuadrados totales agrupados por cada tipo y calibre de chapa.',
+          steps: [
+            'Úsalo para cotizar volumen total y comparar precios por m² entre proveedores.'
+          ],
+          planB: 'Para la orden de fabricación final, recuerda enviar al proveedor la lista detallada de cantidad de chapas y largo exacto de cada una (no solo los m²).'
+        },
+        res_zing: {
+          category: 'Resumen · Chapas',
+          title: 'Chapa Lisa Zinguería (1.20m × 2.40m)',
+          what: 'Consolida metros lineales y chapas lisas (exactas y redondeadas al entero) según acabado galvanizado o color.',
+          steps: [
+            'Revisa el número después de "Pedir X un." para solicitar las chapas enteras al proveedor.'
+          ],
+          planB: 'Si la zinguería incluye piezas plegadas de distinto color, asegúrate de haber seleccionado el tipo correcto en la Tabla 4 para que no se mezclen.'
+        },
+        res_aisl: {
+          category: 'Resumen · Complementos',
+          title: 'Aislación (Rollos)',
+          what: 'Consolida m², rollos exactos y rollos enteros a pedir por cada espesor y terminación de lana de vidrio.',
+          steps: [
+            'Envía la cantidad redondeada ("Pedir X rollos") al proveedor.'
+          ],
+          planB: 'Recuerda confirmar los m² reales por rollo de la marca que compres, ya que si el rollo es más chico o grande que el estándar de tabla deberás ajustar las unidades.'
+        },
+        res_ext: {
+          category: 'Resumen · Complementos',
+          title: 'Extractores Eólicos',
+          what: 'Agrupa la cantidad total de equipos y el caudal combinado por cada diámetro de boca.',
+          steps: [
+            'Incluye el tipo de chapa de la cubierta al momento de pedir para que provean la base correcta.'
+          ],
+          planB: 'Si quieres una alternativa más económica ante presupuesto ajustado, puedes evaluar menos equipos de mayor diámetro (ej. 24" en vez de 16") manteniendo el caudal total.'
+        },
+
+        /* ---------- BASE DE DATOS TÉCNICA ---------- */
+        db_search: {
+          category: 'Base de Datos Técnica',
+          title: 'Filtrar Perfil / Medida',
+          what: 'Filtra todas las tablas de perfiles, ángulos y tubos visibles según el texto que escribas.',
+          steps: [
+            'Escribe parte de la medida, ej. "160", "3,2", "UPN" o "80x100".',
+            'Limpia el campo para ver nuevamente el catálogo completo.'
+          ],
+          planB: 'Ojo con el separador decimal en nombres: algunos perfiles usan punto (ej. "2.5") y otros coma (ej. "3,2"). Si no aparece, prueba buscar solo la medida principal (ej. "160").'
+        },
+        db_cat_pills: {
+          category: 'Base de Datos Técnica',
+          title: 'Categorías de Tablas',
+          what: 'Permite mostrar todas las tablas juntas o enfocar una sola familia (UPN, IPN, C, Z, U, Ángulos, Tubos o Cubiertas/Aislación/Eólicos).',
+          steps: [
+            'Haz clic en una categoría para ir directo a ese catálogo y revisar pesos o rendimientos.'
+          ],
+          planB: 'Si buscas un perfil y no recuerdas su grupo, deja seleccionada "Todas las Tablas" y usa el filtro de texto.'
+        },
+        db_col_name: {
+          category: 'Base de Datos · Perfiles',
+          title: 'Designación Perfil / Tubo',
+          what: 'Es el nombre exacto normalizado que utiliza el programa para enlazar las listas desplegables con el peso lineal.',
+          steps: [
+            'En perfiles C/Z/U: Alto / Ala / [Pestaña] / Espesor (mm).',
+            'En tubos: Lado A × Lado B - Espesor (mm).',
+            'En ángulos L: Ancho de ala × Espesor (mm).'
+          ],
+          planB: 'Si necesitas un perfil que no existe en esta tabla, elige temporalmente el más cercano en peso y deja aclarado el nombre real en el PDF/Excel o en la columna Posición.'
+        },
+        db_col_peso: {
+          category: 'Base de Datos · Perfiles',
+          title: 'Peso Lineal (kg/ml)',
+          what: 'Peso teórico en kilogramos por cada metro de longitud del perfil o tubo.',
+          steps: [
+            'La Planilla de Acopio toma este exacto valor para calcular el peso de cada fila y los KPIs.'
+          ],
+          planB: 'Estos datos provienen de la planilla Excel base. Ante valores atípicos (ej. UPN 220 cargado como 86,40 kg/ml), valida siempre contra catálogo oficial de acería/laminador.'
+        },
+        db_col_area: {
+          category: 'Base de Datos · Perfiles',
+          title: 'Área Sección (cm²)',
+          what: 'Superficie transversal de acero del perfil en centímetros cuadrados. Dato de consulta técnica para ingeniería.',
+          steps: [
+            'Se usa como referencia estructural (puedes verificar relación aproximada: Área cm² × 0,785 ≈ kg/ml).'
+          ],
+          planB: 'Es un valor meramente informativo (no afecta las cantidades de compra). Si un registro muestra "—" o valores repetidos (ej. C160/60/20 3,2), revisa tabla del fabricante para cálculos resistentes.'
+        },
+        db_zing_des: {
+          category: 'Base de Datos · Zinguería',
+          title: 'Desarrollo (cm)',
+          what: 'Ancho total de la pieza de chapa lisa desplegada antes de ser doblada.',
+          steps: [
+            'El sistema contempla desarrollos desde 10 cm hasta 120 cm en saltos de 5 cm.'
+          ],
+          planB: 'Si tu pieza tiene un desarrollo intermedio (ej. 32 cm), selecciona en la planilla el valor inmediato superior (35 cm) para no quedarte corto.'
+        },
+        db_zing_lonjas: {
+          category: 'Base de Datos · Zinguería',
+          title: 'Lonjas por Chapa',
+          what: 'Cantidad de tiras útiles de 2,40 m de largo que entran en el ancho de 1,20 m (120 cm) de una chapa lisa.',
+          steps: [
+            'Cálculo base: parte entera de 120 cm ÷ Desarrollo (ej. 120 ÷ 50 = 2 lonjas).'
+          ],
+          planB: 'Los sobrantes chicos (ej. una tira de 20 cm que queda de cortar dos de 50 cm) podrían aprovecharse en babetas menores si coordinas el corte con la zinguería.'
+        },
+        db_zing_ml: {
+          category: 'Base de Datos · Zinguería',
+          title: 'Ml / Chapa',
+          what: 'Metros lineales totales de pieza plegada que rinde 1 sola chapa lisa de 1,20 × 2,40 m.',
+          steps: [
+            'Cálculo base: Lonjas × 2,40 m.'
+          ],
+          planB: 'Este número es el divisor que usa la Tabla 4 para calcular cuántas chapas necesitas.'
+        },
+        db_aisl_tipo: {
+          category: 'Base de Datos · Aislación',
+          title: 'Tipo de Lana',
+          what: 'Especificación comercial disponible en el catálogo (espesor en mm + recubrimiento).',
+          steps: [
+            'Compara foil de aluminio (mayor barrera radiante) vs polipropileno blanco (terminación interior clara).'
+          ],
+          planB: 'Si usas otra aislación (ej. espuma aluminizada o lana de roca), puedes cargar el ítem más cercano y ajustar manualmente el pedido real según m²/rollo del producto elegido.'
+        },
+        db_aisl_rend: {
+          category: 'Base de Datos · Aislación',
+          title: 'm² / Rollo',
+          what: 'Superficie teórica que cubre un rollo comercial estándar según su espesor.',
+          steps: [
+            'Úsalo para verificar rápidamente cuántos rollos rinde tu techo.'
+          ],
+          planB: 'Confirma siempre la presentación del proveedor elegido antes de cerrar la compra, porque las medidas de rollo varían entre marcas.'
+        },
+        db_ext_boca: {
+          category: 'Base de Datos · Eólicos',
+          title: 'Ø Boca',
+          what: 'Medida nominal de la garganta circular del extractor expresada en pulgadas y milímetros.',
+          steps: [
+            'El diámetro define tanto la capacidad de aire como el tamaño de abertura a calar en la cubierta.'
+          ],
+          planB: 'El estándar más disponible en stock y económico por m³/h suele ser 24" (600 mm).'
+        },
+        db_ext_caudal: {
+          category: 'Base de Datos · Eólicos',
+          title: 'Caudal (m³/h)',
+          what: 'Volumen de aire aproximado que extrae cada equipo en una hora de operación nominal.',
+          steps: [
+            'Multiplica el caudal por el número de equipos para comprobar que cumpla la tasa de renovación deseada.'
+          ],
+          planB: 'Si no tienes datos de viento promedio del sitio, aplica un factor de prudencia del 15%–20% al dimensionar para naves muy cerradas o calurosas.'
+        },
+
+        /* ---------- MODAL NUEVA / EDITAR OBRA ---------- */
+        proj_code: {
+          category: 'Datos de Obra',
+          title: 'Nº Contrato / Obra *',
+          what: 'Identificador único del proyecto (obligatorio). Se muestra en tarjetas, barra superior y en el nombre de los PDF/Excel descargados.',
+          steps: [
+            'Usa el formato correlativo interno (ej. CT-2026-019).',
+            'Al guardar se convierte automáticamente a mayúsculas.'
+          ],
+          planB: 'El sistema sugiere automáticamente el siguiente número correlativo. Si aún no hay contrato firmado, puedes usar un código provisorio como "PRES-019" y editarlo más adelante.'
+        },
+        proj_date: {
+          category: 'Datos de Obra',
+          title: 'Fecha de Cómputo *',
+          what: 'Fecha oficial de creación o actualización de la planilla (obligatoria).',
+          steps: [
+            'Selecciona la fecha usando el selector de calendario.',
+            'Aparece impresa en el encabezado de PDF, Excel y resumen de WhatsApp.'
+          ],
+          planB: 'El formulario precarga la fecha de hoy. Déjala así si estás iniciando el cómputo ahora.'
+        },
+        proj_name: {
+          category: 'Datos de Obra',
+          title: 'Nombre de la Obra *',
+          what: 'Título descriptivo del galpón o estructura (obligatorio). Facilita distinguir proyectos en el buscador y en las exportaciones.',
+          steps: [
+            'Incluye tipología y dimensiones principales (ej. "Nave Reticulada 25×50m - Depósito Sur").'
+          ],
+          planB: 'Si aún no conoces las dimensiones exactas, escribe un nombre corto como "Estructura Reticulada - Anteproyecto" y actualízalo cuando se defina.'
+        },
+        proj_client: {
+          category: 'Datos de Obra',
+          title: 'Cliente *',
+          what: 'Nombre o razón social de la empresa o persona destinataria de la obra (obligatorio).',
+          steps: [
+            'Ingresa la razón social tal como debe figurar en el pedido formal (ej. "Agroindustrias Pampeanas S.A.").'
+          ],
+          planB: 'Si estás preparando un cómputo interno o licitación sin razón social confirmada, escribe "Cliente a definir" y edítalo después.'
+        },
+        proj_location: {
+          category: 'Datos de Obra',
+          title: 'Ubicación',
+          what: 'Localidad, ruta o parque industrial donde se montará la estructura (opcional).',
+          steps: [
+            'Escribe ciudad/provincia o dirección de obra (ej. "Parque Industrial Pilar, Bs. As.").'
+          ],
+          planB: 'Si todavía no se conoce el lugar exacto o es acopio interno, puedes dejarlo vacío (mostrará "Sin ubicación") o escribir "En planta FAE".'
+        },
+        proj_manager: {
+          category: 'Datos de Obra',
+          title: 'Responsable Técnico',
+          what: 'Profesional a cargo del cómputo y verificación del pedido de materiales (opcional). Aparece en el encabezado del PDF.',
+          steps: [
+            'Escribe nombre y apellido (ej. Ing. / Arq. / Téc. responsable).'
+          ],
+          planB: 'Si no lo completas, el PDF imprimirá automáticamente "Oficina Técnica FAE".'
+        },
+        proj_template: {
+          category: 'Datos de Obra',
+          title: 'Inicializar con filas base de plantilla',
+          what: 'Si está marcado, la obra nueva se crea con filas vacías prearmadas (Cubierta, Cerramientos, Vigas, Columnas, Canaletas, Babetas, Caballete, Aislación y Extractores) para que cargues más rápido.',
+          steps: [
+            'Déjalo marcado si es una nave industrial completa.',
+            'Desmárcalo si solo quieres cargar 1 o 2 rubros puntuales (ej. solo una ampliación de largueros).'
+          ],
+          planB: 'Si lo dejas marcado y luego alguna fila te sobra, puedes eliminarla fácilmente con el botón "✕" al final de cada fila (las filas vacías en 0 no se incluyen en el PDF ni en el Resumen).'
+        }
+      };
+
+      const popover = document.getElementById('fae-help-popover');
+      const backdrop = document.getElementById('fae-help-backdrop');
+      const elCat = document.getElementById('fae-help-cat');
+      const elTitle = document.getElementById('fae-help-title');
+      const elWhat = document.getElementById('fae-help-what');
+      const elSteps = document.getElementById('fae-help-steps');
+      const elPlanB = document.getElementById('fae-help-planb');
+      const elHint = document.getElementById('fae-help-hint');
+      const btnClose = document.getElementById('fae-help-close');
+
+      if (!popover || !backdrop) return;
+
+      let activeBtn = null;
+      let isPinned = false;
+      let openTimer = null;
+      let closeTimer = null;
+
+      function isMobile() {
+        return window.innerWidth < 640;
+      }
+
+      function clearTimers() {
+        if (openTimer) { clearTimeout(openTimer); openTimer = null; }
+        if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      }
+
+      function populateContent(key) {
+        const entry = FAE_HELP_DATA[key];
+        if (!entry) return false;
+        elCat.textContent = entry.category || 'Ayuda';
+        elTitle.textContent = entry.title || '';
+        elWhat.textContent = entry.what || '';
+        elSteps.innerHTML = '';
+        (entry.steps || []).forEach(function (step) {
+          const li = document.createElement('li');
+          li.textContent = step;
+          elSteps.appendChild(li);
+        });
+        elPlanB.textContent = entry.planB || '';
+        if (isMobile()) {
+          elHint.textContent = 'Toca fuera o en ✕ para cerrar';
+        } else {
+          elHint.textContent = isPinned ? 'Nota fijada · Clic fuera o Esc para cerrar' : 'Clic en ? para fijar · Esc para cerrar';
+        }
+        return true;
+      }
+
+      function positionPopover(btn) {
+        if (!btn || isMobile()) {
+          popover.style.left = '';
+          popover.style.right = '';
+          popover.style.top = '';
+          popover.style.bottom = '';
+          return;
+        }
+        const rect = btn.getBoundingClientRect();
+        const popRect = popover.getBoundingClientRect();
+        const popW = popRect.width || 340;
+        const popH = popRect.height || 260;
+        const margin = 12;
+        const gap = 8;
+
+        // Horizontal: centrado sobre el ícono, acotado al viewport
+        let left = rect.left + rect.width / 2 - popW / 2;
+        if (left < margin) left = margin;
+        if (left + popW > window.innerWidth - margin) {
+          left = window.innerWidth - popW - margin;
+        }
+
+        // Vertical: intenta abajo, si no cabe lo ubica arriba
+        const spaceBelow = window.innerHeight - rect.bottom - margin;
+        const spaceAbove = rect.top - margin;
+        let top;
+        if (spaceBelow >= popH + gap || spaceBelow >= spaceAbove) {
+          top = rect.bottom + gap;
+          if (top + popH > window.innerHeight - margin) {
+            top = Math.max(margin, window.innerHeight - popH - margin);
+          }
+        } else {
+          top = Math.max(margin, rect.top - popH - gap);
+        }
+
+        popover.style.left = Math.round(left) + 'px';
+        popover.style.top = Math.round(top) + 'px';
+        popover.style.right = 'auto';
+        popover.style.bottom = 'auto';
+      }
+
+      function showPopover(btn, pinned) {
+        try {
+          if (!btn || !btn.isConnected) return;
+          const key = btn.getAttribute('data-help');
+          if (!key || !FAE_HELP_DATA[key]) return;
+
+          if (activeBtn && activeBtn !== btn) {
+            activeBtn.classList.remove('is-active');
+            activeBtn.setAttribute('aria-expanded', 'false');
+          }
+
+          activeBtn = btn;
+          isPinned = Boolean(pinned) || isMobile();
+          populateContent(key);
+
+          activeBtn.classList.add('is-active');
+          activeBtn.setAttribute('aria-expanded', 'true');
+
+          popover.classList.add('is-open');
+          popover.setAttribute('aria-hidden', 'false');
+
+          if (isMobile() || isPinned) {
+            backdrop.classList.toggle('is-open', isMobile());
+            backdrop.setAttribute('aria-hidden', isMobile() ? 'false' : 'true');
+          } else {
+            backdrop.classList.remove('is-open');
+            backdrop.setAttribute('aria-hidden', 'true');
+          }
+
+          positionPopover(activeBtn);
+          // Reajuste tras el render del contenido por si cambió la altura
+          requestAnimationFrame(function () {
+            if (activeBtn) positionPopover(activeBtn);
+          });
+        } catch (err) {
+          console.warn('Error abriendo ayuda:', err);
+        }
+      }
+
+      function hidePopover() {
+        clearTimers();
+        if (activeBtn) {
+          activeBtn.classList.remove('is-active');
+          activeBtn.setAttribute('aria-expanded', 'false');
+        }
+        activeBtn = null;
+        isPinned = false;
+        popover.classList.remove('is-open');
+        popover.setAttribute('aria-hidden', 'true');
+        backdrop.classList.remove('is-open');
+        backdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      // Click delegado: fija/alterna sin interferir con formularios, labels ni tarjetas
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest ? e.target.closest('.fae-help-btn') : null;
+        if (btn) {
+          e.preventDefault();
+          e.stopPropagation();
+          clearTimers();
+          if (activeBtn === btn && isPinned) {
+            hidePopover();
+          } else {
+            showPopover(btn, true);
+          }
+          return;
+        }
+        if (popover.contains(e.target)) {
+          return;
+        }
+        if (popover.classList.contains('is-open')) {
+          hidePopover();
+        }
+      }, true);
+
+      // Hover en escritorio (sin afectar pantallas táctiles)
+      document.addEventListener('mouseover', function (e) {
+        if (isMobile() || isPinned) return;
+        const btn = e.target.closest ? e.target.closest('.fae-help-btn') : null;
+        if (!btn) return;
+        clearTimers();
+        openTimer = setTimeout(function () {
+          showPopover(btn, false);
+        }, 120);
+      });
+
+      document.addEventListener('mouseout', function (e) {
+        if (isMobile() || isPinned) return;
+        const btn = e.target.closest ? e.target.closest('.fae-help-btn') : null;
+        if (!btn) return;
+        const rel = e.relatedTarget;
+        if (rel && (popover.contains(rel) || btn.contains(rel))) return;
+        clearTimers();
+        closeTimer = setTimeout(function () {
+          if (!isPinned) hidePopover();
+        }, 220);
+      });
+
+      popover.addEventListener('mouseenter', function () {
+        if (isMobile()) return;
+        clearTimers();
+      });
+
+      popover.addEventListener('mouseleave', function () {
+        if (isMobile() || isPinned) return;
+        clearTimers();
+        closeTimer = setTimeout(function () {
+          if (!isPinned) hidePopover();
+        }, 180);
+      });
+
+      // Soporte de teclado (Enter/Espacio nativo del button + Escape)
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && popover.classList.contains('is-open')) {
+          const prev = activeBtn;
+          hidePopover();
+          if (prev && prev.isConnected) prev.focus();
+        }
+      });
+
+      btnClose.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        hidePopover();
+      });
+
+      backdrop.addEventListener('click', function () {
+        hidePopover();
+      });
+
+      // Reposicionamiento inteligente al hacer scroll o redimensionar
+      window.addEventListener('resize', function () {
+        if (popover.classList.contains('is-open')) {
+          if (!activeBtn || !activeBtn.isConnected) {
+            hidePopover();
+          } else {
+            positionPopover(activeBtn);
+          }
+        }
+      });
+
+      window.addEventListener('scroll', function (e) {
+        if (!popover.classList.contains('is-open')) return;
+        if (e.target && popover.contains(e.target)) return;
+        if (!activeBtn || !activeBtn.isConnected) {
+          hidePopover();
+          return;
+        }
+        if (!isMobile()) {
+          if (isPinned) {
+            positionPopover(activeBtn);
+          } else {
+            hidePopover();
+          }
+        }
+      }, true);
+    })();
   </script>
 </body>
 </html>
