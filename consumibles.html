@@ -447,6 +447,329 @@
       #tab-executive { display: block !important; }
       .card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; break-inside: avoid; }
     }
+
+    /* =====================================================================
+       SISTEMA DE AYUDA PRÁCTICA (UX HELP) — ESTILOS AISLADOS
+       No modifica ninguna regla visual existente ni el layout base.
+       ===================================================================== */
+    .help-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      min-width: 16px;
+      border-radius: 50%;
+      border: 1px solid #CBD5E1;
+      background: #F1F5F9;
+      color: #475569;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      vertical-align: middle;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      flex-shrink: 0;
+    }
+    .help-trigger:hover,
+    .help-trigger:focus-visible,
+    .help-trigger.active {
+      background: var(--fae-orange);
+      color: #FFFFFF;
+      border-color: var(--fae-orange);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(243, 111, 19, 0.22);
+      transform: scale(1.06);
+    }
+    .help-trigger.help-dark {
+      background: rgba(255, 255, 255, 0.12);
+      color: #CBD5E1;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .help-trigger.help-dark:hover,
+    .help-trigger.help-dark:focus-visible,
+    .help-trigger.help-dark.active {
+      background: var(--fae-orange);
+      color: #FFFFFF;
+      border-color: var(--fae-orange);
+    }
+    .help-trigger.help-orange {
+      background: #FFEDD5;
+      color: #C2410C;
+      border-color: #FDBA74;
+    }
+    .help-trigger.help-orange:hover,
+    .help-trigger.help-orange.active {
+      background: var(--fae-orange);
+      color: #FFFFFF;
+      border-color: var(--fae-orange);
+    }
+    .help-trigger.help-green {
+      background: #D1FAE5;
+      color: #047857;
+      border-color: #6EE7B7;
+    }
+    .help-trigger.help-green:hover,
+    .help-trigger.help-green.active {
+      background: var(--emerald);
+      color: #FFFFFF;
+      border-color: var(--emerald);
+    }
+    .help-trigger.help-xs {
+      width: 14px;
+      height: 14px;
+      min-width: 14px;
+      font-size: 9px;
+      margin-left: 3px;
+    }
+
+    /* Envoltorios neutros para alinear etiqueta + ícono ? sin alterar espaciado */
+    .help-label-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 4px;
+      max-width: 100%;
+    }
+    .help-label-row .form-label {
+      margin-bottom: 0;
+    }
+    .help-kpi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .help-metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .help-inline-flex {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .help-th-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Mini tooltip rápido al pasar el mouse (solo escritorio) */
+    #help-mini-tip {
+      position: fixed;
+      z-index: 95;
+      max-width: 260px;
+      background: var(--fae-dark);
+      color: #F8FAFC;
+      border: 1px solid var(--fae-border);
+      border-left: 3px solid var(--fae-orange);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11px;
+      line-height: 1.35;
+      box-shadow: 0 10px 24px rgba(11, 12, 14, 0.32);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    #help-mini-tip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #help-mini-tip strong {
+      display: block;
+      color: #FFFFFF;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+    #help-mini-tip .help-mini-cta {
+      display: block;
+      margin-top: 4px;
+      color: #FDBA74;
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    /* Fondo sutil (solo visible en pantallas chicas para modo bottom-sheet) */
+    #help-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 12, 14, 0.45);
+      z-index: 99;
+      display: none;
+    }
+
+    /* Popover principal con guía completa */
+    #help-popover {
+      position: fixed;
+      z-index: 100;
+      width: 360px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(11, 12, 14, 0.28), 0 4px 10px rgba(11, 12, 14, 0.1);
+      animation: helpPopIn 0.15s ease-out;
+    }
+    #help-popover.hidden {
+      display: none !important;
+    }
+    @keyframes helpPopIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .help-pop-head {
+      background: var(--fae-black);
+      color: #FFFFFF;
+      border-bottom: 3px solid var(--fae-orange);
+      padding: 11px 13px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .help-pop-cat {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--fae-orange);
+      margin-bottom: 2px;
+    }
+    .help-pop-title {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #FFFFFF;
+    }
+    .help-pop-close {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #E2E8F0;
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .help-pop-close:hover {
+      background: var(--fae-orange);
+      border-color: var(--fae-orange);
+      color: #FFFFFF;
+    }
+
+    .help-pop-body {
+      padding: 12px 13px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+    .help-sec {
+      border-radius: 8px;
+      padding: 9px 11px;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+    }
+    .help-sec.planb {
+      background: var(--amber-bg);
+      border-color: #FCD34D;
+      color: #78350F;
+    }
+    .help-sec.formula {
+      background: var(--fae-orange-light);
+      border-color: #FDBA74;
+      color: #7C2D12;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+    .help-sec-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .help-sec.planb .help-sec-title {
+      color: var(--amber-text);
+    }
+    .help-sec.formula .help-sec-title {
+      color: var(--fae-orange-hover);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+    .help-steps-list {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .help-pop-foot {
+      padding: 7px 13px;
+      background: #F1F5F9;
+      border-top: 1px solid #E2E8F0;
+      font-size: 10.5px;
+      color: #64748B;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Adaptación responsiva en móviles (bottom sheet limpio) */
+    @media (max-width: 640px) {
+      #help-backdrop.visible {
+        display: block;
+      }
+      #help-popover {
+        left: 10px !important;
+        right: 10px !important;
+        bottom: 10px !important;
+        top: auto !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: 78vh !important;
+        border-radius: 14px;
+      }
+      #help-mini-tip {
+        display: none !important;
+      }
+    }
+
+    /* Ocultar ayudas en impresión / exportación PDF */
+    @media print {
+      .help-trigger,
+      #help-popover,
+      #help-mini-tip,
+      #help-backdrop {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -475,6 +798,7 @@
       <div id="header-project-bar" class="controls-bar">
         <div class="pill-box">
           <span class="pill-label">Obra:</span>
+          <button type="button" class="help-trigger help-dark help-xs" data-help="hdr-obra" aria-label="Ayuda sobre Selector de Obra">?</button>
           <select id="select-project" onchange="selectProject(this.value)"></select>
           <button type="button" class="btn btn-orange btn-sm" onclick="openProjectModal(false)">+ Nueva</button>
           <button type="button" class="btn btn-dark btn-sm" onclick="openProjectModal(true)" title="Editar datos de la obra">Editar</button>
@@ -482,13 +806,17 @@
 
         <div class="pill-box">
           <span class="pill-label">Fecha:</span>
+          <button type="button" class="help-trigger help-dark help-xs" data-help="hdr-fecha" aria-label="Ayuda sobre Fecha de Cálculo">?</button>
           <input type="date" id="input-calc-date" onchange="updateField('calcDate', this.value)" />
         </div>
 
-        <label class="btn btn-dark btn-sm" style="cursor:pointer;" title="Adjuntar logotipo personalizado">
-          Adjuntar Logo
-          <input type="file" accept="image/*" style="display:none;" onchange="uploadCustomLogo(event)" />
-        </label>
+        <span class="help-inline-flex">
+          <label class="btn btn-dark btn-sm" style="cursor:pointer;" title="Adjuntar logotipo personalizado">
+            Adjuntar Logo
+            <input type="file" accept="image/*" style="display:none;" onchange="uploadCustomLogo(event)" />
+          </label>
+          <button type="button" class="help-trigger help-dark" data-help="hdr-logo" aria-label="Ayuda sobre Adjuntar Logo">?</button>
+        </span>
 
         <button type="button" class="btn btn-rose btn-sm" onclick="exportPDFReport()">Imprimir / PDF</button>
         <button type="button" class="btn btn-emerald btn-sm" onclick="exportNativeExcel()">Exportar Excel (.xlsx)</button>
@@ -496,11 +824,17 @@
 
       <!-- Controles Vista Inicio -->
       <div id="header-home-bar" class="controls-bar hidden">
-        <button type="button" class="btn btn-dark btn-sm" onclick="downloadBackupJSON()">Respaldo JSON</button>
-        <label class="btn btn-dark btn-sm" style="cursor:pointer;">
-          Restaurar JSON
-          <input type="file" accept=".json" style="display:none;" onchange="restoreBackupJSON(event)" />
-        </label>
+        <span class="help-inline-flex">
+          <button type="button" class="btn btn-dark btn-sm" onclick="downloadBackupJSON()">Respaldo JSON</button>
+          <button type="button" class="help-trigger help-dark" data-help="home-backup" aria-label="Ayuda sobre Respaldo JSON">?</button>
+        </span>
+        <span class="help-inline-flex">
+          <label class="btn btn-dark btn-sm" style="cursor:pointer;">
+            Restaurar JSON
+            <input type="file" accept=".json" style="display:none;" onchange="restoreBackupJSON(event)" />
+          </label>
+          <button type="button" class="help-trigger help-dark" data-help="home-restore" aria-label="Ayuda sobre Restaurar JSON">?</button>
+        </span>
         <button type="button" class="btn btn-orange btn-sm" onclick="openProjectModal(false)">+ Nueva Obra</button>
       </div>
     </div>
@@ -515,11 +849,17 @@
           <button type="button" class="tab-btn" id="tab-btn-executive" onclick="switchTab('executive')">4. Informe Ejecutivo / PDF</button>
         </div>
         <div class="subnav-right">
-          <label>
-            <input type="checkbox" id="chk-round-rolls" onchange="updateField('roundRollsUp', this.checked)" />
-            <span>Redondear rollos al entero superior</span>
-          </label>
-          <span id="lbl-nave-summary" style="color:var(--fae-orange); font-weight:800;"></span>
+          <span class="help-inline-flex">
+            <label>
+              <input type="checkbox" id="chk-round-rolls" onchange="updateField('roundRollsUp', this.checked)" />
+              <span>Redondear rollos al entero superior</span>
+            </label>
+            <button type="button" class="help-trigger help-dark" data-help="subnav-round-rolls" aria-label="Ayuda sobre Redondear rollos">?</button>
+          </span>
+          <span class="help-inline-flex">
+            <span id="lbl-nave-summary" style="color:var(--fae-orange); font-weight:800;"></span>
+            <button type="button" class="help-trigger help-dark" data-help="subnav-nave-summary" aria-label="Ayuda sobre Resumen de Nave">?</button>
+          </span>
         </div>
       </div>
     </nav>
@@ -532,10 +872,16 @@
         <div class="card-header">
           <div>
             <div class="brand-sub">Gestión Multi-Obra</div>
-            <h2 class="card-title" style="font-size:20px;">Obras Guardadas en el Sistema</h2>
+            <h2 class="card-title" style="font-size:20px;">
+              Obras Guardadas en el Sistema
+              <button type="button" class="help-trigger" data-help="home-card-info" aria-label="Ayuda sobre Obras Guardadas">?</button>
+            </h2>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="search-projects" class="form-input" style="width:240px;" placeholder="Buscar por nombre, código o cliente..." oninput="renderHomeView()" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="help-inline-flex">
+              <input type="text" id="search-projects" class="form-input" style="width:240px;" placeholder="Buscar por nombre, código o cliente..." oninput="renderHomeView()" />
+              <button type="button" class="help-trigger" data-help="home-search" aria-label="Ayuda sobre Buscador de Obras">?</button>
+            </span>
             <button type="button" class="btn btn-orange" onclick="openProjectModal(false)">+ Crear Nueva Obra</button>
           </div>
         </div>
@@ -546,27 +892,42 @@
     <!-- FRANJA DE KPIs OBRA ACTIVA -->
     <section id="kpi-strip" class="kpi-grid">
       <div class="kpi-card highlight">
-        <div class="kpi-label">Total Tornillos Autoperforantes</div>
+        <div class="help-kpi-row">
+          <div class="kpi-label">Total Tornillos Autoperforantes</div>
+          <button type="button" class="help-trigger help-dark" data-help="kpi-total-screws" aria-label="Ayuda sobre Total Tornillos Autoperforantes">?</button>
+        </div>
         <div class="kpi-val" id="kpi-total-screws">0</div>
         <div class="kpi-sub" id="kpi-screws-detail">Sin arandela: 0 · Con arandela: 0</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Tornillos Cubierta</div>
+        <div class="help-kpi-row">
+          <div class="kpi-label">Tornillos Cubierta</div>
+          <button type="button" class="help-trigger" data-help="kpi-cub-screws" aria-label="Ayuda sobre Tornillos Cubierta">?</button>
+        </div>
         <div class="kpi-val" id="kpi-cub-screws">0</div>
         <div class="kpi-sub" id="kpi-cub-detail">0 chapas</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Tornillos Cerramientos</div>
+        <div class="help-kpi-row">
+          <div class="kpi-label">Tornillos Cerramientos</div>
+          <button type="button" class="help-trigger" data-help="kpi-cer-screws" aria-label="Ayuda sobre Tornillos Cerramientos">?</button>
+        </div>
         <div class="kpi-val" id="kpi-cer-screws">0</div>
         <div class="kpi-sub" id="kpi-cer-detail">Lat: 0 · F/F: 0</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Alambre de Fijación (Lana)</div>
+        <div class="help-kpi-row">
+          <div class="kpi-label">Alambre de Fijación (Lana)</div>
+          <button type="button" class="help-trigger" data-help="kpi-wire-kg" aria-label="Ayuda sobre Alambre de Fijación">?</button>
+        </div>
         <div class="kpi-val orange" id="kpi-wire-kg">0 kg</div>
         <div class="kpi-sub" id="kpi-wire-rolls">0 rollos de 5 kg</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Superficie de Nave</div>
+        <div class="help-kpi-row">
+          <div class="kpi-label">Superficie de Nave</div>
+          <button type="button" class="help-trigger" data-help="kpi-area" aria-label="Ayuda sobre Superficie de Nave">?</button>
+        </div>
         <div class="kpi-val" id="kpi-area">0 m²</div>
         <div class="kpi-sub" id="kpi-dims">0m × 0m</div>
       </div>
@@ -589,41 +950,65 @@
 
             <div class="form-grid-2">
               <div>
-                <label class="form-label" for="inp-ancho">Ancho / Frente (m)</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-ancho">Ancho / Frente (m)</label>
+                  <button type="button" class="help-trigger" data-help="inp-ancho" aria-label="Ayuda sobre Ancho / Frente">?</button>
+                </span>
                 <input type="number" id="inp-ancho" class="form-input" step="any" min="0" oninput="updateField('ancho', this.value)" />
               </div>
               <div>
-                <label class="form-label" for="inp-largo">Largo / Lateral (m)</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-largo">Largo / Lateral (m)</label>
+                  <button type="button" class="help-trigger" data-help="inp-largo" aria-label="Ayuda sobre Largo / Lateral">?</button>
+                </span>
                 <input type="number" id="inp-largo" class="form-input" step="any" min="0" oninput="updateField('largo', this.value)" />
               </div>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="sel-chapa-cub">Tipo de Chapa Cubierta</label>
+              <span class="help-label-row">
+                <label class="form-label" for="sel-chapa-cub">Tipo de Chapa Cubierta</label>
+                <button type="button" class="help-trigger" data-help="sel-chapa-cub" aria-label="Ayuda sobre Tipo de Chapa Cubierta">?</button>
+              </span>
               <select id="sel-chapa-cub" class="form-select" onchange="updateField('tipoChapaCubierta', this.value)"></select>
               <div class="hint-text" id="hint-chapa-cub"></div>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="sel-chapa-cer">Tipo de Chapa Cerramiento</label>
+              <span class="help-label-row">
+                <label class="form-label" for="sel-chapa-cer">Tipo de Chapa Cerramiento</label>
+                <button type="button" class="help-trigger" data-help="sel-chapa-cer" aria-label="Ayuda sobre Tipo de Chapa Cerramiento">?</button>
+              </span>
               <select id="sel-chapa-cer" class="form-select" onchange="updateField('tipoChapaCerramiento', this.value)"></select>
               <div class="hint-text" id="hint-chapa-cer"></div>
             </div>
 
             <div class="form-grid-2">
               <div>
-                <label class="form-label" for="inp-aguas">Cantidad de Aguas</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-aguas">Cantidad de Aguas</label>
+                  <button type="button" class="help-trigger" data-help="inp-aguas" aria-label="Ayuda sobre Cantidad de Aguas">?</button>
+                </span>
                 <input type="number" id="inp-aguas" class="form-input" step="1" min="0" oninput="updateField('cantidadAguas', this.value)" />
               </div>
               <div>
-                <label class="form-label" for="inp-cerramientos">Cant. Cerramientos</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-cerramientos">Cant. Cerramientos</label>
+                  <button type="button" class="help-trigger" data-help="inp-cerramientos" aria-label="Ayuda sobre Cantidad de Cerramientos">?</button>
+                </span>
                 <input type="number" id="inp-cerramientos" class="form-input" step="1" min="0" oninput="updateField('cantidadCerramientos', this.value)" />
               </div>
             </div>
 
             <div class="metric-box" style="display:flex; justify-content:space-between; font-size:12px;">
-              <span>Superficie: <strong id="box-area">0 m²</strong></span>
-              <span>Perímetro: <strong id="box-perim">0 m</strong></span>
+              <span class="help-inline-flex">
+                <span>Superficie: <strong id="box-area">0 m²</strong></span>
+                <button type="button" class="help-trigger help-xs" data-help="box-area" aria-label="Ayuda sobre Superficie">?</button>
+              </span>
+              <span class="help-inline-flex">
+                <span>Perímetro: <strong id="box-perim">0 m</strong></span>
+                <button type="button" class="help-trigger help-xs" data-help="box-perim" aria-label="Ayuda sobre Perímetro">?</button>
+              </span>
             </div>
           </div>
 
@@ -632,7 +1017,10 @@
             <div class="card-header">
               <div>
                 <div class="brand-sub">Esquema Técnico en Planta</div>
-                <h3 class="card-title">Geometría de Nave, Aguas y Cerramientos</h3>
+                <h3 class="card-title">
+                  Geometría de Nave, Aguas y Cerramientos
+                  <button type="button" class="help-trigger" data-help="plan-schematic" aria-label="Ayuda sobre Esquema en Planta">?</button>
+                </h3>
               </div>
               <span class="tag-pill" id="badge-plan-aguas">2 Aguas</span>
             </div>
@@ -651,26 +1039,41 @@
               <div class="card-title-group">
                 <span class="accent-bar"></span>
                 <h3 class="card-title">1. Autoperforantes Cubierta</h3>
-                <span class="tag-pill" id="tag-cub">SIN ARANDELA</span>
+                <span class="help-inline-flex">
+                  <span class="tag-pill" id="tag-cub">SIN ARANDELA</span>
+                  <button type="button" class="help-trigger help-xs" data-help="tag-arandela-cub" aria-label="Ayuda sobre regla de arandela en Cubierta">?</button>
+                </span>
               </div>
               <div style="width:190px;">
-                <label class="form-label" for="inp-correas-cub">Correas (Unid. x agua)</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-correas-cub">Correas (Unid. x agua)</label>
+                  <button type="button" class="help-trigger" data-help="inp-correas-cub" aria-label="Ayuda sobre Correas por agua">?</button>
+                </span>
                 <input type="number" id="inp-correas-cub" class="form-input" step="1" min="0" oninput="updateField('correasCubierta', this.value)" />
               </div>
             </div>
             <div class="metrics-row">
               <div class="metric-box">
-                <div class="metric-lbl">Chapas Ambos Lat.</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Chapas Ambos Lat.</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-cub-chapas" aria-label="Ayuda sobre Chapas de Cubierta">?</button>
+                </div>
                 <div class="metric-num" id="res-cub-chapas">0</div>
                 <div class="metric-note" id="res-cub-ancho">Ancho: 0,46 m</div>
               </div>
               <div class="metric-box">
-                <div class="metric-lbl">Tornillos / Correa</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Tornillos / Correa</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-cub-ratio" aria-label="Ayuda sobre Tornillos por Correa">?</button>
+                </div>
                 <div class="metric-num" id="res-cub-ratio">1</div>
                 <div class="metric-note">Según BaseDeDatos</div>
               </div>
               <div class="metric-box orange-box span-2">
-                <div class="metric-lbl">Total Autoperforantes Cubierta</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Total Autoperforantes Cubierta</div>
+                  <button type="button" class="help-trigger help-orange help-xs" data-help="res-cub-total" aria-label="Ayuda sobre Total Autoperforantes Cubierta">?</button>
+                </div>
                 <div class="metric-num" id="res-cub-total">0</div>
                 <div class="metric-note" id="res-cub-spec"></div>
               </div>
@@ -683,26 +1086,41 @@
               <div class="card-title-group">
                 <span class="accent-bar dark"></span>
                 <h3 class="card-title">2. Autoperforantes Cerramientos Laterales</h3>
-                <span class="tag-pill washer" id="tag-lat">CON ARANDELA</span>
+                <span class="help-inline-flex">
+                  <span class="tag-pill washer" id="tag-lat">CON ARANDELA</span>
+                  <button type="button" class="help-trigger help-xs" data-help="tag-arandela-cer" aria-label="Ayuda sobre regla de arandela en Cerramientos">?</button>
+                </span>
               </div>
               <div style="width:190px;">
-                <label class="form-label" for="inp-larg-lat">Total Largueros (Unid.)</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-larg-lat">Total Largueros (Unid.)</label>
+                  <button type="button" class="help-trigger" data-help="inp-larg-lat" aria-label="Ayuda sobre Largueros Laterales">?</button>
+                </span>
                 <input type="number" id="inp-larg-lat" class="form-input" step="1" min="0" oninput="updateField('larguerosLaterales', this.value)" />
               </div>
             </div>
             <div class="metrics-row">
               <div class="metric-box">
-                <div class="metric-lbl">Cantidad Chapas</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Cantidad Chapas</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-lat-chapas" aria-label="Ayuda sobre Chapas Laterales">?</button>
+                </div>
                 <div class="metric-num" id="res-lat-chapas">0</div>
                 <div class="metric-note" id="res-lat-ancho">Ancho: 1,00 m</div>
               </div>
               <div class="metric-box">
-                <div class="metric-lbl">Tornillos / Larguero</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Tornillos / Larguero</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-lat-ratio" aria-label="Ayuda sobre Tornillos por Larguero">?</button>
+                </div>
                 <div class="metric-num" id="res-lat-ratio">3,5</div>
                 <div class="metric-note">Según BaseDeDatos</div>
               </div>
               <div class="metric-box span-2">
-                <div class="metric-lbl">Total Autoperforantes Laterales</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Total Autoperforantes Laterales</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-lat-total" aria-label="Ayuda sobre Total Autoperforantes Laterales">?</button>
+                </div>
                 <div class="metric-num" id="res-lat-total">0</div>
                 <div class="metric-note" id="res-lat-spec"></div>
               </div>
@@ -715,26 +1133,41 @@
               <div class="card-title-group">
                 <span class="accent-bar slate"></span>
                 <h3 class="card-title">3. Autoperforantes Cerramientos Frente y Fondo</h3>
-                <span class="tag-pill washer" id="tag-ff">CON ARANDELA</span>
+                <span class="help-inline-flex">
+                  <span class="tag-pill washer" id="tag-ff">CON ARANDELA</span>
+                  <button type="button" class="help-trigger help-xs" data-help="tag-arandela-cer" aria-label="Ayuda sobre regla de arandela en Cerramientos">?</button>
+                </span>
               </div>
               <div style="width:190px;">
-                <label class="form-label" for="inp-larg-ff">Total Largueros (Unid.)</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-larg-ff">Total Largueros (Unid.)</label>
+                  <button type="button" class="help-trigger" data-help="inp-larg-ff" aria-label="Ayuda sobre Largueros Frente y Fondo">?</button>
+                </span>
                 <input type="number" id="inp-larg-ff" class="form-input" step="1" min="0" oninput="updateField('larguerosFrenteFondo', this.value)" />
               </div>
             </div>
             <div class="metrics-row">
               <div class="metric-box">
-                <div class="metric-lbl">Cantidad Chapas</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Cantidad Chapas</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-ff-chapas" aria-label="Ayuda sobre Chapas Frente y Fondo">?</button>
+                </div>
                 <div class="metric-num" id="res-ff-chapas">0</div>
                 <div class="metric-note" id="res-ff-ancho">Ancho: 1,00 m</div>
               </div>
               <div class="metric-box">
-                <div class="metric-lbl">Tornillos / Larguero</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Tornillos / Larguero</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-ff-ratio" aria-label="Ayuda sobre Tornillos por Larguero Frente/Fondo">?</button>
+                </div>
                 <div class="metric-num" id="res-ff-ratio">3,5</div>
                 <div class="metric-note">Según BaseDeDatos</div>
               </div>
               <div class="metric-box span-2">
-                <div class="metric-lbl">Total Autoperforantes Frente/Fondo</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Total Autoperforantes Frente/Fondo</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-ff-total" aria-label="Ayuda sobre Total Autoperforantes Frente y Fondo">?</button>
+                </div>
                 <div class="metric-num" id="res-ff-total">0</div>
                 <div class="metric-note" id="res-ff-spec"></div>
               </div>
@@ -749,25 +1182,40 @@
                 <h3 class="card-title">4. Alambre para Colocación de Rollos de Lana Aislación</h3>
               </div>
               <div style="width:190px;">
-                <label class="form-label" for="inp-rend-alambre">Rendimiento (m² / kg)</label>
+                <span class="help-label-row">
+                  <label class="form-label" for="inp-rend-alambre">Rendimiento (m² / kg)</label>
+                  <button type="button" class="help-trigger" data-help="inp-rend-alambre" aria-label="Ayuda sobre Rendimiento de Alambre">?</button>
+                </span>
                 <input type="number" id="inp-rend-alambre" class="form-input" step="0.1" min="0.1" oninput="updateField('rendimientoAlambre', this.value)" />
               </div>
             </div>
             <div class="metrics-row">
               <div class="metric-box">
-                <div class="metric-lbl">Ancho (Frente)</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Ancho (Frente)</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-wire-w" aria-label="Ayuda sobre Ancho para Alambre">?</button>
+                </div>
                 <div class="metric-num" id="res-wire-w">0 m</div>
               </div>
               <div class="metric-box">
-                <div class="metric-lbl">Largo (Lateral)</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Largo (Lateral)</div>
+                  <button type="button" class="help-trigger help-xs" data-help="res-wire-l" aria-label="Ayuda sobre Largo para Alambre">?</button>
+                </div>
                 <div class="metric-num" id="res-wire-l">0 m</div>
               </div>
               <div class="metric-box green-box">
-                <div class="metric-lbl">Total (kgs)</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Total (kgs)</div>
+                  <button type="button" class="help-trigger help-green help-xs" data-help="res-wire-kg" aria-label="Ayuda sobre Total kgs de Alambre">?</button>
+                </div>
                 <div class="metric-num" id="res-wire-kg">0 kg</div>
               </div>
               <div class="metric-box orange-box">
-                <div class="metric-lbl">Total Rollos (5 kgs)</div>
+                <div class="help-metric-row">
+                  <div class="metric-lbl">Total Rollos (5 kgs)</div>
+                  <button type="button" class="help-trigger help-orange help-xs" data-help="res-wire-rolls" aria-label="Ayuda sobre Total Rollos de Alambre">?</button>
+                </div>
                 <div class="metric-num" id="res-wire-rolls">0</div>
                 <div class="metric-note">Alambre galv. cal. 18</div>
               </div>
@@ -783,7 +1231,10 @@
         <div class="card-header">
           <div>
             <div class="brand-sub">Planilla de Compras y Taller</div>
-            <h2 class="card-title">Consolidado de Pedido de Consumibles</h2>
+            <h2 class="card-title">
+              Consolidado de Pedido de Consumibles
+              <button type="button" class="help-trigger" data-help="tbl-order-overview" aria-label="Ayuda sobre Consolidado de Pedido">?</button>
+            </h2>
           </div>
           <div style="display:flex; gap:8px;">
             <button type="button" class="btn btn-rose btn-sm" onclick="exportPDFReport()">Imprimir / PDF</button>
@@ -796,11 +1247,11 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Sector / Rubro</th>
-                <th>Descripción del Pedido</th>
-                <th class="text-right">Cantidad</th>
-                <th>Unidad</th>
-                <th class="text-center">Origen</th>
+                <th><span class="help-th-wrap">Sector / Rubro <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-order-sector" aria-label="Ayuda columna Sector">?</button></span></th>
+                <th><span class="help-th-wrap">Descripción del Pedido <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-order-desc" aria-label="Ayuda columna Descripción">?</button></span></th>
+                <th class="text-right"><span class="help-th-wrap">Cantidad <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-order-qty" aria-label="Ayuda columna Cantidad">?</button></span></th>
+                <th><span class="help-th-wrap">Unidad <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-order-unit" aria-label="Ayuda columna Unidad">?</button></span></th>
+                <th class="text-center"><span class="help-th-wrap">Origen <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-order-origin" aria-label="Ayuda columna Origen">?</button></span></th>
               </tr>
             </thead>
             <tbody id="tbody-order"></tbody>
@@ -812,19 +1263,31 @@
         <h3 class="card-title" style="margin-bottom:12px;">Añadir Consumible Extra a esta Obra</h3>
         <form onsubmit="addExtraItem(event)" style="display:grid; grid-template-columns: 2fr 1fr 120px 130px auto; gap:10px; align-items:end;">
           <div>
-            <label class="form-label">Descripción</label>
+            <span class="help-label-row">
+              <label class="form-label">Descripción</label>
+              <button type="button" class="help-trigger" data-help="ext-desc" aria-label="Ayuda sobre Descripción de Consumible Extra">?</button>
+            </span>
             <input type="text" id="ext-desc" class="form-input" required placeholder="Ej: Sellador poliuretánico / Arandelas neoprene..." />
           </div>
           <div>
-            <label class="form-label">Sector</label>
+            <span class="help-label-row">
+              <label class="form-label">Sector</label>
+              <button type="button" class="help-trigger" data-help="ext-sector" aria-label="Ayuda sobre Sector">?</button>
+            </span>
             <input type="text" id="ext-sector" class="form-input" value="Varios Obra" />
           </div>
           <div>
-            <label class="form-label">Cantidad</label>
+            <span class="help-label-row">
+              <label class="form-label">Cantidad</label>
+              <button type="button" class="help-trigger" data-help="ext-qty" aria-label="Ayuda sobre Cantidad Extra">?</button>
+            </span>
             <input type="number" id="ext-qty" class="form-input" step="any" min="0.01" required placeholder="0" />
           </div>
           <div>
-            <label class="form-label">Unidad</label>
+            <span class="help-label-row">
+              <label class="form-label">Unidad</label>
+              <button type="button" class="help-trigger" data-help="ext-unit" aria-label="Ayuda sobre Unidad Extra">?</button>
+            </span>
             <input type="text" id="ext-unit" class="form-input" value="Unidades" />
           </div>
           <button type="submit" class="btn btn-orange" style="height:38px;">+ Agregar</button>
@@ -844,19 +1307,31 @@
 
         <form onsubmit="addSheetProfile(event)" style="display:grid; grid-template-columns: 2fr 130px 140px 150px auto; gap:10px; align-items:end; margin-bottom:16px; background:#F8FAFC; padding:12px; border-radius:10px; border:1px solid #E2E8F0;">
           <div>
-            <label class="form-label">Tipo de Chapa</label>
+            <span class="help-label-row">
+              <label class="form-label">Tipo de Chapa</label>
+              <button type="button" class="help-trigger" data-help="new-sh-name" aria-label="Ayuda sobre Tipo de Chapa nuevo">?</button>
+            </span>
             <input type="text" id="new-sh-name" class="form-input" required placeholder="Ej: T-101/ Sin. Cincalum C-24" />
           </div>
           <div>
-            <label class="form-label">Ancho (m)</label>
+            <span class="help-label-row">
+              <label class="form-label">Ancho (m)</label>
+              <button type="button" class="help-trigger" data-help="new-sh-width" aria-label="Ayuda sobre Ancho Útil nuevo">?</button>
+            </span>
             <input type="number" id="new-sh-width" class="form-input" step="0.01" min="0.1" required placeholder="1.00" />
           </div>
           <div>
-            <label class="form-label">Torn. / Apoyo</label>
+            <span class="help-label-row">
+              <label class="form-label">Torn. / Apoyo</label>
+              <button type="button" class="help-trigger" data-help="new-sh-screws" aria-label="Ayuda sobre Tornillos por Apoyo">?</button>
+            </span>
             <input type="number" id="new-sh-screws" class="form-input" step="0.5" min="0.5" required placeholder="3.5" />
           </div>
           <div>
-            <label class="form-label">Arandela</label>
+            <span class="help-label-row">
+              <label class="form-label">Arandela</label>
+              <button type="button" class="help-trigger" data-help="new-sh-washer" aria-label="Ayuda sobre Regla de Arandela">?</button>
+            </span>
             <select id="new-sh-washer" class="form-select">
               <option value="true">Con arandela</option>
               <option value="false">Sin arandela</option>
@@ -869,11 +1344,11 @@
           <table>
             <thead>
               <tr>
-                <th>Tipo de Chapa</th>
-                <th class="text-right">Ancho Útil (m)</th>
-                <th class="text-right">Tornillos x Apoyo</th>
-                <th class="text-center">Lleva Arandela</th>
-                <th class="text-center">Acción</th>
+                <th><span class="help-th-wrap">Tipo de Chapa <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-db-name" aria-label="Ayuda columna Tipo de Chapa">?</button></span></th>
+                <th class="text-right"><span class="help-th-wrap">Ancho Útil (m) <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-db-width" aria-label="Ayuda columna Ancho Útil">?</button></span></th>
+                <th class="text-right"><span class="help-th-wrap">Tornillos x Apoyo <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-db-screws" aria-label="Ayuda columna Tornillos x Apoyo">?</button></span></th>
+                <th class="text-center"><span class="help-th-wrap">Lleva Arandela <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-db-washer" aria-label="Ayuda columna Lleva Arandela">?</button></span></th>
+                <th class="text-center"><span class="help-th-wrap">Acción <button type="button" class="help-trigger help-dark help-xs" data-help="tbl-db-action" aria-label="Ayuda columna Acción">?</button></span></th>
               </tr>
             </thead>
             <tbody id="tbody-db"></tbody>
@@ -886,12 +1361,18 @@
         <div class="card-header">
           <div>
             <div class="brand-sub">Arquitectura del Sistema</div>
-            <h2 class="card-title">Esquema de Base de Datos (Obras, Cómputos y Catálogo)</h2>
+            <h2 class="card-title">
+              Esquema de Base de Datos (Obras, Cómputos y Catálogo)
+              <button type="button" class="help-trigger" data-help="schema-overview" aria-label="Ayuda sobre Esquema de Base de Datos">?</button>
+            </h2>
           </div>
         </div>
         <div class="schema-grid">
           <div class="schema-table">
-            <div class="schema-table-head"><span>TABLA: OBRAS (Proyectos)</span><span>PK: id</span></div>
+            <div class="schema-table-head">
+              <span class="help-inline-flex">TABLA: OBRAS (Proyectos) <button type="button" class="help-trigger help-dark help-xs" data-help="schema-obras" aria-label="Ayuda Tabla OBRAS">?</button></span>
+              <span>PK: id</span>
+            </div>
             <div class="schema-field"><span>id (TEXT)</span><strong>Clave Primaria</strong></div>
             <div class="schema-field"><span>code, name, client, location</span><span>Identificación</span></div>
             <div class="schema-field"><span>ancho, largo (REAL)</span><span>Dimensiones Nave (m)</span></div>
@@ -900,14 +1381,20 @@
             <div class="schema-field"><span>correasCubierta, larguerosLat, larguerosFF</span><span>Elementos Estructurales</span></div>
           </div>
           <div class="schema-table">
-            <div class="schema-table-head"><span>TABLA: BaseDeDatos (Chapas)</span><span>PK: name</span></div>
+            <div class="schema-table-head">
+              <span class="help-inline-flex">TABLA: BaseDeDatos (Chapas) <button type="button" class="help-trigger help-dark help-xs" data-help="schema-bd" aria-label="Ayuda Tabla BaseDeDatos">?</button></span>
+              <span>PK: name</span>
+            </div>
             <div class="schema-field"><span>name (TEXT)</span><strong>Clave Única</strong></div>
             <div class="schema-field"><span>width (REAL)</span><span>Ancho útil en metros</span></div>
             <div class="schema-field"><span>screwsPerSupport (REAL)</span><span>Tornillos por apoyo</span></div>
             <div class="schema-field"><span>hasWasher (BOOLEAN)</span><span>Regla Arandela (U-45 = No)</span></div>
           </div>
           <div class="schema-table">
-            <div class="schema-table-head"><span>TABLA: ITEMS_EXTRA (Pedido)</span><span>FK: project_id</span></div>
+            <div class="schema-table-head">
+              <span class="help-inline-flex">TABLA: ITEMS_EXTRA (Pedido) <button type="button" class="help-trigger help-dark help-xs" data-help="schema-extras" aria-label="Ayuda Tabla ITEMS_EXTRA">?</button></span>
+              <span>FK: project_id</span>
+            </div>
             <div class="schema-field"><span>id (TEXT)</span><strong>Clave Primaria</strong></div>
             <div class="schema-field"><span>project_id (FK)</span><span>Ref → OBRAS.id</span></div>
             <div class="schema-field"><span>sector, description</span><span>Rubro y Detalle</span></div>
@@ -937,15 +1424,24 @@
 
         <div class="charts-grid" style="margin-bottom:18px;">
           <div class="chart-card">
-            <h4 style="font-size:13px; margin-bottom:8px;">Esquema en Planta de Estructura (Galpón)</h4>
+            <h4 style="font-size:13px; margin-bottom:8px;">
+              Esquema en Planta de Estructura (Galpón)
+              <button type="button" class="help-trigger help-xs" data-help="plan-schematic" aria-label="Ayuda sobre Esquema en Planta">?</button>
+            </h4>
             <div id="plan-schematic-report"></div>
           </div>
           <div class="chart-card">
-            <h4 style="font-size:13px; margin-bottom:8px;">Distribución de Tornillos por Sector</h4>
+            <h4 style="font-size:13px; margin-bottom:8px;">
+              Distribución de Tornillos por Sector
+              <button type="button" class="help-trigger help-xs" data-help="rep-chart-bars" aria-label="Ayuda sobre Gráfico de Barras">?</button>
+            </h4>
             <div id="svg-chart-bars"></div>
           </div>
           <div class="chart-card">
-            <h4 style="font-size:13px; margin-bottom:8px;">Clasificación de Tornillos (Con / Sin Arandela)</h4>
+            <h4 style="font-size:13px; margin-bottom:8px;">
+              Clasificación de Tornillos (Con / Sin Arandela)
+              <button type="button" class="help-trigger help-xs" data-help="rep-chart-donut" aria-label="Ayuda sobre Gráfico Circular">?</button>
+            </h4>
             <div id="svg-chart-donut"></div>
           </div>
         </div>
@@ -955,10 +1451,10 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Rubro</th>
-                <th>Especificación Técnica para Pedido</th>
-                <th class="text-right">Cantidad</th>
-                <th>Unidad</th>
+                <th><span class="help-th-wrap">Rubro <button type="button" class="help-trigger help-dark help-xs" data-help="rep-tbl-rubro" aria-label="Ayuda columna Rubro">?</button></span></th>
+                <th><span class="help-th-wrap">Especificación Técnica para Pedido <button type="button" class="help-trigger help-dark help-xs" data-help="rep-tbl-spec" aria-label="Ayuda columna Especificación Técnica">?</button></span></th>
+                <th class="text-right"><span class="help-th-wrap">Cantidad <button type="button" class="help-trigger help-dark help-xs" data-help="rep-tbl-qty" aria-label="Ayuda columna Cantidad">?</button></span></th>
+                <th><span class="help-th-wrap">Unidad <button type="button" class="help-trigger help-dark help-xs" data-help="rep-tbl-unit" aria-label="Ayuda columna Unidad">?</button></span></th>
               </tr>
             </thead>
             <tbody id="tbody-report"></tbody>
@@ -992,30 +1488,48 @@
         <input type="hidden" id="m-id" />
         <div class="form-grid-2">
           <div>
-            <label class="form-label">Código de Obra</label>
+            <span class="help-label-row">
+              <label class="form-label">Código de Obra</label>
+              <button type="button" class="help-trigger" data-help="m-code" aria-label="Ayuda sobre Código de Obra">?</button>
+            </span>
             <input type="text" id="m-code" class="form-input" required />
           </div>
           <div>
-            <label class="form-label">Fecha</label>
+            <span class="help-label-row">
+              <label class="form-label">Fecha</label>
+              <button type="button" class="help-trigger" data-help="m-date" aria-label="Ayuda sobre Fecha de Obra">?</button>
+            </span>
             <input type="date" id="m-date" class="form-input" required />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Nombre de la Obra</label>
+          <span class="help-label-row">
+            <label class="form-label">Nombre de la Obra</label>
+            <button type="button" class="help-trigger" data-help="m-name" aria-label="Ayuda sobre Nombre de la Obra">?</button>
+          </span>
           <input type="text" id="m-name" class="form-input" required />
         </div>
         <div class="form-grid-2">
           <div>
-            <label class="form-label">Cliente</label>
+            <span class="help-label-row">
+              <label class="form-label">Cliente</label>
+              <button type="button" class="help-trigger" data-help="m-client" aria-label="Ayuda sobre Cliente">?</button>
+            </span>
             <input type="text" id="m-client" class="form-input" />
           </div>
           <div>
-            <label class="form-label">Ubicación</label>
+            <span class="help-label-row">
+              <label class="form-label">Ubicación</label>
+              <button type="button" class="help-trigger" data-help="m-location" aria-label="Ayuda sobre Ubicación">?</button>
+            </span>
             <input type="text" id="m-location" class="form-input" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Responsable Técnico</label>
+          <span class="help-label-row">
+            <label class="form-label">Responsable Técnico</label>
+            <button type="button" class="help-trigger" data-help="m-manager" aria-label="Ayuda sobre Responsable Técnico">?</button>
+          </span>
           <input type="text" id="m-manager" class="form-input" />
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
@@ -1023,6 +1537,24 @@
           <button type="submit" class="btn btn-orange">Guardar Obra</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ELEMENTOS FLOTANTES DEL SISTEMA DE AYUDA UX (POPOVER + TOOLTIP RÁPIDO) -->
+  <div id="help-backdrop" aria-hidden="true"></div>
+  <div id="help-mini-tip" role="tooltip" aria-hidden="true"></div>
+  <div id="help-popover" class="hidden" role="dialog" aria-modal="false" aria-labelledby="help-pop-title">
+    <div class="help-pop-head">
+      <div>
+        <div class="help-pop-cat" id="help-pop-cat">Guía práctica</div>
+        <div class="help-pop-title" id="help-pop-title">Campo</div>
+      </div>
+      <button type="button" class="help-pop-close" id="help-pop-close" aria-label="Cerrar ayuda">✕</button>
+    </div>
+    <div class="help-pop-body" id="help-pop-body"></div>
+    <div class="help-pop-foot">
+      <span>Guía rápida · FAE Oficina Técnica</span>
+      <span>ESC para cerrar</span>
     </div>
   </div>
 
@@ -2208,6 +2740,1135 @@
       loadState();
       render();
     });
+  </script>
+
+  <!-- =========================================================================
+       MÓDULO INDEPENDIENTE: SISTEMA DE NOTAS Y AYUDA PRÁCTICA (UX)
+       Aislado del script principal para garantizar 0 alteraciones de lógica.
+       Incluye: Explicación simple, Paso a paso y Plan B para cada campo.
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * Diccionario completo de ayudas contextuales indexado por clave data-help.
+       * Cada entrada contiene:
+       *  - cat: categoría / sección de la app
+       *  - title: nombre claro del campo o indicador
+       *  - what: explicación simple (qué es y para qué sirve)
+       *  - steps: pasos prácticos para obtenerlo o completarlo
+       *  - planB: criterio alternativo o valor estándar si no hay datos o hay dudas
+       *  - formula (opcional): fórmula real que aplica el sistema
+       */
+      const HELP_DATA = {
+        /* ── BARRA SUPERIOR / ENCABEZADO ─────────────────────────────────── */
+        'hdr-obra': {
+          cat: 'Encabezado · Gestión Multi-Obra',
+          title: 'Selector de Obra Activa',
+          what: 'Permite elegir sobre qué galpón o proyecto estás calculando ahora. Cada obra guarda sus propias medidas, chapas, correas, ítems extras y fecha sin pisar a las demás.',
+          steps: [
+            'Hacé clic en el desplegable y elegí el código + nombre de la obra.',
+            'Si no existe todavía, tocá "+ Nueva" para crearla desde cero.',
+            'Si necesitás corregir cliente, ubicación o código, usá "Editar".'
+          ],
+          planB: 'Si todavía no tenés definidos los datos definitivos de un proyecto, usá la "Nave Industrial Base" como prueba o creá una obra temporal llamada "BORRADOR" para no mezclar números con obras reales.'
+        },
+        'hdr-fecha': {
+          cat: 'Encabezado · Trazabilidad',
+          title: 'Fecha del Cálculo',
+          what: 'Registra el día de emisión del cómputo. Aparece en la tarjeta de la obra, en el Informe Ejecutivo/PDF y en el archivo Excel exportado.',
+          steps: [
+            'Hacé clic en la fecha y seleccioná el día en el calendario.',
+            'Actualizala cada vez que emitas una revisión nueva para Compras o Taller.'
+          ],
+          planB: 'Si no estás seguro de qué fecha poner, dejá la fecha del día actual que el sistema asigna automáticamente (hoy).'
+        },
+        'hdr-logo': {
+          cat: 'Encabezado · Identidad Visual',
+          title: 'Adjuntar Logotipo Personalizado',
+          what: 'Reemplaza el logo de FAE por la imagen de tu empresa o cliente en la barra superior y en el encabezado del Informe Ejecutivo/PDF.',
+          steps: [
+            'Hacé clic en "Adjuntar Logo".',
+            'Elegí una imagen liviana (PNG, JPG o SVG) con fondo oscuro o transparente.',
+            'Se guarda en el navegador para todas tus obras.'
+          ],
+          planB: 'Si no tenés un logo a mano o pesa demasiado (más de 1 MB), omití este paso: el sistema usa el logotipo institucional vectorial de FAE por defecto sin perder nitidez al imprimir.'
+        },
+        'home-backup': {
+          cat: 'Vista Inicio · Seguridad de Datos',
+          title: 'Respaldo JSON',
+          what: 'Descarga una copia completa de todas tus obras, perfiles de chapa personalizados y logo en un archivo .json. Como la app funciona sin servidor (guarda todo en tu navegador), este archivo evita perder información.',
+          steps: [
+            'Tocá "Respaldo JSON" al terminar una jornada o antes de borrar historial del navegador.',
+            'Guardá el archivo descargado en tu carpeta de Oficina Técnica o nube (Drive/OneDrive).'
+          ],
+          planB: 'Si trabajás siempre en la misma PC y solo querés pasar una obra puntual a Compras, usá "Exportar Excel (.xlsx)" o "Imprimir / PDF" dentro de la obra.'
+        },
+        'home-restore': {
+          cat: 'Vista Inicio · Seguridad de Datos',
+          title: 'Restaurar JSON',
+          what: 'Carga un archivo de respaldo (.json) generado previamente para recuperar todas las obras y la Base de Datos en otra computadora o después de limpiar el navegador.',
+          steps: [
+            'Tocá "Restaurar JSON".',
+            'Seleccioná el archivo "FAE_Consumibles_Respaldo_XXXX.json".',
+            'Verificá que aparezca el aviso "Respaldo restaurado" y revisá tus obras.'
+          ],
+          planB: 'Si el archivo da "inválido", verificá que no esté comprimido en .zip ni editado manualmente; si no tenés respaldo, creá una nueva obra y cargá los datos desde el último PDF o Excel enviado.'
+        },
+        'subnav-round-rolls': {
+          cat: 'Barra de Pestañas · Criterio de Compra',
+          title: 'Redondear rollos al entero superior',
+          what: 'Controla si la cantidad de rollos de alambre de 5 kg se muestra con decimales exactos o redondeada hacia arriba al número entero listo para comprar (porque los rollos no se venden fraccionados).',
+          steps: [
+            'Dejalo DESTILDADO durante el cómputo técnico si querés ver el consumo teórico exacto (ej. 24,4 rollos).',
+            'TILDALO antes de pasar el Consolidado de Pedido a Compras o imprimir el PDF (ej. 25 rollos).'
+          ],
+          planB: 'Ante la duda, dejalo TILDADO al emitir pedidos a obra: siempre conviene comprar el rollo entero superior antes que quedarte corto durante el montaje de la lana.'
+        },
+        'subnav-nave-summary': {
+          cat: 'Barra de Pestañas · Referencia Rápida',
+          title: 'Resumen de Nave Activa',
+          what: 'Muestra permanentemente el ancho, largo y superficie en planta (m²) de la obra seleccionada para no perder contexto mientras navegás por Pedido, Base de Datos o Informe.',
+          steps: [
+            'Usalo como verificación rápida antes de exportar Excel o PDF.',
+            'Si los metros no coinciden con el plano, volvé a la pestaña "1. Cálculo de Consumibles" y ajustá Ancho / Largo.'
+          ],
+          planB: 'Es un dato solo de lectura; no se edita aquí. Se actualiza al instante al cambiar Ancho o Largo.'
+        },
+
+        /* ── VISTA INICIO / PORTAFOLIO ───────────────────────────────────── */
+        'home-card-info': {
+          cat: 'Portafolio Multi-Obra',
+          title: 'Obras Guardadas en el Sistema',
+          what: 'Es tu lista de proyectos almacenados localmente en este navegador. Cada tarjeta resume medidas de nave, total de tornillos y kilos de alambre de fijación.',
+          steps: [
+            'Hacé clic en "Abrir Obra" para editar cálculos o exportar reportes.',
+            'Usá "+ Crear Nueva Obra" para sumar otro proyecto sin borrar los existentes.',
+            'Eliminá solo proyectos que ya no necesites (siempre queda al menos 1).'
+          ],
+          planB: 'Si abrís la app en otra PC o modo incógnito, verás solo la obra base inicial. Descargá un "Respaldo JSON" para trasladar tus obras.'
+        },
+        'home-search': {
+          cat: 'Portafolio Multi-Obra · Filtro',
+          title: 'Buscador de Obras',
+          what: 'Filtra al instante las tarjetas guardadas buscando coincidencias en el nombre del proyecto, el código de obra o el nombre del cliente.',
+          steps: [
+            'Escribí una palabra clave (ej. "OB-2026", "Depósito" o el apellido del cliente).',
+            'Para volver a ver todas las obras, borrá el texto del buscador.'
+          ],
+          planB: 'Si no encontrás una obra, probá buscar solo por 2 o 3 letras del cliente o recordá revisar si se guardó en otro navegador.'
+        },
+        'home-card-nave': {
+          cat: 'Tarjeta de Obra · Geometría',
+          title: 'Dimensión de Nave (Ancho × Largo)',
+          what: 'Muestra las medidas exteriores principales en planta (Frente × Lateral) guardadas para esta obra.',
+          steps: [
+            'Verificá que coincidan con el plano de replanteo antes de abrir la obra.',
+            'Para modificarlas, entrá con "Abrir Obra" y cambiá Ancho / Largo.'
+          ],
+          planB: 'Recordá la convención de esta app: Ancho es el Frente/Fondo y Largo es el Lateral.'
+        },
+        'home-card-tornillos': {
+          cat: 'Tarjeta de Obra · Resumen',
+          title: 'Total de Tornillos de la Obra',
+          what: 'Suma total de tornillos autoperforantes (cubierta + cerramientos laterales + frente y fondo) calculados para este proyecto.',
+          steps: [
+            'Sirve para comparar rápidamente el volumen entre distintas obras o revisiones.',
+            'Entrá a la obra para ver la discriminación exacta entre "Con arandela" y "Sin arandela".'
+          ],
+          planB: 'No compres guiándote solo por este total global: abrí la pestaña "2. Consolidado de Pedido" para separar los tornillos según lleven o no arandela.'
+        },
+        'home-card-alambre': {
+          cat: 'Tarjeta de Obra · Resumen',
+          title: 'Alambre de Fijación (kg)',
+          what: 'Total estimado en kilogramos de alambre galvanizado calibre 18 necesario para sostener la lana aislante bajo la cubierta.',
+          steps: [
+            'Dividí mentalmente por 5 para estimar la cantidad aproximada de rollos.',
+            'Entrá a la obra si necesitás aplicar redondeo hacia arriba.'
+          ],
+          planB: 'Si la obra no lleva lana de vidrio/aislación bajo cubierta, podés ignorar este valor al armar la orden de compra.'
+        },
+
+        /* ── FRANJA DE KPIs OBRA ACTIVA ──────────────────────────────────── */
+        'kpi-total-screws': {
+          cat: 'KPI · Resumen Ejecutivo',
+          title: 'Total Tornillos Autoperforantes',
+          what: 'Es la suma global de todas las fijaciones metálicas calculadas para la obra (Cubierta + Laterales + Frente y Fondo). Abajo se separa cuántos son Sin arandela y cuántos Con arandela.',
+          steps: [
+            'Usá el desglose inferior ("Sin arandela / Con arandela") para no mezclar códigos al pedir a proveedor.',
+            'Comprobá que cambie dinámicamente al tocar correas, largueros o tipo de chapa.'
+          ],
+          planB: 'Criterio práctico de obra: los totales son matemáticos (sin merma). Para compras, suele sumarse un 5%–10% extra por pérdidas en altura, tornillos barridos o remates (cargalo en "Consumible Extra" en la pestaña 2).',
+          formula: 'Total = Cubierta + Laterales + Frente/Fondo'
+        },
+        'kpi-cub-screws': {
+          cat: 'KPI · Techo',
+          title: 'Tornillos de Cubierta',
+          what: 'Cantidad de tornillos autoperforantes destinados exclusivamente a fijar las chapas del techo sobre las correas. El subtítulo indica cuántas chapas totales y qué perfil se usa.',
+          steps: [
+            'Revisá que el nombre de chapa entre paréntesis corresponda al techo real.',
+            'Si este número da 0, verificá que Ancho/Largo, Cantidad de Aguas y Correas sean mayores a 0.'
+          ],
+          planB: 'En chapas U-45 (engrafado/fijación oculta), da menos tornillos que en T-101 porque lleva 1 tornillo sin arandela por apoyo en vez de 3,5 con arandela.'
+        },
+        'kpi-cer-screws': {
+          cat: 'KPI · Paredes',
+          title: 'Tornillos de Cerramientos',
+          what: 'Suma los tornillos de las paredes laterales (Lat) más los del frente y fondo (F/F). Sirve para controlar rápidamente la demanda total de fijaciones verticales.',
+          steps: [
+            'Chequeá el detalle "Lat: X · F/F: Y" para confirmar que ambos pares de caras estén contemplados.',
+            'Si se trata de un tinglado abierto, poné "Cant. Cerramientos = 0" y este valor pasará a 0.'
+          ],
+          planB: 'Si tu nave tiene solo 3 caras cerradas (ej. 2 laterales + 1 fondo), revisá la ayuda del campo "Cant. Cerramientos" para aplicar el ajuste exacto.'
+        },
+        'kpi-wire-kg': {
+          cat: 'KPI · Aislación Térmica',
+          title: 'Alambre de Fijación (Lana)',
+          what: 'Kilos totales y cantidad equivalente de rollos de 5 kg de alambre galvanizado calibre 18 requeridos para armar la trama de soporte de los rollos de lana bajo la chapa.',
+          steps: [
+            'Leé los kg totales como consumo base y los rollos de 5 kg como unidad comercial de compra.',
+            'Activá "Redondear rollos al entero superior" en la barra superior antes de comprar.'
+          ],
+          planB: 'Si la obra no lleva lana aislante (chapa desnuda) o usa otro sistema de fijación, omití este renglón al pasar el pedido. Si lleva doble capa o mucha pendiente, reducí el rendimiento a 8,5–9 m²/kg.',
+          formula: 'kg = (Ancho × Largo) / Rendimiento · Rollos = kg / 5'
+        },
+        'kpi-area': {
+          cat: 'KPI · Geometría Base',
+          title: 'Superficie de Nave (en Planta)',
+          what: 'Área horizontal cubierta proyectada (Ancho × Largo). Es la base de cálculo para el alambre de aislación y sirve para controlar la escala general del galpón.',
+          steps: [
+            'Verificá que coincida con la superficie indicada en la carátula del plano de arquitectura/estructura.',
+            'No incluye aleros ni pendientes: refleja la huella rectangular de la nave.'
+          ],
+          planB: 'Si el galpón tiene forma irregular o cuerpos adosados, cargá un rectángulo equivalente de similar área total o creá una obra separada para cada nave/sector.',
+          formula: 'Superficie = Ancho × Largo (m²)'
+        },
+
+        /* ── PESTAÑA 1: DATOS DE ENTRADA ─────────────────────────────────── */
+        'inp-ancho': {
+          cat: 'Datos de Entrada · Dimensión',
+          title: 'Ancho / Frente (m)',
+          what: 'Es la luz o medida frontal de la nave (y del fondo), expresada en metros. Determina cuántas chapas entran en Frente y Fondo, la superficie en planta, el perímetro y el alambre.',
+          steps: [
+            'Medí o leé en el plano de planta la cota exterior del frente (de eje de columna a cara exterior de chapa o según plano de montaje).',
+            'Ingresalo siempre en metros usando punto decimal (ej. 18.5).',
+            'Mirá el Esquema Técnico abajo para confirmar que coincida con la cota superior.'
+          ],
+          planB: 'Si no tenés la medida exacta de frente aún, usá el ancho modular típico entre pórticos (ej. 15 m, 20 m o 25 m) y redondeá al medio metro superior para cubrir chapa de borde.'
+        },
+        'inp-largo': {
+          cat: 'Datos de Entrada · Dimensión',
+          title: 'Largo / Lateral (m)',
+          what: 'Es la longitud lateral de la nave (perpendicular al frente), en metros. Define cuántas chapas van en la cubierta (en cada agua) y cuántas chapas cubren cada pared lateral.',
+          steps: [
+            'Leé en el plano la distancia total desde el primer pórtico (frente) hasta el último (fondo).',
+            'Escribí el número en metros (ej. 40 o 100).',
+            'Verificá en el Esquema Técnico que quede alineado con la cota lateral izquierda y con la línea de cumbrera.'
+          ],
+          planB: 'Si solo conocés cantidad de módulos y separación (ej. 8 tramos de 6 m), multiplicá ambos valores (48 m) y cargalo aquí. Si no hay dato, estimá sumando 5% de margen solo para presupuesto preliminar.'
+        },
+        'sel-chapa-cub': {
+          cat: 'Datos de Entrada · Perfil de Techo',
+          title: 'Tipo de Chapa Cubierta',
+          what: 'Define qué perfil metálico lleva el techo. Según la Base de Datos, este campo decide automáticamente el ancho útil de la chapa, cuántos tornillos lleva por correa y si lleva o no arandela.',
+          steps: [
+            'Consultá la memoria descriptiva o planilla de materiales de obra para identificar el perfil (ej. U-45 o T-101) y calibre (C-25 o C-22).',
+            'Elegilo de la lista; debajo verás al instante el ancho útil y tornillos/apoyo aplicados.'
+          ],
+          planB: 'Si no te confirmaron el tipo de chapa de techo: para cubiertas industriales engrafadas usá "U-45 galvanizada C-25" (fijación oculta, sin arandela). Para techos estándar atornillados usá "T-101/ Sin. Cincalum C-25" (con arandela). Si tu perfil no figura, agregalo en la pestaña "3. Base de Datos".'
+        },
+        'sel-chapa-cer': {
+          cat: 'Datos de Entrada · Perfil de Pared',
+          title: 'Tipo de Chapa Cerramiento',
+          what: 'Define el perfil de chapa para las paredes perimetrales (laterales, frente y fondo). Controla automáticamente el ancho cubriente, tornillos por larguero y la regla de arandela para los rubros 2 y 3.',
+          steps: [
+            'Verificá en planos de elevación o fachada si es chapa trapezoidal/sinusoidal (T-101) o U-45 y si es color o cincalum.',
+            'Seleccionala de la lista y confirmá el texto de ayuda que aparece debajo.'
+          ],
+          planB: 'Si todavía no está definida la chapa de cerramiento, el estándar más habitual de obra es "T-101/ Sin. Color C-25" o "T-101/ Sin. Cincalum C-25" (1,00 m útil, 3,5 torn./apoyo, con arandela). El color no cambia el cálculo de tornillos, solo el calibre/perfil.'
+        },
+        'inp-aguas': {
+          cat: 'Datos de Entrada · Geometría de Techo',
+          title: 'Cantidad de Aguas',
+          what: 'Indica cuántos faldones o pendientes tiene la cubierta. Multiplica directamente la cantidad de chapas de techo calculadas en el Rubro 1 y actualiza el Esquema en Planta.',
+          steps: [
+            'Poné 2 para un galpón clásico a dos aguas (cumbrera central con caída hacia ambos laterales).',
+            'Poné 1 para cubierta a un agua (una sola pendiente).',
+            'Poné 0 únicamente si estás computando solo cerramientos sin techo.'
+          ],
+          planB: 'Si no viste el plano de corte o tenés dudas, usá 2 (dos aguas es el estándar en la mayoría de naves industriales). Para una nave de 4 aguas, consultá con Ingeniería o dividí por faldones.'
+        },
+        'inp-cerramientos': {
+          cat: 'Datos de Entrada · Geometría Perimetral',
+          title: 'Cantidad de Cerramientos',
+          what: 'Multiplica la cantidad de caras opuestas cerradas en ambos rubros de pared (Laterales y Frente/Fondo). Por ejemplo, 2 significa 2 laterales + frente y fondo (nave totalmente cerrada).',
+          steps: [
+            'Ingresá 2 si la nave es cerrada en sus 4 caras (2 laterales y frente/fondo).',
+            'Ingresá 0 si es un tinglado abierto (solo techo sin chapas en paredes).'
+          ],
+          planB: '¿Tu nave tiene lados asimétricos (ej. 2 laterales cerrados pero 1 solo frente cerrado)? Truco práctico: poné Cant. Cerramientos = 1 y duplicá el número de "Largueros Laterales" (manteniendo reales los de Frente/Fondo). Así el cómputo de tornillos te da exacto sin modificar la fórmula.'
+        },
+        'box-area': {
+          cat: 'Resultado Rápido · Geometría',
+          title: 'Superficie en Planta (m²)',
+          what: 'Muestra el producto de Ancho × Largo en metros cuadrados. Permite validar de un vistazo que la escala de la nave sea coherente.',
+          steps: [
+            'Comparalo con los m² cubiertos del presupuesto o plano municipal.'
+          ],
+          planB: 'Dato automático de solo lectura. Si no coincide con lo esperado, revisá que no hayas cargado Ancho o Largo en centímetros en lugar de metros.',
+          formula: 'Ancho × Largo'
+        },
+        'box-perim': {
+          cat: 'Resultado Rápido · Geometría',
+          title: 'Perímetro Exterior (m)',
+          what: 'Longitud lineal total de los 4 lados del galpón sumados. Es muy útil como referencia externa para estimar canaletas, zócalos, babetas o selladores.',
+          steps: [
+            'Usalo como guía rápida para agregar consumibles adicionales (sellador, zinguería, remaches) en la pestaña "2. Consolidado de Pedido".'
+          ],
+          planB: 'Dato automático de solo lectura; solo refleja el rectángulo exterior (no descuenta portones ni aberturas).',
+          formula: '2 × (Ancho + Largo)'
+        },
+        'plan-schematic': {
+          cat: 'Visualización Técnica · Dinámica',
+          title: 'Esquema Técnico en Planta',
+          what: 'Representación esquemática automática de la nave vista desde arriba. Muestra cotas de Ancho/Largo, posición de cumbrera, flechas de pendiente (aguas) y cantidad de largueros asignados en cada cara.',
+          steps: [
+            'Verificá que "Frente y Fondo" coincidan con el Ancho y que "Laterales" coincidan con el Largo.',
+            'Observá el borde: línea gruesa discontinua indica cerramiento activo (Cerr. > 0); línea fina gris indica nave abierta (Cerr. = 0).',
+            'Se incluye automáticamente dentro del Informe Ejecutivo / PDF.'
+          ],
+          planB: 'Es un gráfico conceptual (no está dibujado a escala exacta de proporción). Si algo se ve invertido respecto al plano real, solo revisá qué lado definiste como Ancho y cuál como Largo.'
+        },
+
+        /* ── RUBRO 1: CUBIERTA ───────────────────────────────────────────── */
+        'tag-arandela-cub': {
+          cat: 'Cubierta · Especificación de Fijación',
+          title: 'Regla Con / Sin Arandela (Cubierta)',
+          what: 'Indica si los tornillos de techo deben comprarse con arandela de goma/neoprene (estanqueidad a la vista) o sin arandela (fijación oculta bajo clip/pestaña).',
+          steps: [
+            'Esta etiqueta cambia sola según la chapa elegida en "Tipo de Chapa Cubierta".',
+            'Revisala antes de pedir: un error acá puede causar filtraciones o tornillos incompatibles con la herramienta.'
+          ],
+          planB: 'Criterio FAE: chapas U-45 = SIN ARANDELA (fijación oculta); chapas T-101 / sinusoidales = CON ARANDELA (tornillo expuesto a lluvia). Si usás otro perfil, configuralo en "3. Base de Datos".'
+        },
+        'inp-correas-cub': {
+          cat: 'Rubro 1 · Entrada Estructural (Cubierta)',
+          title: 'Correas (Unid. por agua)',
+          what: 'Es la cantidad de filas de correas de techo que corren paralelas a la cumbrera EN UN SOLO FALDÓN (una sola agua). No es la suma de las dos aguas ni la cantidad total de barras en metros.',
+          steps: [
+            'Abrí el plano de corte o planta de estructura metálica de cubierta.',
+            'Contá cuántas líneas de correas hay desde la cumbrera hasta el alero en UNA sola mitad (agua) del techo, incluyendo cumbrera y alero.',
+            'Ingresá ese número entero (ej. si la mitad tiene 22 líneas, escribí 22; no 44).'
+          ],
+          planB: 'Si no tenés el plano estructural todavía: medí la mitad del Ancho (en 2 aguas, Ancho ÷ 2) y dividilo por la separación típica entre correas (1,20 m a 1,50 m), luego sumá 1. Ej.: ancho 24 m → media luz 12 m ÷ 1,35 m ≈ 9 + 1 = 10 correas/agua. Ante la duda, elegí el entero superior.',
+          formula: 'Ref. sin plano ≈ (Largo pendiente / 1,35 m) + 1'
+        },
+        'res-cub-chapas': {
+          cat: 'Rubro 1 · Cálculo Intermedio',
+          title: 'Chapas Ambos Laterales (Total Cubierta)',
+          what: 'Total estimado de láminas de chapa que cubren todo el techo sumando todas las aguas configuradas. Usa redondeo al múltiplo de 2 por agua para evitar fracciones o medias chapas en el cómputo.',
+          steps: [
+            'Comprobá que el ancho útil indicado debajo coincida con tu chapa.',
+            'Usalo como control rápido contra tu listado de corte de chapas de cubierta.'
+          ],
+          planB: 'Si difiere por 1 o 2 chapas frente al plano de despiece, es normal debido al redondeo MROUND(..., 2) de seguridad; mantené el valor calculado para no quedar corto de fijaciones.',
+          formula: 'MROUND(Largo / AnchoChapa, 2) × Cant. Aguas'
+        },
+        'res-cub-ratio': {
+          cat: 'Rubro 1 · Parámetro de Catálogo',
+          title: 'Tornillos por Correa (por chapa)',
+          what: 'Cantidad promedio de tornillos autoperforantes que lleva cada chapa al cruzarse con cada correa. Se trae automáticamente de la Base de Datos según el perfil elegido.',
+          steps: [
+            'Para T-101 suele ser 3,5 (incluye costuras/solapes); para U-45 suele ser 1,0.',
+            'Si necesitás usar otra densidad (ej. zona de viento fuerte con 4 o 5 torn./apoyo), creá o ajustá el perfil en la pestaña "3. Base de Datos".'
+          ],
+          planB: 'Si no tenés especificación de viento ni ficha del fabricante, conservá los valores estándar precargados (1,0 para U-45 y 3,5 para T-101).'
+        },
+        'res-cub-total': {
+          cat: 'Rubro 1 · Resultado Final',
+          title: 'Total Autoperforantes Cubierta',
+          what: 'Cantidad total de tornillos de techo que el sistema enviará al Consolidado de Pedido. Debajo muestra la descripción exacta para cotizar (medida 14x1", arandela y cabeza hexagonal 3/8").',
+          steps: [
+            'Verificá el resultado junto con la especificación técnica de abajo.',
+            'Recordá que si el techo requiere tornillos más largos (ej. chapa sándwich o doble aislación), aclaralo en Observaciones o sumalo como Consumible Extra.'
+          ],
+          planB: 'Para compras en obra, conviene agregar entre 5% y 10% de reserva por pérdidas en techo o tornillos barridos al atornillar.',
+          formula: 'ROUND(Correas × Chapas × Torn./Correa)'
+        },
+
+        /* ── RUBRO 2: CERRAMIENTOS LATERALES ─────────────────────────────── */
+        'tag-arandela-cer': {
+          cat: 'Cerramientos · Especificación de Fijación',
+          title: 'Regla Con / Sin Arandela (Cerramientos)',
+          what: 'Determina si los tornillos para paredes (laterales, frente y fondo) deben pedirse con o sin arandela de sellado, según el perfil elegido en "Tipo de Chapa Cerramiento".',
+          steps: [
+            'Se actualiza automáticamente con el selector de chapa de cerramiento.',
+            'Confirmá que tanto Laterales como Frente/Fondo usen la misma especificación antes de emitir la compra.'
+          ],
+          planB: 'En cerramientos exteriores T-101 o sinusoidales, siempre va CON ARANDELA para evitar ingreso de agua de lluvia y oxidación en las perforaciones.'
+        },
+        'inp-larg-lat': {
+          cat: 'Rubro 2 · Entrada Estructural (Laterales)',
+          title: 'Total Largueros Laterales (Unid.)',
+          what: 'Es la cantidad de filas horizontales de largueros (correas de pared) en UN solo lateral del galpón, desde la base hasta el alero.',
+          steps: [
+            'Mirá el plano de elevación/vista lateral de la nave.',
+            'Contá todas las líneas horizontales de fijación (incluida la inferior de arranque y la superior de remate).',
+            'Cargá el número entero (ej. 10, 12, 16).'
+          ],
+          planB: 'Si no tenés el plano de fachada: dividí la altura libre lateral (m) por la separación típica de largueros (1,20 m a 1,50 m) y sumá 1. Ej.: altura 8 m ÷ 1,30 m ≈ 6 + 1 = 7 largueros. Recordá que aberturas grandes no se descuentan en la fórmula (dan un pequeño margen extra).',
+          formula: 'Ref. sin plano ≈ (Altura lateral / 1,30 m) + 1'
+        },
+        'res-lat-chapas': {
+          cat: 'Rubro 2 · Cálculo Intermedio',
+          title: 'Cantidad de Chapas (Laterales)',
+          what: 'Cantidad total de chapas verticales necesarias para cubrir los laterales según la cantidad de cerramientos elegida.',
+          steps: [
+            'Corroborá el ancho útil debajo del número.',
+            'Recordá que si Cant. Cerramientos = 2, ya contempla ambos costados (Izquierdo + Derecho).'
+          ],
+          planB: 'El cálculo supone paredes completas sin descontar portones ni ventanas; sirve como cálculo conservador para no quedarse sin tornillos.',
+          formula: 'MROUND(Largo / AnchoChapa, 1) × Cant. Cerramientos'
+        },
+        'res-lat-ratio': {
+          cat: 'Rubro 2 · Parámetro de Catálogo',
+          title: 'Tornillos por Larguero (Laterales)',
+          what: 'Cantidad promedio de tornillos usados por cada chapa en cada línea horizontal de larguero lateral. Viene de la Base de Datos según la chapa de cerramiento.',
+          steps: [
+            'Usá la pestaña "3. Base de Datos" si necesitás cambiar este coeficiente para un proyecto especial.'
+          ],
+          planB: 'Si no hay indicación estructural distinta, dejá el valor estándar del catálogo (3,5 torn./apoyo para T-101).'
+        },
+        'res-lat-total': {
+          cat: 'Rubro 2 · Resultado Final',
+          title: 'Total Autoperforantes Laterales',
+          what: 'Total de tornillos calculado para fijar los cerramientos laterales del galpón, incluyendo la especificación de medida y arandela debajo.',
+          steps: [
+            'Si ambos laterales usan la misma chapa y fijación que Frente/Fondo, podés sumarlos en tu orden de compra (el KPI "Tornillos Cerramientos" ya te muestra esa suma).'
+          ],
+          planB: 'En zonas muy ventosas o cerramientos altos con portones corredizos, sumá un 5%–10% adicional como Consumible Extra para remates y zinguería lateral.',
+          formula: 'ROUND(Largueros Lat. × Chapas Lat. × Torn./Larguero)'
+        },
+
+        /* ── RUBRO 3: FRENTE Y FONDO ─────────────────────────────────────── */
+        'inp-larg-ff': {
+          cat: 'Rubro 3 · Entrada Estructural (Frente y Fondo)',
+          title: 'Total Largueros Frente y Fondo (Unid.)',
+          what: 'Cantidad de filas horizontales de largueros en una fachada de Frente o Fondo (mojinete / tímpano). Suele ser mayor que en laterales porque incluye la parte alta triangular de las aguas.',
+          steps: [
+            'Abrí el plano de vista frontal o contrafrente.',
+            'Contá todas las líneas horizontales donde se atornilla chapa, desde abajo hasta cerca de la cumbrera.',
+            'Ingresá ese número entero (si frente y fondo son distintos, usá el mayor o el promedio).'
+          ],
+          planB: 'Si no tenés plano de frente: usá el valor de Largueros Laterales y sumá los largueros que entren en la altura del tímpano (altura de cumbrera − altura lateral) dividida por 1,35 m. Regla rápida: normalmente son entre 1 y 4 largueros más que en los laterales.',
+          formula: 'Ref. sin plano ≈ (Altura cumbrera / 1,35 m) + 1'
+        },
+        'res-ff-chapas': {
+          cat: 'Rubro 3 · Cálculo Intermedio',
+          title: 'Cantidad de Chapas (Frente y Fondo)',
+          what: 'Total de láminas de chapa que cubren el ancho de las fachadas de frente y fondo, multiplicado por la cantidad de cerramientos.',
+          steps: [
+            'Revisá que use el valor de "Ancho / Frente (m)" y el ancho útil correcto de la chapa de cerramiento.'
+          ],
+          planB: 'Si el frente tiene un portón muy grande, no restes demasiado en una primera etapa: mantener el cálculo lleno te asegura fijaciones para cenefas, dinteles y remates de aberturas.',
+          formula: 'MROUND(Ancho / AnchoChapa, 1) × Cant. Cerramientos'
+        },
+        'res-ff-ratio': {
+          cat: 'Rubro 3 · Parámetro de Catálogo',
+          title: 'Tornillos por Larguero (Frente y Fondo)',
+          what: 'Coeficiente de fijación por cada chapa y cada larguero en frente y fondo, tomado automáticamente desde la Base de Datos.',
+          steps: [
+            'Si en tu obra los tímpanos van con mayor fijación por viento, creá un perfil específico en la pestaña "3. Base de Datos".'
+          ],
+          planB: 'Valor recomendado estándar: 3,5 tornillos/apoyo para chapas T-101 / sinusoidales.'
+        },
+        'res-ff-total': {
+          cat: 'Rubro 3 · Resultado Final',
+          title: 'Total Autoperforantes Frente / Fondo',
+          what: 'Cantidad total de tornillos para fijar las chapas de frente y contrafrente. Debajo se muestra la especificación lista para pasar al proveedor.',
+          steps: [
+            'Se incorpora automáticamente como renglón independiente en el "2. Consolidado de Pedido".'
+          ],
+          planB: 'Si solo vas a cerrar el fondo (y dejás el frente totalmente abierto), aplicá el truco indicado en "Cant. Cerramientos" (= 1 y duplicá Largueros Laterales si ambos costados sí van cerrados).',
+          formula: 'ROUND(Largueros F/F × Chapas F/F × Torn./Larguero)'
+        },
+
+        /* ── RUBRO 4: ALAMBRE AISLACIÓN ───────────────────────────────────── */
+        'inp-rend-alambre': {
+          cat: 'Rubro 4 · Parámetro de Consumo',
+          title: 'Rendimiento de Alambre (m² / kg)',
+          what: 'Indica cuántos metros cuadrados de cubierta se sostienen con 1 kilogramo de alambre galvanizado calibre 18 al armar la red soporte de los rollos de lana aislante. Cuanto MENOR es el número, MÁS alambre se compra.',
+          steps: [
+            'Consultá el consumo histórico de tus cuadrillas de montaje según separación de trama (ej. cada 30–40 cm).',
+            'Ingresá el valor en m²/kg (usar punto para decimales, ej. 8.5).'
+          ],
+          planB: 'Si no tenés dato histórico de obra, dejá el valor estándar del sistema: 10 m²/kg. Si el techo tiene mucha pendiente (> 15%) o hacés una malla más cerrada, bajalo a 8,5 o 9 m²/kg para tener margen y compensar la proyección horizontal.'
+        },
+        'res-wire-w': {
+          cat: 'Rubro 4 · Dato Heredado',
+          title: 'Ancho (Frente) para Alambre',
+          what: 'Refleja automáticamente el Ancho / Frente ingresado en los Datos Generales. Se utiliza junto al Largo para calcular la superficie a cubrir con malla de alambre.',
+          steps: [
+            'Para cambiarlo, editá el campo "Ancho / Frente (m)" en la columna izquierda.'
+          ],
+          planB: 'Campo de solo lectura sincronizado con Hoja1; no requiere carga adicional.'
+        },
+        'res-wire-l': {
+          cat: 'Rubro 4 · Dato Heredado',
+          title: 'Largo (Lateral) para Alambre',
+          what: 'Refleja automáticamente el Largo / Lateral cargado en los Datos Generales.',
+          steps: [
+            'Para cambiarlo, editá el campo "Largo / Lateral (m)" en la columna izquierda.'
+          ],
+          planB: 'Campo de solo lectura sincronizado con Hoja1.'
+        },
+        'res-wire-kg': {
+          cat: 'Rubro 4 · Resultado Intermedio',
+          title: 'Total Alambre (kgs)',
+          what: 'Peso teórico total de alambre galvanizado calibre 18 requerido para toda la nave en planta.',
+          steps: [
+            'Usalo si comprás alambre a granel por kilo o para controlar retiros de pañol.'
+          ],
+          planB: 'Recordá que está calculado sobre Ancho × Largo en planta; si tu techo no lleva aislación térmica, ignorá este ítem al comprar.',
+          formula: '(Ancho × Largo) / Rendimiento'
+        },
+        'res-wire-rolls': {
+          cat: 'Rubro 4 · Resultado de Compra',
+          title: 'Total Rollos de Alambre (5 kgs c/u)',
+          what: 'Convierte los kilos totales a la presentación comercial estándar en rollos de 5 kg de alambre galvanizado calibre 18.',
+          steps: [
+            'Activá la casilla "Redondear rollos al entero superior" arriba a la derecha para obtener un número entero listo para Compras.'
+          ],
+          planB: 'Si tu proveedor vende rollos de otro peso (ej. 10 kg o 1 kg), dividí el valor "Total (kgs)" por el peso real del rollo y redondeá siempre hacia arriba al entero superior.',
+          formula: 'Total (kgs) / 5'
+        },
+
+        /* ── PESTAÑA 2: CONSOLIDADO DE PEDIDO ────────────────────────────── */
+        'tbl-order-overview': {
+          cat: 'Compras y Taller · Consolidado',
+          title: 'Tabla Consolidado de Pedido',
+          what: 'Reúne en una sola planilla limpia todos los consumibles calculados automáticamente (tornillos por rubro + rollos de alambre) más cualquier ítem extra que cargues manualmente.',
+          steps: [
+            'Revisá cantidades y unidades antes de enviar a Compras.',
+            'Agregá accesorios faltantes (selladores, remaches, mechas, puntas) usando el formulario de abajo.',
+            'Exportá a Excel (.xlsx) o imprimí/guardá en PDF desde los botones superiores.'
+          ],
+          planB: '¿No ves un rubro? Recordá que los ítems con cantidad igual a 0 se ocultan automáticamente; revisá los datos de entrada en la pestaña 1.'
+        },
+        'tbl-order-sector': {
+          cat: 'Consolidado · Columna',
+          title: 'Sector / Rubro',
+          what: 'Identifica en qué parte de la nave se va a utilizar el material (Cubierta, Laterales, Frente/Fondo, Aislación o Varios Obra). Facilita el reparto en obra y evita confusiones al descargar el camión.',
+          steps: [
+            'Usalo para separar bolsas o cajas con rótulos cuando el proveedor entregue el pedido.'
+          ],
+          planB: 'Para ítems extra sin sector definido, el sistema completa "Varios Obra".'
+        },
+        'tbl-order-desc': {
+          cat: 'Consolidado · Columna',
+          title: 'Descripción del Pedido',
+          what: 'Especificación comercial lista para cotizar (ej. tipo de tornillo 14x1", con/sin arandela, cabeza hexagonal 3/8" y chapa correspondiente).',
+          steps: [
+            'Al pedir cotización, copiá o enviá esta descripción completa para evitar que el proveedor entregue otra medida o cabeza.'
+          ],
+          planB: 'Si tu obra usa chapas térmicas/espesores especiales donde no entra un tornillo de 1", aclaralo en un ítem extra o al enviar el correo al proveedor.'
+        },
+        'tbl-order-qty': {
+          cat: 'Consolidado · Columna',
+          title: 'Cantidad a Pedir',
+          what: 'Número neto calculado para cada renglón. Si el redondeo de rollos está activo, los rollos aparecen sin decimales.',
+          steps: [
+            'Confirmá si los tornillos vienen en cajas (ej. x100, x250 o x500) y redondeá al múltiplo de caja comercial al generar la orden de compra.'
+          ],
+          planB: 'Las cantidades de planilla no incluyen desperdicio de montaje; si querés cubrir pérdidas, cargá un renglón extra de "Reserva montaje (5%-10%)".'
+        },
+        'tbl-order-unit': {
+          cat: 'Consolidado · Columna',
+          title: 'Unidad de Medida',
+          what: 'Indica cómo se contabiliza la cantidad: Unidades (tornillos), Rollos (5 kgs) o la unidad personalizada que escribas en consumibles extra.',
+          steps: [
+            'Verificá que coincida con la unidad en la que factura el proveedor antes de comparar presupuestos.'
+          ],
+          planB: 'Si un proveedor cotiza por "Cajas" en vez de "Unidades", multiplicá cajas × unidades por caja para comprobar que cubra lo computado.'
+        },
+        'tbl-order-origin': {
+          cat: 'Consolidado · Columna',
+          title: 'Origen del Ítem',
+          what: 'Distingue los renglones automáticos ("Planilla", calculados con fórmulas) de los cargados manualmente (botón "Quitar", que te permite eliminarlos en cualquier momento).',
+          steps: [
+            'Para cambiar un valor que dice "Planilla", volvé a la pestaña 1 y editá los datos del galpón.',
+            'Para borrar un ítem agregado a mano, tocá "Quitar".'
+          ],
+          planB: 'El botón "Quitar" borra el ítem de forma inmediata solo en la obra actual.'
+        },
+        'ext-desc': {
+          cat: 'Consumible Extra · Entrada Manual',
+          title: 'Descripción del Consumible Extra',
+          what: 'Permite sumar materiales no calculados automáticamente (selladores, cintas butilo, arandelas, remaches, mechas, reserva de tornillos, puntas 3/8").',
+          steps: [
+            'Escribí un nombre claro con medida/calidad (ej. "Sellador poliuretánico gris 300ml" o "Tornillos 14x1\" c/arandela — Reserva 5%").',
+            'Completá Sector, Cantidad y Unidad y hacé clic en "+ Agregar".'
+          ],
+          planB: 'Si no estás seguro de la marca exacta, describí la función y presentación (ej. "Silicona neutra transparente exterior - cartucho").'
+        },
+        'ext-sector': {
+          cat: 'Consumible Extra · Entrada Manual',
+          title: 'Sector del Ítem Extra',
+          what: 'Clasifica el insumo adicional por frente de trabajo o etapa de obra para mantener ordenado el consolidado.',
+          steps: [
+            'Usá nombres cortos y claros como "Cubierta", "Zinguería", "Cerramientos" o "Montaje".'
+          ],
+          planB: 'Si no sabés a qué sector asignarlo (ej. insumo general de obra), dejá el texto por defecto "Varios Obra".'
+        },
+        'ext-qty': {
+          cat: 'Consumible Extra · Entrada Manual',
+          title: 'Cantidad Extra',
+          what: 'Cantidad numérica del material adicional que querés agregar al pedido. Acepta enteros y decimales (mayores a 0).',
+          steps: [
+            'Ingresá el número exacto (ej. 12 cartuchos o 200 unidades).',
+            'Para porcentajes de reserva, calculá ej. 5% de tus tornillos totales y cargalo aquí.'
+          ],
+          planB: 'Si es una compra estimativa (ej. discos de corte o puntas de atornillador), cargá una dotación base (ej. 4 puntas magnéticas 3/8" y 10 discos) y aclaralo en la descripción.'
+        },
+        'ext-unit': {
+          cat: 'Consumible Extra · Entrada Manual',
+          title: 'Unidad del Ítem Extra',
+          what: 'Define cómo se pide el insumo extra (Unidades, Cartuchos, Cajas, Metros, Litros, Kgs, Rollos).',
+          steps: [
+            'Escribí la unidad comercial exacta en la que lo entrega el proveedor.'
+          ],
+          planB: 'Si no estás seguro de cómo lo vende el proveedor, dejá "Unidades" y especificá el formato en la Descripción (ej. "Pomo 300 ml").'
+        },
+
+        /* ── PESTAÑA 3: BASE DE DATOS & ESQUEMA ──────────────────────────── */
+        'new-sh-name': {
+          cat: 'Catálogo Técnico · Alta de Perfil',
+          title: 'Tipo de Chapa (Nuevo Perfil)',
+          what: 'Nombre único que identificará al nuevo perfil de chapa dentro de la Base de Datos y en los desplegables de la pestaña 1.',
+          steps: [
+            'Seguí un formato uniforme: Perfil + Acabado + Calibre (ej. "T-101/ Sin. Cincalum C-24").',
+            'Evitá repetir exactamente el nombre de otro perfil ya cargado.'
+          ],
+          planB: 'Si todavía no definiste el calibre o color definitivo, agregá "(Estándar)" o "(A definir)" al final del nombre para identificarlo fácil después.'
+        },
+        'new-sh-width': {
+          cat: 'Catálogo Técnico · Alta de Perfil',
+          title: 'Ancho Útil (m)',
+          what: 'Es el ancho CUBRIENTE real de una chapa ya colocada (descontando los solapes laterales), expresado en metros. Ojo: NO es el ancho total del fleje o chapa suelta.',
+          steps: [
+            'Revisá la ficha técnica del proveedor buscando "Ancho útil" o "Ancho cubriente".',
+            'Ingresalo en metros con punto decimal (ej. 1.00 para T-101 o 0.46 para U-45).'
+          ],
+          planB: 'Si solo tenés el ancho total (ej. 1,10 m en sinusoidal/trapezoidal), descontá aprox. 10 cm de solape (usá 1.00 m). Si no tenés ficha, tomá 1.00 m para trapezoidales/sinusoidales o 0.46 m para engrafadas U-45.'
+        },
+        'new-sh-screws': {
+          cat: 'Catálogo Técnico · Alta de Perfil',
+          title: 'Tornillos por Apoyo',
+          what: 'Número promedio de tornillos autoperforantes colocados por cada chapa sobre cada correa o larguero. Acepta valores decimales (de a 0,5).',
+          steps: [
+            'Definilo según manual del fabricante o recomendación de Ingeniería/viento.',
+            'Para fijación tradicional vista en T-101 usá 3.5; para clips ocultos U-45 usá 1.0.'
+          ],
+          planB: 'Si no tenés especificación de cálculo por viento: usá 3.5 para chapas atornilladas (T-101/sinusoidal) o 4.0 si la obra está en zona muy ventosa; usá 1.0 para perfiles engrafados U-45.'
+        },
+        'new-sh-washer': {
+          cat: 'Catálogo Técnico · Alta de Perfil',
+          title: 'Lleva Arandela',
+          what: 'Define si los tornillos de este perfil deben salir al pedido "Con arandela" de sellado o "Sin arandela".',
+          steps: [
+            'Elegí "Con arandela" si la cabeza del tornillo queda expuesta al exterior (lluvia/viento).',
+            'Elegí "Sin arandela" si el tornillo queda oculto bajo la chapa (fijación por clip o solape).'
+          ],
+          planB: 'Ante la duda en chapas exteriores comunes, elegí "Con arandela" para asegurar estanqueidad.'
+        },
+        'tbl-db-name': {
+          cat: 'Base de Datos · Columna',
+          title: 'Tipo de Chapa (Clave Única)',
+          what: 'Listado de perfiles habilitados en tu sistema. Estos mismos nombres aparecen en los selectores de Cubierta y Cerramiento de la pestaña 1 y en la hoja "BaseDeDatos" del Excel.',
+          steps: [
+            'Si querés cambiar los datos de una chapa existente, agregá la versión nueva con otro nombre y eliminala si ya no la usás en ninguna obra.'
+          ],
+          planB: 'No elimines perfiles que ya estén asignados a alguna obra guardada; si lo hacés, el sistema aplicará un cálculo de respaldo por nombre (U-45 vs estándar).'
+        },
+        'tbl-db-width': {
+          cat: 'Base de Datos · Columna',
+          title: 'Ancho Útil (m)',
+          what: 'Ancho efectivo que cubre cada lámina después del solape. Divide el Largo o Ancho del galpón para determinar la cantidad de chapas.',
+          steps: [
+            'Confirmá que esté siempre en metros (ej. 1,00 m y no 100 cm).'
+          ],
+          planB: 'Valores típicos de mercado: T-101 / Sinusoidal = 1,00 m; U-45 = 0,46 m.'
+        },
+        'tbl-db-screws': {
+          cat: 'Base de Datos · Columna',
+          title: 'Tornillos por Apoyo',
+          what: 'Densidad de fijaciones por cada cruce chapa-correa o chapa-larguero. Multiplica directamente el total de tornillos del rubro.',
+          steps: [
+            'Valores con coma decimal (ej. 3,5) contemplan el promedio real incluyendo solapes longitudinales y laterales.'
+          ],
+          planB: 'Si dudás entre 3 y 4 tornillos por apoyo, 3,5 es un excelente equilibrio técnico para chapas de 1 m útil.'
+        },
+        'tbl-db-washer': {
+          cat: 'Base de Datos · Columna',
+          title: 'Lleva Arandela',
+          what: 'Controla las etiquetas "CON ARANDELA" / "SIN ARANDELA" de la calculadora, el texto técnico del pedido y el gráfico circular (donut) del Informe Ejecutivo.',
+          steps: [
+            'Sí = etiqueta ámbar (con arandela neoprene).',
+            'No = etiqueta gris (sin arandela, ej. U-45).'
+          ],
+          planB: 'Solo poné "No" cuando el tornillo sea estrictamente de fijación oculta o no requiera sellado.'
+        },
+        'tbl-db-action': {
+          cat: 'Base de Datos · Columna',
+          title: 'Acción (Eliminar Perfil)',
+          what: 'Permite borrar perfiles que ya no trabajes o que hayas cargado con un error de tipeo. El sistema impide borrar el último perfil restante.',
+          steps: [
+            'Antes de borrar, verificá que ninguna obra activa tenga seleccionado ese perfil.'
+          ],
+          planB: 'Si borraste un perfil estándar por error, podés volver a cargarlo arriba con los valores de fábrica (T-101: 1,00 m / 3,5 / Sí · U-45: 0,46 m / 1,0 / No).'
+        },
+        'schema-overview': {
+          cat: 'Documentación Técnica',
+          title: 'Esquema de Base de Datos',
+          what: 'Diagrama informativo de cómo se relacionan internamente las obras, los perfiles de chapa y los consumibles extra. No requiere carga de datos; es útil para auditorías o si querés migrar el sistema a SQL/Excel avanzado.',
+          steps: [
+            'Consultalo para ver qué campos funcionan como Clave Primaria (PK) y Clave Foránea (FK).'
+          ],
+          planB: 'Si solo usás la calculadora en el día a día, podés pasar por alto esta sección.'
+        },
+        'schema-obras': {
+          cat: 'Esquema · Entidad',
+          title: 'Tabla OBRAS (Proyectos)',
+          what: 'Guarda la ficha de cada proyecto (código, cliente, medidas, referencias de chapas y cantidades de correas/largueros).',
+          steps: [
+            'Cada obra se identifica internamente con una clave primaria única "id".'
+          ],
+          planB: 'Se exporta como parte del "Respaldo JSON" desde Inicio.'
+        },
+        'schema-bd': {
+          cat: 'Esquema · Entidad',
+          title: 'Tabla BaseDeDatos (Chapas)',
+          what: 'Almacena el catálogo de chapas compartido entre todas tus obras. Al vincularse por nombre, mantiene coherencia en el VLOOKUP del archivo Excel exportado.',
+          steps: [
+            'Cada perfil queda definido por name, width, screwsPerSupport y hasWasher.'
+          ],
+          planB: 'También se incluye como hoja "BaseDeDatos" en cada exportación .xlsx.'
+        },
+        'schema-extras': {
+          cat: 'Esquema · Entidad',
+          title: 'Tabla ITEMS_EXTRA (Pedido)',
+          what: 'Guarda los consumibles adicionales agregados a mano en la pestaña 2, asociados únicamente al proyecto correspondiente mediante project_id.',
+          steps: [
+            'Permite agregar ítems particulares a una obra sin ensuciar las demás.'
+          ],
+          planB: 'Si una obra no tiene ítems extra, esta colección queda vacía sin afectar ningún cálculo.'
+        },
+
+        /* ── PESTAÑA 4: INFORME EJECUTIVO / PDF ──────────────────────────── */
+        'rep-chart-bars': {
+          cat: 'Informe Ejecutivo · Gráfico',
+          title: 'Distribución de Tornillos por Sector',
+          what: 'Gráfico de barras comparativo entre Cubierta, Laterales y Frente/Fondo. Ayuda a detectar de inmediato errores de carga (por ejemplo, si Laterales da absurdamente alto o bajo).',
+          steps: [
+            'Mirá si las proporciones tienen sentido físico según el tamaño de tu nave.',
+            'En una nave alargada con T-101, Cubierta suele ser la barra más alta.'
+          ],
+          planB: 'Si una barra aparece en 0 cuando debería tener tornillos, revisá que sus correas/largueros y la cantidad de aguas o cerramientos no estén en 0.'
+        },
+        'rep-chart-donut': {
+          cat: 'Informe Ejecutivo · Gráfico',
+          title: 'Clasificación Con / Sin Arandela',
+          what: 'Muestra el porcentaje y cantidad exacta de tornillos que llevan arandela (naranja) vs sin arandela (negro), más el resumen de alambre al pie. Es clave para validar pedidos mixtos.',
+          steps: [
+            'Si usás U-45 en techo y T-101 en paredes, verás los dos colores bien diferenciados.',
+            'Si todo tu edificio lleva T-101, el gráfico quedará 100% naranja (Con arandela).'
+          ],
+          planB: 'Usalo como doble control visual antes de aprobar la orden de compra: evita mandar todos los tornillos del mismo tipo por error.'
+        },
+        'rep-tbl-rubro': {
+          cat: 'Informe Ejecutivo · Tabla PDF',
+          title: 'Rubro (Informe)',
+          what: 'Agrupamiento limpio del sector donde se aplicará cada material al imprimir o guardar como PDF.',
+          steps: [
+            'Verificá que incluya todos los rubros activos de tu cómputo.'
+          ],
+          planB: 'Se sincroniza automáticamente con la pestaña "2. Consolidado de Pedido".'
+        },
+        'rep-tbl-spec': {
+          cat: 'Informe Ejecutivo · Tabla PDF',
+          title: 'Especificación Técnica para Pedido',
+          what: 'Texto listo para Compras y Proveedores con el tipo de tornillo, medida, arandela, cabeza hexagonal y perfil de chapa.',
+          steps: [
+            'Entregá este informe directamente al área de Compras o al pañol de obra.'
+          ],
+          planB: 'Si el proveedor necesita un largo especial de tornillo (por aislaciones rígidas), anotá la aclaración a mano en el PDF o sumalo como Consumible Extra.'
+        },
+        'rep-tbl-qty': {
+          cat: 'Informe Ejecutivo · Tabla PDF',
+          title: 'Cantidad (Informe)',
+          what: 'Cantidad final computada para cada línea del reporte listo para impresión.',
+          steps: [
+            'Antes de imprimir, revisá si activaste el redondeo de rollos al entero superior.'
+          ],
+          planB: 'Estos números coinciden exactamente con los de la pestaña Consolidado y los del archivo Excel exportado.'
+        },
+        'rep-tbl-unit': {
+          cat: 'Informe Ejecutivo · Tabla PDF',
+          title: 'Unidad (Informe)',
+          what: 'Unidad de medida correspondiente a cada cantidad (Unidades, Rollos de 5 kgs u otra unidad manual).',
+          steps: [
+            'Chequeá las unidades al comparar presupuestos de distintos proveedores.'
+          ],
+          planB: 'Las unidades automáticas no se editan aquí; solo las de consumibles extra en la pestaña 2.'
+        },
+
+        /* ── MODAL NUEVA / EDITAR OBRA ───────────────────────────────────── */
+        'm-code': {
+          cat: 'Ficha de Obra · Identificación',
+          title: 'Código de Obra',
+          what: 'Identificador interno corto del proyecto (aparece en el selector superior, las tarjetas de Inicio y el nombre del archivo Excel exportado).',
+          steps: [
+            'Usá la codificación interna de tu empresa (ej. OB-2026-01, NV-14 o N° de presupuesto).',
+            'Evitá caracteres raros (como / o *) para que el nombre de archivo Excel quede prolijo.'
+          ],
+          planB: 'Si todavía no hay código oficial asignado, conservá el código correlativo automático que sugiere el sistema (OB-2026-XX) y editalo cuando salga la orden.'
+        },
+        'm-date': {
+          cat: 'Ficha de Obra · Trazabilidad',
+          title: 'Fecha de Obra / Emisión',
+          what: 'Fecha inicial asignada a este proyecto. Luego también puede cambiarse rápidamente desde la barra superior.',
+          steps: [
+            'Seleccioná la fecha en la que se inicia el cálculo o la revisión vigente.'
+          ],
+          planB: 'Si no estás seguro, dejá la fecha de hoy que viene precargada por defecto.'
+        },
+        'm-name': {
+          cat: 'Ficha de Obra · Identificación',
+          title: 'Nombre de la Obra',
+          what: 'Título principal del proyecto o galpón (ej. "Nave Logística Norte 60x40"). Aparece en los encabezados del PDF, Excel y tarjetas de Inicio.',
+          steps: [
+            'Poné un nombre corto y fácil de reconocer indicando uso o sector (ej. "Galpón Empaque - Etapa 1").'
+          ],
+          planB: 'Si no tiene nombre definitivo, usá el apellido/empresa del cliente seguido de las dimensiones aproximadas (ej. "Depósito Cliente 20x40").'
+        },
+        'm-client': {
+          cat: 'Ficha de Obra · Identificación',
+          title: 'Cliente',
+          what: 'Nombre de la empresa o persona propietaria de la obra. Sirve para buscar proyectos en Inicio y dar contexto profesional en el Informe Ejecutivo.',
+          steps: [
+            'Escribí la razón social o nombre abreviado del cliente.'
+          ],
+          planB: 'Campo opcional: si es un proyecto interno o licitación reservada, podés dejarlo vacío o escribir "FAE Estructuras / Interno".'
+        },
+        'm-location': {
+          cat: 'Ficha de Obra · Contexto',
+          title: 'Ubicación',
+          what: 'Ciudad, provincia o parque industrial donde se construirá la nave. Útil para referenciar condiciones climáticas/de viento y logística de envío de tornillería.',
+          steps: [
+            'Ingresá localidad y provincia (ej. "Pilar, Buenos Aires" o "Parque Industrial Córdoba").'
+          ],
+          planB: 'Campo opcional: si no tenés la dirección exacta, poné solo la ciudad o dejalo en blanco y completalo luego con el botón "Editar".'
+        },
+        'm-manager': {
+          cat: 'Ficha de Obra · Responsable',
+          title: 'Responsable Técnico',
+          what: 'Persona de Oficina Técnica o Ingeniería que realiza o valida el cómputo de consumibles.',
+          steps: [
+            'Escribí nombre y apellido (ej. "Ing. Juan Pérez — Oficina Técnica").'
+          ],
+          planB: 'Si es una estimación en equipo o no aplica firma individual, podés dejar el nombre precargado o escribir "Oficina Técnica".'
+        }
+      };
+
+      const pop = document.getElementById('help-popover');
+      const popCat = document.getElementById('help-pop-cat');
+      const popTitle = document.getElementById('help-pop-title');
+      const popBody = document.getElementById('help-pop-body');
+      const popClose = document.getElementById('help-pop-close');
+      const backdrop = document.getElementById('help-backdrop');
+      const miniTip = document.getElementById('help-mini-tip');
+
+      if (!pop || !popBody || !miniTip) return;
+
+      let activeTrigger = null;
+
+      function escHelp(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /** Oculta el tooltip flotante rápido (hover) */
+      function hideMiniTip() {
+        miniTip.classList.remove('visible');
+        miniTip.setAttribute('aria-hidden', 'true');
+      }
+
+      /** Posiciona el tooltip rápido junto al ícono ? */
+      function showMiniTip(trigger) {
+        try {
+          if (window.innerWidth <= 640) return;
+          if (activeTrigger === trigger && !pop.classList.contains('hidden')) return;
+          const key = trigger.getAttribute('data-help');
+          const data = HELP_DATA[key];
+          if (!data) return;
+
+          miniTip.innerHTML =
+            '<strong>' + escHelp(data.title) + '</strong>' +
+            '<span>' + escHelp(data.what.length > 125 ? data.what.slice(0, 122) + '…' : data.what) + '</span>' +
+            '<span class="help-mini-cta">Clic para ver paso a paso y Plan B</span>';
+          miniTip.setAttribute('aria-hidden', 'false');
+
+          const r = trigger.getBoundingClientRect();
+          const tipRect = miniTip.getBoundingClientRect();
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const pad = 10;
+
+          let top = r.bottom + 8;
+          if (top + tipRect.height > vh - pad) {
+            top = Math.max(pad, r.top - tipRect.height - 8);
+          }
+          let left = r.left + r.width / 2 - tipRect.width / 2;
+          if (left < pad) left = pad;
+          if (left + tipRect.width > vw - pad) left = vw - tipRect.width - pad;
+
+          miniTip.style.top = Math.round(top) + 'px';
+          miniTip.style.left = Math.round(left) + 'px';
+          miniTip.classList.add('visible');
+        } catch (err) {
+          /* Silencioso para no afectar la app principal */
+        }
+      }
+
+      /** Posiciona el popover principal sin salirse de los bordes de la pantalla */
+      function positionPopover(trigger) {
+        if (window.innerWidth <= 640) {
+          pop.style.top = '';
+          pop.style.left = '';
+          return;
+        }
+        const r = trigger.getBoundingClientRect();
+        const popW = Math.min(360, window.innerWidth - 24);
+        pop.style.width = popW + 'px';
+        const popH = pop.offsetHeight || 280;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pad = 12;
+
+        /* Preferir debajo si entra; si no, arriba; luego ajustar horizontalmente */
+        let top = r.bottom + 8;
+        if (top + popH > vh - pad) {
+          const above = r.top - popH - 8;
+          if (above >= pad) {
+            top = above;
+          } else {
+            top = Math.max(pad, Math.min(vh - popH - pad, r.top - 24));
+          }
+        }
+
+        let left = r.left;
+        if (left + popW > vw - pad) {
+          left = r.right - popW;
+        }
+        if (left < pad) left = pad;
+        if (left + popW > vw - pad) left = vw - popW - pad;
+
+        pop.style.top = Math.round(top) + 'px';
+        pop.style.left = Math.round(left) + 'px';
+      }
+
+      /** Cierra el popover de ayuda */
+      function closeHelp() {
+        pop.classList.add('hidden');
+        backdrop.classList.remove('visible');
+        if (activeTrigger) {
+          activeTrigger.classList.remove('active');
+          activeTrigger.setAttribute('aria-expanded', 'false');
+          activeTrigger = null;
+        }
+      }
+
+      /** Abre el popover de ayuda con la ficha completa (Qué es / Paso a paso / Plan B) */
+      function openHelp(trigger) {
+        try {
+          const key = trigger.getAttribute('data-help');
+          const data = HELP_DATA[key];
+          if (!data) return;
+
+          if (activeTrigger === trigger && !pop.classList.contains('hidden')) {
+            closeHelp();
+            return;
+          }
+
+          if (activeTrigger) {
+            activeTrigger.classList.remove('active');
+            activeTrigger.setAttribute('aria-expanded', 'false');
+          }
+          hideMiniTip();
+
+          popCat.textContent = data.cat || 'Guía práctica';
+          popTitle.textContent = data.title || 'Campo';
+
+          const stepsHtml = (data.steps || [])
+            .map(s => '<li>' + escHelp(s) + '</li>')
+            .join('');
+
+          let bodyHtml =
+            '<div class="help-sec">' +
+              '<div class="help-sec-title">ℹ️ ¿Qué es y para qué sirve?</div>' +
+              '<div>' + escHelp(data.what) + '</div>' +
+            '</div>' +
+            '<div class="help-sec">' +
+              '<div class="help-sec-title">✅ Paso a paso</div>' +
+              '<ol class="help-steps-list">' + stepsHtml + '</ol>' +
+            '</div>' +
+            '<div class="help-sec planb">' +
+              '<div class="help-sec-title">🛟 Plan B (si no hay datos o hay dudas)</div>' +
+              '<div>' + escHelp(data.planB) + '</div>' +
+            '</div>';
+
+          if (data.formula) {
+            bodyHtml +=
+              '<div class="help-sec formula">' +
+                '<div class="help-sec-title">📐 Fórmula / Regla aplicada</div>' +
+                '<div>' + escHelp(data.formula) + '</div>' +
+              '</div>';
+          }
+
+          popBody.innerHTML = bodyHtml;
+          pop.classList.remove('hidden');
+          if (window.innerWidth <= 640) backdrop.classList.add('visible');
+
+          activeTrigger = trigger;
+          trigger.classList.add('active');
+          trigger.setAttribute('aria-expanded', 'true');
+
+          /* Reposicionar tras renderizar contenido real */
+          positionPopover(trigger);
+          requestAnimationFrame(() => positionPopover(trigger));
+        } catch (err) {
+          closeHelp();
+        }
+      }
+
+      /**
+       * Inyecta pequeños íconos ? en las tarjetas de obra generadas dinámicamente
+       * dentro de #projects-grid (NAVE / TORNILLOS / ALAMBRE), sin tocar renderHomeView().
+       */
+      function decorateProjectCards() {
+        try {
+          const grid = document.getElementById('projects-grid');
+          if (!grid) return;
+          const map = {
+            'NAVE': 'home-card-nave',
+            'TORNILLOS': 'home-card-tornillos',
+            'ALAMBRE': 'home-card-alambre'
+          };
+          const cells = grid.querySelectorAll('.project-card div[style*="font-size:10px"]');
+          cells.forEach(cell => {
+            if (cell.querySelector('.help-trigger')) return;
+            const label = (cell.textContent || '').trim().toUpperCase();
+            const key = map[label];
+            if (!key) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'help-trigger help-xs';
+            btn.setAttribute('data-help', key);
+            btn.setAttribute('aria-label', 'Ayuda sobre ' + label);
+            btn.textContent = '?';
+            cell.appendChild(btn);
+          });
+        } catch (err) {
+          /* Evita interrumpir el renderizado del portafolio */
+        }
+      }
+
+      /* Delegación de eventos global (funciona para botones estáticos y dinámicos) */
+      document.addEventListener('click', (e) => {
+        const trigger = e.target.closest && e.target.closest('.help-trigger');
+        if (trigger) {
+          e.preventDefault();
+          e.stopPropagation();
+          openHelp(trigger);
+          return;
+        }
+        if (!pop.classList.contains('hidden') && !pop.contains(e.target)) {
+          closeHelp();
+        }
+      });
+
+      document.addEventListener('mouseover', (e) => {
+        const trigger = e.target.closest && e.target.closest('.help-trigger');
+        if (trigger) showMiniTip(trigger);
+      });
+
+      document.addEventListener('mouseout', (e) => {
+        const trigger = e.target.closest && e.target.closest('.help-trigger');
+        if (trigger) hideMiniTip();
+      });
+
+      document.addEventListener('focusin', (e) => {
+        const trigger = e.target.closest && e.target.closest('.help-trigger');
+        if (trigger) showMiniTip(trigger);
+      });
+
+      document.addEventListener('focusout', (e) => {
+        const trigger = e.target.closest && e.target.closest('.help-trigger');
+        if (trigger) hideMiniTip();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !pop.classList.contains('hidden')) {
+          const prev = activeTrigger;
+          closeHelp();
+          if (prev && typeof prev.focus === 'function') prev.focus();
+        }
+      });
+
+      popClose.addEventListener('click', closeHelp);
+      backdrop.addEventListener('click', closeHelp);
+
+      window.addEventListener('resize', () => {
+        hideMiniTip();
+        if (!pop.classList.contains('hidden') && activeTrigger) {
+          if (!document.body.contains(activeTrigger) || activeTrigger.offsetParent === null) {
+            closeHelp();
+          } else {
+            if (window.innerWidth <= 640) backdrop.classList.add('visible');
+            else backdrop.classList.remove('visible');
+            positionPopover(activeTrigger);
+          }
+        }
+      });
+
+      window.addEventListener('scroll', () => {
+        hideMiniTip();
+        if (!pop.classList.contains('hidden') && activeTrigger && window.innerWidth > 640) {
+          if (activeTrigger.offsetParent === null) closeHelp();
+          else positionPopover(activeTrigger);
+        }
+      }, true);
+
+      /* Inicialización de observador para tarjetas dinámicas de Inicio */
+      function initHelpModule() {
+        decorateProjectCards();
+        const grid = document.getElementById('projects-grid');
+        if (grid && typeof MutationObserver !== 'undefined') {
+          const obs = new MutationObserver(() => decorateProjectCards());
+          obs.observe(grid, { childList: true });
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initHelpModule);
+      } else {
+        initHelpModule();
+      }
+    })();
   </script>
 </body>
 </html>
