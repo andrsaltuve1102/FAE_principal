@@ -33,6 +33,172 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade { animation: fadeIn 0.2s ease-out; }
   </style>
+  <!-- ESTILOS DEDICADOS DEL SISTEMA DE AYUDA Y NOTAS PRÁCTICAS (NO ALTERAN EL DISEÑO BASE) -->
+  <style id="fae-help-styles">
+    .fae-help-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      min-width: 15px;
+      min-height: 15px;
+      border-radius: 9999px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #64748b;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+      vertical-align: middle;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    /* Área táctil invisible ampliada para comodidad en pantallas táctiles sin agrandar el ícono visual */
+    .fae-help-btn::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+    .fae-help-btn:hover,
+    .fae-help-btn:focus-visible,
+    .fae-help-btn.is-active {
+      background-color: #F36F13;
+      border-color: #F36F13;
+      color: #ffffff;
+      outline: none;
+      transform: scale(1.08);
+    }
+    .fae-help-btn--dark {
+      background-color: rgba(255, 255, 255, 0.08);
+      border-color: rgba(148, 163, 184, 0.45);
+      color: #cbd5e1;
+    }
+    .fae-help-btn--dark:hover,
+    .fae-help-btn--dark:focus-visible,
+    .fae-help-btn--dark.is-active {
+      background-color: #F36F13;
+      border-color: #F36F13;
+      color: #ffffff;
+    }
+
+    /* Notas breves en línea (ocultas por defecto; se activan desde el panel lateral de Guía) */
+    .fae-inline-hint {
+      display: none;
+      margin-top: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border-left: 2px solid #F36F13;
+      background-color: #fff7ed;
+      color: #475569;
+      font-size: 10.5px;
+      line-height: 1.35;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .fae-inline-hint--dark {
+      background-color: rgba(243, 111, 19, 0.14);
+      color: #e2e8f0;
+    }
+    body.fae-inline-hints-on .fae-inline-hint {
+      display: block;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    /* Popover flotante (portal en body para no cortarse dentro de tablas con overflow) */
+    #fae-help-popover {
+      position: fixed;
+      z-index: 70;
+      width: min(340px, calc(100vw - 24px));
+      max-height: min(72vh, 460px);
+      display: none;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow: 0 20px 38px -12px rgba(11, 12, 14, 0.35), 0 4px 12px rgba(11, 12, 14, 0.12);
+      overflow: hidden;
+      animation: fadeIn 0.16s ease-out;
+    }
+    #fae-help-popover.is-open {
+      display: flex;
+    }
+    #fae-help-popover-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 69;
+      background: rgba(11, 12, 14, 0.35);
+    }
+    @media (max-width: 639px) {
+      #fae-help-popover {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 12px !important;
+        top: auto !important;
+        width: auto !important;
+        max-height: 75vh;
+      }
+      #fae-help-popover-backdrop.is-open {
+        display: block;
+      }
+    }
+
+    /* Drawer lateral de guía completa */
+    #fae-help-drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 64;
+      background: rgba(11, 12, 14, 0.5);
+    }
+    #fae-help-drawer-backdrop.is-open {
+      display: block;
+    }
+    #fae-help-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 65;
+      width: min(440px, 100vw);
+      background: #f8fafc;
+      border-left: 2px solid #F36F13;
+      box-shadow: -14px 0 36px rgba(11, 12, 14, 0.3);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #fae-help-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    /* Botón flotante discreto para abrir el Centro de Ayuda */
+    #fae-help-fab {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 40;
+    }
+
+    /* Evita solapamiento con el FAB en pantallas muy angostas */
+    @media (max-width: 480px) {
+      #toast-container {
+        max-width: calc(100vw - 110px);
+      }
+    }
+
+    /* Scroll fino dentro de popover y drawer */
+    .fae-help-scroll::-webkit-scrollbar { width: 5px; }
+    .fae-help-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .fae-help-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
 
@@ -46,9 +212,12 @@
         <button id="btn-go-home" onclick="goHome()" class="hidden bg-fae-steel hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 border border-slate-700">
           <span>← Obras</span>
         </button>
-        <div class="relative group cursor-pointer" onclick="document.getElementById('logo-upload-input').click()" title="Clic para cambiar logotipo FAE">
-          <img id="header-logo-img" alt="FAE Logo" class="h-10 w-auto rounded-md border border-slate-700 bg-fae-black object-contain" />
-          <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+        <div class="flex items-center gap-1.5">
+          <div class="relative group cursor-pointer" onclick="document.getElementById('logo-upload-input').click()" title="Clic para cambiar logotipo FAE">
+            <img id="header-logo-img" alt="FAE Logo" class="h-10 w-auto rounded-md border border-slate-700 bg-fae-black object-contain" />
+            <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </div>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="hdr-logo" aria-label="Ayuda sobre Logotipo FAE">?</button>
         </div>
         <div>
           <div class="text-[11px] font-extrabold tracking-widest text-fae-orange uppercase">FAE · Fabricación de Estructuras S.A.</div>
@@ -58,13 +227,19 @@
 
       <!-- ACCIONES VISTA HOME -->
       <div id="home-header-actions" class="flex items-center gap-2">
-        <button onclick="exportAllBackup()" class="bg-fae-steel hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 transition">
-          💾 Respaldo JSON
-        </button>
-        <label class="bg-fae-steel hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
-          📂 Importar
-          <input type="file" accept=".json" class="hidden" onchange="importAllBackup(event)" />
-        </label>
+        <div class="flex items-center gap-1">
+          <button onclick="exportAllBackup()" class="bg-fae-steel hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 transition">
+            💾 Respaldo JSON
+          </button>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="hdr-backup" aria-label="Ayuda sobre Respaldo JSON">?</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <label class="bg-fae-steel hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
+            📂 Importar
+            <input type="file" accept=".json" class="hidden" onchange="importAllBackup(event)" />
+          </label>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="hdr-import" aria-label="Ayuda sobre Importar respaldo">?</button>
+        </div>
         <button onclick="openProjectModal()" class="bg-fae-orange hover:bg-fae-orangeHover text-white text-xs font-extrabold px-4 py-2 rounded-lg shadow transition">
           + Nueva Obra
         </button>
@@ -72,8 +247,14 @@
 
       <!-- CONTROLES OBRA ACTIVA -->
       <div id="active-project-controls" class="hidden flex flex-wrap items-center gap-2">
-        <select id="project-select" onchange="switchProject(this.value)" class="bg-fae-steel text-white text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none max-w-[230px] sm:max-w-xs"></select>
-        <input type="date" id="project-date" onchange="updateProjectDate(this.value)" class="bg-fae-steel text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none" />
+        <div class="flex items-center gap-1">
+          <select id="project-select" onchange="switchProject(this.value)" class="bg-fae-steel text-white text-xs font-bold px-3 py-2 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none max-w-[230px] sm:max-w-xs"></select>
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="hdr-project-select" aria-label="Ayuda sobre Selector de Obra">?</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <input type="date" id="project-date" onchange="updateProjectDate(this.value)" class="bg-fae-steel text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:border-fae-orange focus:outline-none" />
+          <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="hdr-project-date" aria-label="Ayuda sobre Fecha de Cómputo">?</button>
+        </div>
         <button onclick="openEditProjectModal()" title="Editar datos de obra" class="bg-fae-steel hover:bg-slate-700 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-bold border border-slate-700 transition">✏️ Obra</button>
         <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3 py-2 rounded-lg shadow transition">📄 PDF</button>
         <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-2 rounded-lg shadow transition">📊 Excel</button>
@@ -104,32 +285,50 @@
   <section id="project-kpi-strip" class="hidden bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 py-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 border-t-2 border-t-fae-orange">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Superficie Total Obra</div>
+        <div class="flex items-center justify-between gap-1">
+          <div class="text-[10px] font-bold text-slate-500 uppercase">Superficie Total Obra</div>
+          <button type="button" class="fae-help-btn" data-help="kpi-total-m2" aria-label="Ayuda sobre Superficie Total Obra">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-total-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
         <div id="kpi-total-m2-manos" class="text-[11px] font-semibold text-fae-orange">1 mano · 0,00 m² total</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Largueros</div>
+        <div class="flex items-center justify-between gap-1">
+          <div class="text-[10px] font-bold text-slate-500 uppercase">Largueros</div>
+          <button type="button" class="fae-help-btn" data-help="kpi-largueros" aria-label="Ayuda sobre KPI Largueros">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-largueros-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
         <div id="kpi-largueros-ml" class="text-[11px] font-semibold text-slate-600">0,0 ml · Excluidos</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Perfiles Normalizados</div>
+        <div class="flex items-center justify-between gap-1">
+          <div class="text-[10px] font-bold text-slate-500 uppercase">Perfiles Normalizados</div>
+          <button type="button" class="fae-help-btn" data-help="kpi-perf" aria-label="Ayuda sobre KPI Perfiles Normalizados">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-perf-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
         <div id="kpi-perf-ml" class="text-[11px] font-semibold text-sky-700">0,0 ml lineales</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Alma + Alas Fabricación</div>
+        <div class="flex items-center justify-between gap-1">
+          <div class="text-[10px] font-bold text-slate-500 uppercase">Alma + Alas Fabricación</div>
+          <button type="button" class="fae-help-btn" data-help="kpi-fab" aria-label="Ayuda sobre KPI Alma + Alas Fabricación">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-fab-m2">0,00</span> <span class="text-xs font-bold text-slate-500">m²</span></div>
         <div id="kpi-fab-desglose" class="text-[11px] font-semibold text-indigo-700">Alma: 0,0 · Alas: 0,0</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Litros de Esmalte</div>
+        <div class="flex items-center justify-between gap-1">
+          <div class="text-[10px] font-bold text-slate-500 uppercase">Litros de Esmalte</div>
+          <button type="button" class="fae-help-btn" data-help="kpi-litros" aria-label="Ayuda sobre KPI Litros de Esmalte">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-litros-1m">0,00</span> <span class="text-xs font-bold text-slate-500">L (1m)</span></div>
         <div id="kpi-litros-total" class="text-[11px] font-semibold text-amber-700">Total (2m): 0,00 L · 10 m²/L</div>
       </div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-        <div class="text-[10px] font-bold text-slate-500 uppercase">Latas de 20 Litros</div>
+        <div class="flex items-center justify-between gap-1">
+          <div class="text-[10px] font-bold text-slate-500 uppercase">Latas de 20 Litros</div>
+          <button type="button" class="fae-help-btn" data-help="kpi-latas" aria-label="Ayuda sobre KPI Latas de 20 Litros">?</button>
+        </div>
         <div class="text-base font-extrabold text-slate-900 mt-0.5"><span id="kpi-latas-1m">0,00</span> <span class="text-xs font-bold text-slate-500">latas (1m)</span></div>
         <div id="kpi-latas-pedir" class="text-[11px] font-semibold text-emerald-700">Pedir (2m): 0 latas 20L</div>
       </div>
@@ -143,25 +342,42 @@
     <div id="view-home" class="space-y-6 animate-fade">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-fae-orange">
-          <div class="text-xs font-bold text-slate-500 uppercase">Obras Registradas</div>
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-xs font-bold text-slate-500 uppercase">Obras Registradas</div>
+            <button type="button" class="fae-help-btn" data-help="home-kpi-total" aria-label="Ayuda sobre Obras Registradas">?</button>
+          </div>
           <div id="home-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-slate-800">
-          <div class="text-xs font-bold text-slate-500 uppercase">Superficie Acumulada (m² 1 mano)</div>
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-xs font-bold text-slate-500 uppercase">Superficie Acumulada (m² 1 mano)</div>
+            <button type="button" class="fae-help-btn" data-help="home-kpi-m2" aria-label="Ayuda sobre Superficie Acumulada">?</button>
+          </div>
           <div id="home-kpi-m2" class="text-2xl font-extrabold text-fae-orange mt-1">0,00</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-indigo-600">
-          <div class="text-xs font-bold text-slate-500 uppercase">Litros Totales (1 mano)</div>
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-xs font-bold text-slate-500 uppercase">Litros Totales (1 mano)</div>
+            <button type="button" class="fae-help-btn" data-help="home-kpi-litros" aria-label="Ayuda sobre Litros Totales">?</button>
+          </div>
           <div id="home-kpi-litros" class="text-2xl font-extrabold text-indigo-700 mt-1">0,00 L</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-emerald-600">
-          <div class="text-xs font-bold text-slate-500 uppercase">Latas 20L Totales (1 mano)</div>
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-xs font-bold text-slate-500 uppercase">Latas 20L Totales (1 mano)</div>
+            <button type="button" class="fae-help-btn" data-help="home-kpi-latas" aria-label="Ayuda sobre Latas 20L Totales">?</button>
+          </div>
           <div id="home-kpi-latas" class="text-2xl font-extrabold text-emerald-700 mt-1">0,00 un.</div>
         </div>
       </div>
 
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <input id="home-search" oninput="renderHome()" type="text" placeholder="🔍 Buscar por Nº Contrato / Obra, nombre, cliente o ubicación..." class="flex-1 min-w-[240px] border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold focus:border-fae-orange focus:outline-none" />
+        <div class="flex-1 min-w-[240px]">
+          <div class="flex items-center gap-1.5">
+            <input id="home-search" oninput="renderHome()" type="text" placeholder="🔍 Buscar por Nº Contrato / Obra, nombre, cliente o ubicación..." class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold focus:border-fae-orange focus:outline-none" />
+            <button type="button" class="fae-help-btn" data-help="home-search" aria-label="Ayuda sobre buscador de obras">?</button>
+          </div>
+        </div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold text-slate-500">Ordenar:</span>
           <select id="home-sort" onchange="renderHome()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white focus:border-fae-orange focus:outline-none">
@@ -169,6 +385,7 @@
             <option value="surface">Mayor superficie (m²)</option>
             <option value="name">Nombre A-Z</option>
           </select>
+          <button type="button" class="fae-help-btn" data-help="home-sort" aria-label="Ayuda sobre ordenamiento de obras">?</button>
         </div>
       </div>
 
@@ -192,7 +409,10 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="bg-fae-dark text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider">1. Largueros (Cubierta y Cerramientos)</h3>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider">1. Largueros (Cubierta y Cerramientos)</h3>
+              <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="larg-section" aria-label="Ayuda sobre tabla de Largueros">?</button>
+            </div>
             <p class="text-[11px] text-slate-400">Superficie desarrollada (m² x ml) de perfiles conformados C y Z · Cálculo a 1 mano</p>
           </div>
           <div class="flex gap-2">
@@ -204,20 +424,20 @@
           <table class="w-full text-left border-collapse min-w-[760px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-36">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5">Perfil (C / Z)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
-                <th class="py-2.5 px-3 w-28 text-right">m² x ml</th>
-                <th class="py-2.5 px-3 w-32 text-right bg-orange-50 text-fae-orange">M² (1 mano)</th>
+                <th class="py-2.5 px-2.5 w-36"><span class="inline-flex items-center gap-1">Sector <button type="button" class="fae-help-btn" data-help="larg-sector" aria-label="Ayuda sobre Sector de Largueros">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1">Posición <button type="button" class="fae-help-btn" data-help="larg-posicion" aria-label="Ayuda sobre Posición de Largueros">?</button></span></th>
+                <th class="py-2.5 px-2.5"><span class="inline-flex items-center gap-1">Perfil (C / Z) <button type="button" class="fae-help-btn" data-help="larg-perfil" aria-label="Ayuda sobre Perfil C / Z">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Long. (m) <button type="button" class="fae-help-btn" data-help="larg-longitud" aria-label="Ayuda sobre Longitud de Largueros">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Cantidad <button type="button" class="fae-help-btn" data-help="larg-cantidad" aria-label="Ayuda sobre Cantidad de Largueros">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1">m² x ml <button type="button" class="fae-help-btn" data-help="larg-m2ml" aria-label="Ayuda sobre m² por ml de Largueros">?</button></span></th>
+                <th class="py-2.5 px-3 w-32 text-right bg-orange-50 text-fae-orange"><span class="inline-flex items-center justify-end gap-1">M² (1 mano) <button type="button" class="fae-help-btn" data-help="larg-m2" aria-label="Ayuda sobre M² 1 mano Largueros">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-largueros" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Largueros (1 mano):</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1.5">Subtotal Largueros (1 mano): <button type="button" class="fae-help-btn" data-help="larg-subtotal" aria-label="Ayuda sobre Subtotal Largueros">?</button></span></td>
                 <td id="foot-largueros-m2" class="py-2.5 px-3 text-right font-mono text-fae-orange bg-orange-50">0,00 m²</td>
                 <td></td>
               </tr>
@@ -230,7 +450,10 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="bg-fae-dark text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider">2. Perfiles Normalizados (Vigas y Columnas)</h3>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider">2. Perfiles Normalizados (Vigas y Columnas)</h3>
+              <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="perf-section" aria-label="Ayuda sobre Perfiles Normalizados">?</button>
+            </div>
             <p class="text-[11px] text-slate-400">Perfiles UPN, IPN, C y Z · Superficie pintable desarrollada por metro lineal (m² x ml)</p>
           </div>
           <div class="flex gap-2">
@@ -242,20 +465,20 @@
           <table class="w-full text-left border-collapse min-w-[760px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-36">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5">Perfil (UPN / IPN / C / Z)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
-                <th class="py-2.5 px-3 w-28 text-right">m² x ml</th>
-                <th class="py-2.5 px-3 w-32 text-right bg-sky-50 text-sky-800">M² (1 mano)</th>
+                <th class="py-2.5 px-2.5 w-36"><span class="inline-flex items-center gap-1">Sector <button type="button" class="fae-help-btn" data-help="perf-sector" aria-label="Ayuda sobre Sector de Perfiles Normalizados">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1">Posición <button type="button" class="fae-help-btn" data-help="perf-posicion" aria-label="Ayuda sobre Posición de Perfiles Normalizados">?</button></span></th>
+                <th class="py-2.5 px-2.5"><span class="inline-flex items-center gap-1">Perfil (UPN / IPN / C / Z) <button type="button" class="fae-help-btn" data-help="perf-perfil" aria-label="Ayuda sobre Perfil Normalizado">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Long. (m) <button type="button" class="fae-help-btn" data-help="perf-longitud" aria-label="Ayuda sobre Longitud de Perfiles">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Cantidad <button type="button" class="fae-help-btn" data-help="perf-cantidad" aria-label="Ayuda sobre Cantidad de Perfiles">?</button></span></th>
+                <th class="py-2.5 px-3 w-28 text-right"><span class="inline-flex items-center justify-end gap-1">m² x ml <button type="button" class="fae-help-btn" data-help="perf-m2ml" aria-label="Ayuda sobre m² por ml de Perfiles">?</button></span></th>
+                <th class="py-2.5 px-3 w-32 text-right bg-sky-50 text-sky-800"><span class="inline-flex items-center justify-end gap-1">M² (1 mano) <button type="button" class="fae-help-btn" data-help="perf-m2" aria-label="Ayuda sobre M² 1 mano Perfiles">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-perfilesNorm" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Perfiles Normalizados (1 mano):</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1.5">Subtotal Perfiles Normalizados (1 mano): <button type="button" class="fae-help-btn" data-help="perf-subtotal" aria-label="Ayuda sobre Subtotal Perfiles Normalizados">?</button></span></td>
                 <td id="foot-perfilesNorm-m2" class="py-2.5 px-3 text-right font-mono text-sky-800 bg-sky-50">0,00 m²</td>
                 <td></td>
               </tr>
@@ -268,7 +491,10 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="bg-fae-dark text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider">3. Alma (Fabricación · Vigas y Columnas)</h3>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider">3. Alma (Fabricación · Vigas y Columnas)</h3>
+              <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="alma-section" aria-label="Ayuda sobre tabla de Alma">?</button>
+            </div>
             <p class="text-[11px] text-slate-400">Secciones de 100 mm a 1500 mm · 2 Caras (m² x ml) = ((Sección × 2) / 1000) + 0,032</p>
           </div>
           <div class="flex gap-2">
@@ -280,20 +506,20 @@
           <table class="w-full text-left border-collapse min-w-[780px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-32">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
-                <th class="py-2.5 px-2.5 w-48">Sección Alma (mm)</th>
-                <th class="py-2.5 px-3 w-32 text-right">2 Caras (m² x ml)</th>
-                <th class="py-2.5 px-3 w-32 text-right bg-indigo-50 text-indigo-800">Total m² (1 mano)</th>
+                <th class="py-2.5 px-2.5 w-32"><span class="inline-flex items-center gap-1">Sector <button type="button" class="fae-help-btn" data-help="alma-sector" aria-label="Ayuda sobre Sector de Alma">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1">Posición <button type="button" class="fae-help-btn" data-help="alma-posicion" aria-label="Ayuda sobre Posición de Alma">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Long. (m) <button type="button" class="fae-help-btn" data-help="alma-longitud" aria-label="Ayuda sobre Longitud de Alma">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Cantidad <button type="button" class="fae-help-btn" data-help="alma-cantidad" aria-label="Ayuda sobre Cantidad de Almas">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-48"><span class="inline-flex items-center gap-1">Sección Alma (mm) <button type="button" class="fae-help-btn" data-help="alma-seccion" aria-label="Ayuda sobre Sección Alma en mm">?</button></span></th>
+                <th class="py-2.5 px-3 w-32 text-right"><span class="inline-flex items-center justify-end gap-1">2 Caras (m² x ml) <button type="button" class="fae-help-btn" data-help="alma-m2ml" aria-label="Ayuda sobre 2 Caras Alma">?</button></span></th>
+                <th class="py-2.5 px-3 w-32 text-right bg-indigo-50 text-indigo-800"><span class="inline-flex items-center justify-end gap-1">Total m² (1 mano) <button type="button" class="fae-help-btn" data-help="alma-m2" aria-label="Ayuda sobre Total m² Alma">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-alma" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Alma (1 mano):</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1.5">Subtotal Alma (1 mano): <button type="button" class="fae-help-btn" data-help="alma-subtotal" aria-label="Ayuda sobre Subtotal Alma">?</button></span></td>
                 <td id="foot-alma-m2" class="py-2.5 px-3 text-right font-mono text-indigo-700 bg-indigo-50">0,00 m²</td>
                 <td></td>
               </tr>
@@ -306,7 +532,10 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="bg-fae-dark text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider">4. Alas (Fabricación · Vigas y Columnas)</h3>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider">4. Alas (Fabricación · Vigas y Columnas)</h3>
+              <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="alas-section" aria-label="Ayuda sobre tabla de Alas">?</button>
+            </div>
             <p class="text-[11px] text-slate-400">Secciones de 100 mm a 500 mm · 2 Caras (m² x ml) = ((Sección × 2) / 1000) + 0,032</p>
           </div>
           <div class="flex gap-2">
@@ -318,20 +547,20 @@
           <table class="w-full text-left border-collapse min-w-[780px]">
             <thead class="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-2.5 w-32">Sector</th>
-                <th class="py-2.5 px-2.5 w-24">Posición</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Long. (m)</th>
-                <th class="py-2.5 px-2.5 w-24 text-center">Cantidad</th>
-                <th class="py-2.5 px-2.5 w-48">Sección Ala (mm)</th>
-                <th class="py-2.5 px-3 w-32 text-right">2 Caras (m² x ml)</th>
-                <th class="py-2.5 px-3 w-32 text-right bg-indigo-50 text-indigo-800">Total m² (1 mano)</th>
+                <th class="py-2.5 px-2.5 w-32"><span class="inline-flex items-center gap-1">Sector <button type="button" class="fae-help-btn" data-help="alas-sector" aria-label="Ayuda sobre Sector de Alas">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24"><span class="inline-flex items-center gap-1">Posición <button type="button" class="fae-help-btn" data-help="alas-posicion" aria-label="Ayuda sobre Posición de Alas">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Long. (m) <button type="button" class="fae-help-btn" data-help="alas-longitud" aria-label="Ayuda sobre Longitud de Alas">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-24 text-center"><span class="inline-flex items-center justify-center gap-1">Cantidad <button type="button" class="fae-help-btn" data-help="alas-cantidad" aria-label="Ayuda sobre Cantidad de Alas">?</button></span></th>
+                <th class="py-2.5 px-2.5 w-48"><span class="inline-flex items-center gap-1">Sección Ala (mm) <button type="button" class="fae-help-btn" data-help="alas-seccion" aria-label="Ayuda sobre Sección Ala en mm">?</button></span></th>
+                <th class="py-2.5 px-3 w-32 text-right"><span class="inline-flex items-center justify-end gap-1">2 Caras (m² x ml) <button type="button" class="fae-help-btn" data-help="alas-m2ml" aria-label="Ayuda sobre 2 Caras Alas">?</button></span></th>
+                <th class="py-2.5 px-3 w-32 text-right bg-indigo-50 text-indigo-800"><span class="inline-flex items-center justify-end gap-1">Total m² (1 mano) <button type="button" class="fae-help-btn" data-help="alas-m2" aria-label="Ayuda sobre Total m² Alas">?</button></span></th>
                 <th class="py-2.5 px-2 w-10"></th>
               </tr>
             </thead>
             <tbody id="tbody-alas" class="divide-y divide-slate-200"></tbody>
             <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-xs">
               <tr>
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600">Subtotal Alas (1 mano):</td>
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-slate-600"><span class="inline-flex items-center justify-end gap-1.5">Subtotal Alas (1 mano): <button type="button" class="fae-help-btn" data-help="alas-subtotal" aria-label="Ayuda sobre Subtotal Alas">?</button></span></td>
                 <td id="foot-alas-m2" class="py-2.5 px-3 text-right font-mono text-indigo-700 bg-indigo-50">0,00 m²</td>
                 <td></td>
               </tr>
@@ -344,27 +573,39 @@
       <div class="bg-white rounded-2xl border-2 border-fae-orange/60 shadow-md overflow-hidden">
         <div class="bg-fae-black text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-fae-orange">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-fae-orange">5. Color y Cálculo de Consumo de Esmalte</h3>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-fae-orange">5. Color y Cálculo de Consumo de Esmalte</h3>
+              <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="esm-section" aria-label="Ayuda sobre Color y Cálculo de Esmalte">?</button>
+            </div>
             <p class="text-[11px] text-slate-300">Cálculo exacto a 1 mano (fórmula base Excel FAE) y proyección por manos de aplicación</p>
           </div>
-          <label class="flex items-center gap-2 bg-fae-steel px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer text-xs font-bold text-slate-200 hover:border-fae-orange transition">
-            <input type="checkbox" id="chk-include-largueros" onchange="toggleIncludeLargueros(this.checked)" class="accent-fae-orange w-4 h-4" />
-            <span>Incluir Largueros en el Total de Esmalte</span>
-          </label>
+          <div class="flex items-center gap-1.5 bg-fae-steel px-3 py-1.5 rounded-lg border border-slate-700 hover:border-fae-orange transition">
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-200">
+              <input type="checkbox" id="chk-include-largueros" onchange="toggleIncludeLargueros(this.checked)" class="accent-fae-orange w-4 h-4" />
+              <span>Incluir Largueros en el Total de Esmalte</span>
+            </label>
+            <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="esm-include-larg" aria-label="Ayuda sobre incluir largueros en esmalte">?</button>
+          </div>
         </div>
 
         <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- Configuración Esmalte y Parámetros -->
           <div class="lg:col-span-6 space-y-4">
             <div>
-              <label class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Selección de Esmalte / Color *</label>
+              <div class="flex items-center gap-1.5 mb-1">
+                <label for="select-esmalte" class="block text-xs font-extrabold text-slate-700 uppercase">Selección de Esmalte / Color *</label>
+                <button type="button" class="fae-help-btn" data-help="esm-color" aria-label="Ayuda sobre Selección de Esmalte">?</button>
+              </div>
               <select id="select-esmalte" onchange="updateEsmalteSelection(this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold bg-white focus:border-fae-orange focus:outline-none"></select>
               <div id="esmalte-provider-note" class="text-[11px] text-slate-500 mt-1.5 font-medium"></div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Rendimiento Esmalte (m² / L · 1 mano)</label>
+                <div class="flex items-start justify-between gap-1 mb-1">
+                  <label for="input-rendimiento" class="block text-[10px] font-extrabold text-slate-500 uppercase">Rendimiento Esmalte (m² / L · 1 mano)</label>
+                  <button type="button" class="fae-help-btn" data-help="esm-rendimiento" aria-label="Ayuda sobre Rendimiento Esmalte">?</button>
+                </div>
                 <div class="flex items-center gap-2">
                   <input type="number" id="input-rendimiento" step="0.5" min="1" onchange="updateRendimiento(parseFloat(this.value)||10)" class="w-24 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-slate-900 text-center focus:border-fae-orange focus:outline-none" />
                   <span class="text-xs font-bold text-slate-600">m² x 1 litro</span>
@@ -373,7 +614,10 @@
               </div>
 
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Esquema de Manos a Aplicar</label>
+                <div class="flex items-start justify-between gap-1 mb-1">
+                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase">Esquema de Manos a Aplicar</label>
+                  <button type="button" class="fae-help-btn" data-help="esm-manos" aria-label="Ayuda sobre Esquema de Manos">?</button>
+                </div>
                 <div class="flex items-center gap-1.5">
                   <button type="button" onclick="updateManos(1)" id="btn-manos-1" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold border transition">1 Mano</button>
                   <button type="button" onclick="updateManos(2)" id="btn-manos-2" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold border transition">2 Manos</button>
@@ -383,24 +627,33 @@
               </div>
             </div>
 
-            <div id="esmalte-scope-banner" class="text-[11px] px-3 py-2 rounded-xl border bg-slate-50 text-slate-600 font-semibold"></div>
+            <div class="flex items-start gap-2">
+              <div id="esmalte-scope-banner" class="flex-1 text-[11px] px-3 py-2 rounded-xl border bg-slate-50 text-slate-600 font-semibold"></div>
+              <button type="button" class="fae-help-btn mt-2" data-help="esm-scope" aria-label="Ayuda sobre alcance de cálculo">?</button>
+            </div>
           </div>
 
           <!-- Tarjetas de Resultados Excel (1 mano + Esquema Manos) -->
           <div class="lg:col-span-6 space-y-3">
             <div class="bg-fae-dark text-white rounded-xl p-4 border-l-4 border-l-fae-orange">
               <div class="flex justify-between items-center border-b border-slate-700 pb-2.5 mb-3">
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Total m² a Pintar (1 Mano)</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Total m² a Pintar (1 Mano) <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="esm-total-m2-1m" aria-label="Ayuda sobre Total m² a Pintar 1 Mano">?</button></span>
                 <span id="calc-total-m2-1m" class="text-lg font-mono font-extrabold text-white">0,00 m²</span>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div class="bg-fae-steel rounded-lg p-3 border border-slate-700">
-                  <div class="text-[10px] font-bold uppercase text-slate-400">Total Litros a Usar (1 Mano)</div>
+                  <div class="flex items-center justify-between gap-1">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Total Litros a Usar (1 Mano)</div>
+                    <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="esm-litros-1m" aria-label="Ayuda sobre Total Litros 1 Mano">?</button>
+                  </div>
                   <div id="calc-litros-1m" class="text-lg font-mono font-extrabold text-fae-orange mt-0.5">0,00 L</div>
                   <div class="text-[10px] text-slate-400 mt-0.5">Cálculo exacto planilla base</div>
                 </div>
                 <div class="bg-fae-steel rounded-lg p-3 border border-slate-700">
-                  <div class="text-[10px] font-bold uppercase text-slate-400">Cantidad de Latas (20 Lts.)</div>
+                  <div class="flex items-center justify-between gap-1">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Cantidad de Latas (20 Lts.)</div>
+                    <button type="button" class="fae-help-btn fae-help-btn--dark" data-help="esm-latas-1m" aria-label="Ayuda sobre Latas 20 Lts 1 Mano">?</button>
+                  </div>
                   <div id="calc-latas-1m" class="text-lg font-mono font-extrabold text-emerald-400 mt-0.5">0,00 latas</div>
                   <div id="calc-latas-1m-ceil" class="text-[10px] text-slate-300 mt-0.5">Redondeado 1 mano: 0 un.</div>
                 </div>
@@ -410,7 +663,10 @@
             <!-- Proyección según esquema de manos elegido -->
             <div class="bg-orange-50/80 border border-orange-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div class="text-[10px] font-extrabold uppercase text-fae-orange">Proyección Esquema Seleccionado (<span id="calc-manos-label">2</span> Manos)</div>
+                <div class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase text-fae-orange">
+                  <span>Proyección Esquema Seleccionado (<span id="calc-manos-label">2</span> Manos)</span>
+                  <button type="button" class="fae-help-btn" data-help="esm-proyeccion" aria-label="Ayuda sobre Proyección según Manos">?</button>
+                </div>
                 <div class="text-xs font-bold text-slate-700 mt-0.5">
                   Superficie acumulada: <span id="calc-total-m2-manos" class="font-mono font-extrabold text-slate-900">0,00 m²</span>
                 </div>
@@ -444,6 +700,7 @@
               <option value="2">2 Manos</option>
               <option value="3">3 Manos</option>
             </select>
+            <button type="button" class="fae-help-btn" data-help="res-manos" aria-label="Ayuda sobre Selector de Manos en Resumen">?</button>
           </div>
           <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-lg transition">📄 Descargar PDF</button>
           <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-lg transition">📊 Exportar Excel</button>
@@ -460,9 +717,15 @@
             <h2 class="text-base font-extrabold text-slate-900">Base de Datos Técnica FAE (Perfiles, Secciones y Esmaltes)</h2>
             <p class="text-xs text-slate-500">Tablas normalizadas vinculadas automáticamente a los cálculos de superficie pintable y consumo.</p>
           </div>
-          <input id="db-search" oninput="renderDatabaseTab()" type="text" placeholder="🔍 Filtrar perfil, sección o esmalte..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold w-full sm:w-72 focus:border-fae-orange focus:outline-none" />
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <input id="db-search" oninput="renderDatabaseTab()" type="text" placeholder="🔍 Filtrar perfil, sección o esmalte..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold flex-1 sm:w-72 focus:border-fae-orange focus:outline-none" />
+            <button type="button" class="fae-help-btn" data-help="db-search" aria-label="Ayuda sobre buscador de Base de Datos">?</button>
+          </div>
         </div>
-        <div id="db-cat-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
+        <div class="flex items-center gap-1.5 pt-1">
+          <div id="db-cat-pills" class="flex flex-wrap gap-1.5 flex-1"></div>
+          <button type="button" class="fae-help-btn" data-help="db-cats" aria-label="Ayuda sobre categorías de Base de Datos">?</button>
+        </div>
       </div>
       <div id="db-tables-container" class="space-y-5"></div>
     </div>
@@ -488,35 +751,54 @@
         <input type="hidden" id="proj-form-id" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Nº Contrato / Obra *</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-code" class="block font-bold text-slate-700">Nº Contrato / Obra *</label>
+              <button type="button" class="fae-help-btn" data-help="mod-code" aria-label="Ayuda sobre Nº Contrato / Obra">?</button>
+            </div>
             <input id="proj-form-code" required type="text" placeholder="CT-2026-017" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase focus:border-fae-orange focus:outline-none" />
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Fecha de Cómputo *</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-date" class="block font-bold text-slate-700">Fecha de Cómputo *</label>
+              <button type="button" class="fae-help-btn" data-help="mod-date" aria-label="Ayuda sobre Fecha de Cómputo">?</button>
+            </div>
             <input id="proj-form-date" required type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold focus:border-fae-orange focus:outline-none" />
           </div>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Nombre de la Obra *</label>
+          <div class="flex items-center gap-1.5 mb-1">
+            <label for="proj-form-name" class="block font-bold text-slate-700">Nombre de la Obra *</label>
+            <button type="button" class="fae-help-btn" data-help="mod-name" aria-label="Ayuda sobre Nombre de la Obra">?</button>
+          </div>
           <input id="proj-form-name" required type="text" placeholder="Ej: Nave Industrial Alma Llena 30x40m" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold focus:border-fae-orange focus:outline-none" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Cliente *</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-client" class="block font-bold text-slate-700">Cliente *</label>
+              <button type="button" class="fae-help-btn" data-help="mod-client" aria-label="Ayuda sobre Cliente">?</button>
+            </div>
             <input id="proj-form-client" required type="text" placeholder="Razón social del cliente" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold focus:border-fae-orange focus:outline-none" />
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Ubicación</label>
+            <div class="flex items-center gap-1.5 mb-1">
+              <label for="proj-form-location" class="block font-bold text-slate-700">Ubicación</label>
+              <button type="button" class="fae-help-btn" data-help="mod-location" aria-label="Ayuda sobre Ubicación">?</button>
+            </div>
             <input id="proj-form-location" type="text" placeholder="Parque Industrial / Localidad" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
           </div>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Responsable Técnico</label>
+          <div class="flex items-center gap-1.5 mb-1">
+            <label for="proj-form-manager" class="block font-bold text-slate-700">Responsable Técnico</label>
+            <button type="button" class="fae-help-btn" data-help="mod-manager" aria-label="Ayuda sobre Responsable Técnico">?</button>
+          </div>
           <input id="proj-form-manager" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
         </div>
         <div id="proj-template-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-2.5">
           <input id="proj-form-template" type="checkbox" checked class="accent-fae-orange w-4 h-4" />
-          <label for="proj-form-template" class="font-semibold text-slate-700 cursor-pointer">Inicializar con filas base de plantilla (Largueros, Perfiles Normalizados, Alma, Alas)</label>
+          <label for="proj-form-template" class="font-semibold text-slate-700 cursor-pointer flex-1">Inicializar con filas base de plantilla (Largueros, Perfiles Normalizados, Alma, Alas)</label>
+          <button type="button" class="fae-help-btn" data-help="mod-template" aria-label="Ayuda sobre inicializar con filas base">?</button>
         </div>
         <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
           <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-lg font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
@@ -525,6 +807,79 @@
       </form>
     </div>
   </div>
+
+  <!-- MODAL DE CONFIRMACIÓN (REEMPLAZA confirm() NATIVO PARA COMPATIBILIDAD EN TODOS LOS ENTORNOS) -->
+  <div id="fae-confirm-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4" style="z-index: 80;">
+    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-200 animate-fade">
+      <div class="bg-fae-dark text-white px-5 py-3 flex items-center justify-between border-b-2 border-fae-orange">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider">Confirmar Eliminación</h3>
+        <button type="button" id="fae-confirm-close" class="text-slate-400 hover:text-white text-base font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="fae-confirm-message" class="text-xs font-semibold text-slate-700 leading-relaxed"></p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="fae-confirm-cancel" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+          <button type="button" id="fae-confirm-ok" class="px-4 py-2 rounded-lg text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow transition">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTÓN FLOTANTE DISCRETO: CENTRO DE AYUDA Y GUÍA PRÁCTICA -->
+  <button id="fae-help-fab" type="button" aria-label="Abrir Guía Práctica de Ayuda" class="bg-fae-black hover:bg-fae-steel text-white border border-fae-orange shadow-lg rounded-full px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 transition">
+    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-fae-orange text-white text-[10px] font-extrabold leading-none">?</span>
+    <span>Guía</span>
+  </button>
+
+  <!-- BACKDROP Y POPOVER INTERACTIVO DE AYUDA (PORTAL EN BODY) -->
+  <div id="fae-help-popover-backdrop"></div>
+  <div id="fae-help-popover" role="dialog" aria-modal="false" aria-labelledby="fae-help-pop-title">
+    <div class="bg-fae-dark text-white px-3.5 py-2.5 flex items-start justify-between gap-2 border-b-2 border-fae-orange">
+      <div class="min-w-0">
+        <div id="fae-help-pop-cat" class="text-[10px] font-bold uppercase tracking-wider text-fae-orange"></div>
+        <h4 id="fae-help-pop-title" class="text-xs font-extrabold text-white leading-snug"></h4>
+      </div>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <span id="fae-help-pop-pin" class="hidden text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-fae-orange/20 text-fae-orange border border-fae-orange/40">Fijado</span>
+        <button type="button" id="fae-help-pop-close" class="text-slate-400 hover:text-white text-sm font-bold leading-none px-1" aria-label="Cerrar nota">✕</button>
+      </div>
+    </div>
+    <div id="fae-help-pop-body" class="p-3.5 space-y-2.5 text-xs overflow-y-auto fae-help-scroll"></div>
+    <div id="fae-help-pop-foot" class="bg-slate-50 border-t border-slate-200 px-3.5 py-1.5 flex items-center justify-between text-[10px] text-slate-500">
+      <span>Clic en <strong>?</strong> para fijar · <strong>Esc</strong> para cerrar</span>
+      <button type="button" id="fae-help-pop-open-drawer" class="font-bold text-fae-orange hover:underline">Ver guía completa →</button>
+    </div>
+  </div>
+
+  <!-- PANEL LATERAL (DRAWER) DE GUÍA PRÁCTICA COMPLETA -->
+  <div id="fae-help-drawer-backdrop"></div>
+  <aside id="fae-help-drawer" aria-label="Centro de Ayuda y Guía Práctica FAE">
+    <div class="bg-fae-black text-white px-4 py-3.5 flex items-center justify-between border-b-2 border-fae-orange flex-shrink-0">
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-widest text-fae-orange">Asistente de Carga · FAE</div>
+        <h3 class="text-sm font-extrabold text-white">Guía Práctica por Campo</h3>
+      </div>
+      <button type="button" id="fae-help-drawer-close" class="text-slate-400 hover:text-white text-base font-bold px-2 py-1" aria-label="Cerrar guía">✕</button>
+    </div>
+
+    <!-- CONTROLES DE LA GUÍA -->
+    <div class="bg-white border-b border-slate-200 p-3.5 space-y-2.5 flex-shrink-0">
+      <label class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 cursor-pointer hover:border-fae-orange transition">
+        <div class="min-w-0">
+          <div class="text-[11px] font-extrabold text-slate-800">Mostrar notas breves bajo los campos</div>
+          <div class="text-[10px] text-slate-500">Actívalo mientras aprendes a cargar datos</div>
+        </div>
+        <input type="checkbox" id="fae-inline-hints-toggle" class="accent-fae-orange w-4 h-4 flex-shrink-0" />
+      </label>
+
+      <input type="text" id="fae-help-drawer-search" placeholder="🔍 Buscar campo, fórmula o duda (ej. alas, latas, UPN)..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:border-fae-orange focus:outline-none" />
+
+      <div id="fae-help-drawer-pills" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <!-- LISTA DE NOTAS Y FÓRMULAS -->
+    <div id="fae-help-drawer-list" class="flex-1 overflow-y-auto fae-help-scroll p-3.5 space-y-2.5"></div>
+  </aside>
 
   <script>
     /* ============================================================================
@@ -1923,14 +2278,42 @@
         showToast('Debe mantener al menos una obra en el sistema.', 'error');
         return;
       }
-      if (!confirm('¿Eliminar permanentemente esta obra y su cómputo de pintura?')) return;
-      appState.projects = appState.projects.filter(p => p.id !== projectId);
-      if (appState.activeProjectId === projectId) {
-        appState.activeProjectId = appState.projects[0].id;
-      }
-      saveState();
-      renderAll();
-      showToast('Obra eliminada.', 'info');
+      openConfirmDialog('¿Eliminar permanentemente esta obra y su cómputo de pintura?', () => {
+        appState.projects = appState.projects.filter(p => p.id !== projectId);
+        if (appState.activeProjectId === projectId) {
+          appState.activeProjectId = appState.projects[0].id;
+        }
+        saveState();
+        renderAll();
+        showToast('Obra eliminada.', 'info');
+      });
+    }
+
+    /* Diálogo modal propio para confirmaciones (sin confirm() nativo) */
+    function openConfirmDialog(message, onConfirm) {
+      const modal = document.getElementById('fae-confirm-modal');
+      const msgEl = document.getElementById('fae-confirm-message');
+      const okBtn = document.getElementById('fae-confirm-ok');
+      const cancelBtn = document.getElementById('fae-confirm-cancel');
+      const closeBtn = document.getElementById('fae-confirm-close');
+      msgEl.textContent = message;
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        closeBtn.onclick = null;
+        modal.onclick = null;
+      };
+
+      okBtn.onclick = () => { close(); if (typeof onConfirm === 'function') onConfirm(); };
+      cancelBtn.onclick = close;
+      closeBtn.onclick = close;
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
     function handleLogoUpload(e) {
@@ -2549,6 +2932,1518 @@
 
     loadState();
     renderAll();
+  </script>
+
+  <!-- ============================================================================
+       7. MÓDULO INDEPENDIENTE DE NOTAS Y AYUDA PRÁCTICA (UX)
+          No modifica el estado, los cálculos ni el diseño base de la aplicación.
+       ============================================================================ -->
+  <script id="fae-help-script">
+    (function () {
+      const HELP_PREFS_KEY = 'fae_pintura_help_prefs_v1';
+
+      /* Catálogo completo de notas prácticas: Explicación simple + Paso a paso + Plan B */
+      const HELP_DATA = {
+        /* ── ENCABEZADO ───────────────────────────────────────────── */
+        'hdr-logo': {
+          cat: 'Encabezado',
+          title: 'Logotipo Institucional',
+          what: 'Es la imagen que identifica a la empresa en la cabecera y también se inserta automáticamente en los reportes PDF y Excel exportados.',
+          steps: [
+            'Haz clic directamente sobre el recuadro del logotipo.',
+            'Elige un archivo de imagen desde tu equipo (PNG con fondo oscuro/transparente, JPG o SVG).',
+            'Se guarda de forma automática en este navegador.'
+          ],
+          planB: 'Si no tienes el archivo del logo actualizado a mano, no hagas nada: la app ya incluye el escudo vectorial FAE listo para usar en pantalla, PDF y Excel.'
+        },
+        'hdr-backup': {
+          cat: 'Encabezado',
+          title: 'Respaldo JSON',
+          what: 'Descarga una copia de seguridad con todas tus obras, filas, configuraciones y logotipo personalizado en un único archivo .json.',
+          steps: [
+            'Haz clic en "Respaldo JSON" desde la pantalla inicial de Obras.',
+            'Guarda el archivo descargado en tu PC, red de oficina o Google Drive.',
+            'Úsalo antes de cambiar de computadora o limpiar los datos del navegador.'
+          ],
+          planB: 'Si no puedes descargarlo en este momento, tus datos siguen guardados localmente en este navegador (localStorage); solo evita borrar el historial/caché de sitios hasta hacer copia.'
+        },
+        'hdr-import': {
+          cat: 'Encabezado',
+          title: 'Importar Respaldo (.json)',
+          what: 'Restaura obras previamente guardadas mediante un archivo de respaldo JSON generado por esta misma planilla.',
+          steps: [
+            'Haz clic en "Importar" y busca el archivo FAE_Respaldo_Pintura_AlmaLlena_*.json.',
+            'Espera el aviso verde de "Respaldo restaurado con éxito".',
+            'Verifica que aparezcan todas tus obras en la grilla principal.'
+          ],
+          planB: '¿No tienes archivo JSON? Empieza desde "+ Nueva Obra" o usa la "Planilla Base Pintura (Vacía para Cómputo)" precargada. Nota: importar reemplaza la cartera actual, así que exporta un respaldo antes si tienes cambios nuevos.'
+        },
+        'hdr-project-select': {
+          cat: 'Encabezado',
+          title: 'Selector de Obra Activa',
+          what: 'Permite saltar rápidamente entre distintas obras registradas sin volver al menú principal.',
+          steps: [
+            'Despliega la lista en la barra superior.',
+            'Elige la obra por su Nº de contrato o nombre.',
+            'Todos los indicadores y tablas se actualizan al instante.'
+          ],
+          planB: 'Si no encuentras la obra que buscas, pulsa "← Obras" y usa el buscador, o crea una nueva con "+ Nueva Obra".'
+        },
+        'hdr-project-date': {
+          cat: 'Encabezado',
+          title: 'Fecha de Cómputo',
+          what: 'Registra la fecha de emisión de esta estimación. Aparece en el encabezado de la planilla, el PDF, el Excel y el mensaje de WhatsApp.',
+          steps: [
+            'Haz clic en el calendario y elige día, mes y año de elaboración o revisión.',
+            'El cambio se guarda automáticamente.'
+          ],
+          planB: 'Si no hay una fecha formal exigida por pliego, deja la fecha del día (la app la coloca automáticamente al crear la obra).'
+        },
+
+        /* ── CARTERA DE OBRAS (HOME) ──────────────────────────────── */
+        'home-kpi-total': {
+          cat: 'Cartera de Obras',
+          title: 'Obras Registradas',
+          what: 'Cantidad total de proyectos guardados actualmente en este navegador.',
+          steps: [
+            'Este valor se actualiza solo al crear, duplicar, importar o eliminar obras.'
+          ],
+          planB: 'Si ves menos obras de las esperadas, revisa si estás en otro navegador o computadora e importa tu último archivo de Respaldo JSON.'
+        },
+        'home-kpi-m2': {
+          cat: 'Cartera de Obras',
+          title: 'Superficie Acumulada (m² 1 mano)',
+          what: 'Suma de los metros cuadrados pintables a 1 mano de todas las obras listadas (respetando en cada una si incluye o excluye largueros).',
+          steps: [
+            'Sirve como panorama global de producción en planta o carga de trabajo acumulada.',
+            'Si una obra es solo plantilla o copia, elimínala o duplícala con cuidado para no inflar este total.'
+          ],
+          planB: 'Úsalo solo como referencia de cartera; para pedir pintura de una obra puntual, abre esa obra y revisa su pestaña "Resumen".'
+        },
+        'home-kpi-litros': {
+          cat: 'Cartera de Obras',
+          title: 'Litros Totales (1 mano)',
+          what: 'Suma del consumo estimado de esmalte a 1 mano de toda tu cartera de obras.',
+          steps: [
+            'Se calcula dividiendo la superficie de cada obra por su rendimiento (m²/L) configurado.'
+          ],
+          planB: 'Recuerda que la mayoría de los esquemas de obra llevan 2 manos; multiplica o abre cada obra para ver su consumo real según el esquema elegido.'
+        },
+        'home-kpi-latas': {
+          cat: 'Cartera de Obras',
+          title: 'Latas 20L Totales (1 mano)',
+          what: 'Equivalente decimal total en envases de 20 litros a 1 mano sumando todas las obras registradas.',
+          steps: [
+            'Úsalo para proyectar compras consolidadas de stock general.'
+          ],
+          planB: 'Este número muestra decimales (no redondea por obra). Para hacer un pedido real a proveedor, revisa el valor entero "A Pedir" dentro de cada obra.'
+        },
+        'home-search': {
+          cat: 'Cartera de Obras',
+          title: 'Buscador de Obras',
+          what: 'Filtra al instante las tarjetas de obra por Nº de contrato, nombre del proyecto, razón social del cliente o ubicación.',
+          steps: [
+            'Escribe una palabra clave (ej: "Ezeiza", "015" o parte del cliente).',
+            'Borra el texto para volver a ver toda la cartera.'
+          ],
+          planB: 'Si no aparece ningún resultado, prueba solo con el número de contrato o una sola palabra corta sin tildes.'
+        },
+        'home-sort': {
+          cat: 'Cartera de Obras',
+          title: 'Ordenar Obras',
+          what: 'Define el orden en que se muestran las tarjetas en pantalla.',
+          steps: [
+            'Elige "Más recientes" para ver primero las últimas editadas.',
+            'Elige "Mayor superficie (m²)" para priorizar obras grandes o "Nombre A-Z" para ubicar por título.'
+          ],
+          planB: 'Si dudas, deja "Más recientes": siempre coloca arriba la obra en la que trabajaste por última vez.'
+        },
+        'home-card-sup': {
+          cat: 'Cartera de Obras',
+          title: 'Sup. (1m) en Tarjeta',
+          what: 'Superficie total pintable a 1 mano de esa obra puntual.',
+          steps: [
+            'Se alimenta desde la Planilla de Pintura (Perfiles Norm. + Alma + Alas, más Largueros si está tildada esa opción).'
+          ],
+          planB: 'Si marca 0,0 m², la obra aún no tiene perfiles ni secciones cargadas (o su longitud/cantidad está en cero).'
+        },
+        'home-card-litros': {
+          cat: 'Cartera de Obras',
+          title: 'Litros (Nm) en Tarjeta',
+          what: 'Litros totales proyectados para aplicar la cantidad de manos configurada en esa obra (ej: 2m = 2 manos).',
+          steps: [
+            'Abre la obra y entra en la Sección 5 para ajustar rendimiento o cantidad de manos.'
+          ],
+          planB: 'Si no definiste esquema de manos todavía, la app usa 2 manos y 10 m²/L como estándar seguro.'
+        },
+        'home-card-latas': {
+          cat: 'Cartera de Obras',
+          title: 'Latas 20L en Tarjeta',
+          what: 'Cantidad entera (redondeada hacia arriba) de latas de 20 litros necesarias para cubrir el esquema de manos de esa obra.',
+          steps: [
+            'Listo para cotejar rápidamente contra stock antes de pedir al proveedor.'
+          ],
+          planB: 'Si el valor exacto te resulta justo, abre la obra y revisa los decimales en la Sección 5 o en "Resumen".'
+        },
+
+        /* ── KPIs DE OBRA ACTIVA ──────────────────────────────────── */
+        'kpi-total-m2': {
+          cat: 'KPIs',
+          title: 'Superficie Total Obra',
+          what: 'Muestra los m² pintables a 1 mano incluidos en el cálculo de pintura. Debajo indica el total acumulado según las manos elegidas.',
+          steps: [
+            'Suma Perfiles Normalizados + Alma + Alas.',
+            'Solo suma Largueros si marcaste "Incluir Largueros" en la Sección 5.'
+          ],
+          planB: 'Si este valor no coincide con lo que esperas, revisa el KPI de Largueros (si dice "Excluidos") y verifica que todas las filas tengan Longitud y Cantidad mayores a 0.'
+        },
+        'kpi-largueros': {
+          cat: 'KPIs',
+          title: 'KPI Largueros',
+          what: 'Total de m² y metros lineales (ml) cargados en la Tabla 1. Aclara si actualmente están "Incluidos" o "Excluidos" del pedido de esmalte.',
+          steps: [
+            'Revisa aquí si los largueros computan o no.',
+            'Para cambiar ese estado, usa la casilla de la cabecera de la Sección 5.'
+          ],
+          planB: 'Por estándar FAE se dejan excluidos cuando las correas/largueros C o Z vienen galvanizados de fábrica. Inclúyelos únicamente si son de chapa negra y se van a pintar.'
+        },
+        'kpi-perf': {
+          cat: 'KPIs',
+          title: 'KPI Perfiles Normalizados',
+          what: 'Total de superficie (1 mano) y metros lineales de vigas, columnas y riostras de la Tabla 2 (UPN, IPN, C o Z).',
+          steps: [
+            'Siempre se incluye en el total de esmalte.',
+            'Compara los ml lineales con el listado de despiece o planilla de materiales.'
+          ],
+          planB: 'Si la estructura es 100 % alma llena armada con chapas, es normal que este KPI quede en 0,00 m².'
+        },
+        'kpi-fab': {
+          cat: 'KPIs',
+          title: 'KPI Alma + Alas Fabricación',
+          what: 'Suma de las superficies pintables (1 mano) de las Tablas 3 y 4 (vigas y columnas armadas en chapa). Debajo muestra el desglose individual.',
+          steps: [
+            'Verifica que el área de Alas tenga coherencia con el Alma (en perfiles doble T estándar hay 2 alas por cada alma).'
+          ],
+          planB: 'Si ves que Alas es mucho más chico de lo esperado, revisa que no hayas olvidado duplicar la cantidad de alas respecto al alma.'
+        },
+        'kpi-litros': {
+          cat: 'KPIs',
+          title: 'KPI Litros de Esmalte',
+          what: 'Cantidad de pintura necesaria en litros para 1 mano (arriba) y para el esquema completo de manos (abajo), junto al rendimiento aplicado.',
+          steps: [
+            'Fórmula: Superficie total (m²) ÷ Rendimiento (m²/L).'
+          ],
+          planB: 'Si no tienes ficha técnica de la pintura elegida, mantén 10 m²/L: es un margen realista de taller frente a los 12–15 m²/L teóricos de fábrica.'
+        },
+        'kpi-latas': {
+          cat: 'KPIs',
+          title: 'KPI Latas de 20 Litros',
+          what: 'Convierte los litros a envases comerciales de 20 litros. Arriba muestra el decimal exacto (1 mano) y abajo el entero recomendado a pedir.',
+          steps: [
+            'Usa el número "Pedir (Nm)" para solicitar compra al proveedor.',
+            'Verifica que el esquema de manos (1, 2 o 3) sea el indicado en el pliego.'
+          ],
+          planB: 'Si el decimal exacto queda apenas por encima de un entero (ej: 4,08 latas), revisa si tienes remanente en depósito o pide el entero superior (5 latas) para no frenar pintura en planta.'
+        },
+
+        /* ── 1. LARGUEROS ─────────────────────────────────────────── */
+        'larg-section': {
+          cat: '1. Largueros',
+          title: 'Tabla 1 · Largueros (Cubierta y Cerramientos)',
+          what: 'Registra correas de techo (cubierta) y cerramientos laterales en perfiles conformados C o Z. Calcula la superficie pintable a 1 mano.',
+          steps: [
+            'Usa "+ Cubierta" o "+ Cerramiento" para añadir filas.',
+            'Completa Sector, Posición, Perfil, Longitud y Cantidad.',
+            'Si van pintados (no galvanizados), activa "Incluir Largueros" en la Sección 5.'
+          ],
+          planB: 'Si los largueros son galvanizados y no llevan esmalte, puedes dejar esta tabla vacía o cargarla solo como referencia de obra sin tildar su inclusión en la Sección 5.'
+        },
+        'larg-sector': {
+          cat: '1. Largueros',
+          title: 'Sector (Largueros)',
+          what: 'Indica en qué parte de la nave se ubica el larguero para facilitar lectura y control en obra.',
+          steps: [
+            'Elige "CUBIERTA" para correas de techo.',
+            'Elige "CERRAMIENTO" para laterales/frentes o "OTRO" para aleros, entrepisos o cenefas.'
+          ],
+          planB: 'No afecta la fórmula matemática. Si aún no sabes el sector exacto, elige "OTRO" y actualízalo después.'
+        },
+        'larg-posicion': {
+          cat: '1. Largueros',
+          title: 'Posición (Largueros)',
+          what: 'Código o marca de plano que identifica la pieza (ej: LC-01, LL-02). Ayuda a cruzar la planilla con los planos de fabricación y el PDF.',
+          steps: [
+            'Copia la etiqueta exacta del plano de montaje o despiece (ej: C1, LC-01).'
+          ],
+          planB: 'Es opcional y no altera el cálculo. Si no tienes planos con nomenclatura, usa algo claro como "LC-01", "LC-02" o déjalo vacío.'
+        },
+        'larg-perfil': {
+          cat: '1. Largueros',
+          title: 'Perfil (C / Z)',
+          what: 'Selecciona el perfil conformado en frío exacto para cargar automáticamente su perímetro pintable por metro (m² x ml).',
+          steps: [
+            'Despliega el menú y elige familia C o Z.',
+            'Verifica altura / ancho de ala / labio / espesor (ej: C140/60/20 2).'
+          ],
+          planB: 'Si tu perfil o espesor exacto no figura en la lista, elige el inmediato superior (ej: si tienes C160 3,2 y no está, elige C160 2,5 o C180). El espesor casi no varía el m²/ml.'
+        },
+        'larg-longitud': {
+          cat: '1. Largueros',
+          title: 'Long. (m) — Largueros',
+          what: 'Longitud de cada barra o tramo individual expresada en metros (permite decimales con punto, ej: 6.50).',
+          steps: [
+            'Toma el largo real de corte de cada larguero desde el plano o lista de materiales.',
+            'En caso de tramos continuos, carga el largo total del tramo o el largo por vano según corresponda.'
+          ],
+          planB: 'Si solo conoces los metros lineales totales (ej: 180 ml) y no el largo unitario, coloca Long. = 180 y Cantidad = 1 (o Long. = 6 y Cantidad = 30): el resultado en m² es idéntico.'
+        },
+        'larg-cantidad': {
+          cat: '1. Largueros',
+          title: 'Cantidad — Largueros',
+          what: 'Número total de largueros idénticos que comparten el mismo perfil y longitud.',
+          steps: [
+            'Cuenta las piezas por pórtico/vano y multiplícalas por la cantidad de vanos o ambos faldones/laterales.'
+          ],
+          planB: 'En estimación preliminar sin conteo final, recuerda incluir frentes y contrafrentes si llevan cerramiento de chapa; ante duda, redondea a barra comercial entera.'
+        },
+        'larg-m2ml': {
+          cat: '1. Largueros',
+          title: 'm² x ml (Automático)',
+          what: 'Superficie desarrollada (perímetro total exterior + interior) que tiene 1 metro lineal de ese perfil.',
+          steps: [
+            'Se completa solo desde la Base de Datos al seleccionar el perfil.',
+            'No requiere carga manual.'
+          ],
+          planB: 'Si muestra 0,0000 es porque aún no seleccionaste un perfil en esa fila. Puedes consultar todas las equivalencias en la pestaña "Base de Datos".'
+        },
+        'larg-m2': {
+          cat: '1. Largueros',
+          title: 'M² (1 mano) — Largueros',
+          what: 'Superficie pintable total de esa fila para una sola mano de esmalte.',
+          steps: [
+            'Se calcula automáticamente como: (m² x ml) × Longitud × Cantidad.'
+          ],
+          planB: 'Si muestra 0,00 revisa tres cosas: que haya Perfil seleccionado, Longitud mayor a 0 y Cantidad mayor a 0.'
+        },
+        'larg-subtotal': {
+          cat: '1. Largueros',
+          title: 'Subtotal Largueros (1 mano)',
+          what: 'Suma de los m² a 1 mano de todas las filas cargadas en la Tabla 1.',
+          steps: [
+            'Compara este número con el KPI superior "Largueros".'
+          ],
+          planB: 'Recuerda que este subtotal solo se suma a la pintura a pedir si activas la casilla "Incluir Largueros" en la Sección 5.'
+        },
+
+        /* ── 2. PERFILES NORMALIZADOS ─────────────────────────────── */
+        'perf-section': {
+          cat: '2. Perfiles Normalizados',
+          title: 'Tabla 2 · Perfiles Normalizados',
+          what: 'Aquí se cargan elementos estructurales de perfil laminado o conformado (vigas, columnas, cruces, riostras) en UPN, IPN, C o Z. Siempre suman al cálculo de pintura.',
+          steps: [
+            'Agrega filas con "+ Viga" o "+ Columna".',
+            'Completa perfil, longitud y cantidad para cada tipología.',
+            'No mezcles aquí perfiles armados de chapa (eso va en Tablas 3 y 4).'
+          ],
+          planB: 'Si tienes dudas sobre si un perfil es "larguero" o "normalizado": si soporta cargas principales o forma parte del pórtico/columna/arriostramiento, cárgalo aquí para asegurar que siempre se pinte.'
+        },
+        'perf-sector': {
+          cat: '2. Perfiles Normalizados',
+          title: 'Sector (Perfiles Normalizados)',
+          what: 'Clasifica el tipo de elemento estructural para que el PDF y la planilla sean claros para taller y obra.',
+          steps: [
+            'Selecciona "VIGA", "COLUMNA" o "CRUZ / RIOSTRA" según la función de la pieza.'
+          ],
+          planB: 'No modifica el total de m². Si un elemento cumple una función intermedia (ej: puntual o dintel), elige "VIGA".'
+        },
+        'perf-posicion': {
+          cat: '2. Perfiles Normalizados',
+          title: 'Posición (Perfiles Normalizados)',
+          what: 'Identificador de plano de la viga, columna o riostra (ej: VN-01, CN-01, XS-01).',
+          steps: [
+            'Anota la marca exacta del plano estructural para rastrear cambios luego.'
+          ],
+          planB: 'Opcional. Si haces un cómputo rápido antes de ingeniería de detalle, puedes usar nombres descriptivos como "VIGA-1" o dejarlo en blanco.'
+        },
+        'perf-perfil': {
+          cat: '2. Perfiles Normalizados',
+          title: 'Perfil (UPN / IPN / C / Z)',
+          what: 'Elige la designación comercial exacta del perfil para traer su factor de superficie pintable por metro (m² x ml).',
+          steps: [
+            'Busca dentro del grupo correcto: UPN, IPN, C o Z.',
+            'Si el elemento es un perfil doble (ej: 2 UPN en cajón o espalda con espalda), selecciona el perfil simple y duplica la Cantidad.'
+          ],
+          planB: '¿Tienes un perfil laminado que no está en la tabla (ej: W/IPE/ángulo)? Elige el perfil de perímetro similar inmediato superior o usa las Tablas 3 y 4 para aproximar sus chapas.'
+        },
+        'perf-longitud': {
+          cat: '2. Perfiles Normalizados',
+          title: 'Long. (m) — Perfiles Normalizados',
+          what: 'Largo de corte de cada barra/pieza en metros.',
+          steps: [
+            'Usa el largo eje-a-eje o largo neto de fabricación según el plano.',
+            'Si son columnas con placa base, puedes tomar la altura total hasta el nivel superior.'
+          ],
+          planB: 'Si solo cuentas con metros lineales totales del mismo perfil, pon Long. = metros totales y Cantidad = 1.'
+        },
+        'perf-cantidad': {
+          cat: '2. Perfiles Normalizados',
+          title: 'Cantidad — Perfiles Normalizados',
+          what: 'Cantidad de piezas iguales con ese perfil y longitud.',
+          steps: [
+            'Multiplica las piezas por pórtico/vano por el total de ejes o tramos.',
+            'Ojo con perfiles dobles (2UPN o 2C armados): cuenta cada perfil individual si se pinta por ambos lados.'
+          ],
+          planB: 'Si en un perfil doble cerrado la cara interior no se pinta, agrega una nota en tu revisión interna y carga la cantidad ajustada según criterio de taller.'
+        },
+        'perf-m2ml': {
+          cat: '2. Perfiles Normalizados',
+          title: 'm² x ml (Automático)',
+          what: 'Perímetro total pintable (expresado en m² por cada metro lineal) tomado de la Base de Datos.',
+          steps: [
+            'Se completa solo al elegir el perfil.'
+          ],
+          planB: 'Si queda en 0,0000 revisa que el desplegable "Perfil" no esté en "Seleccione perfil...".'
+        },
+        'perf-m2': {
+          cat: '2. Perfiles Normalizados',
+          title: 'M² (1 mano) — Perfiles Normalizados',
+          what: 'Superficie a pintar a 1 mano de esa fila.',
+          steps: [
+            'Fórmula automática: (m² x ml) × Longitud × Cantidad.'
+          ],
+          planB: 'Si da 0,00 verifica Perfil, Longitud y Cantidad en esa fila.'
+        },
+        'perf-subtotal': {
+          cat: '2. Perfiles Normalizados',
+          title: 'Subtotal Perfiles Normalizados',
+          what: 'Total de superficie (1 mano) aportada por la Tabla 2. Este valor siempre suma al total de esmalte.',
+          steps: [
+            'Revísalo junto al KPI superior "Perfiles Normalizados".'
+          ],
+          planB: 'Si está en 0,00 y no usaste perfiles comerciales en el proyecto, es normal continuar solo con las Tablas 3 y 4.'
+        },
+
+        /* ── 3. ALMA (FABRICACIÓN) ────────────────────────────────── */
+        'alma-section': {
+          cat: '3. Alma',
+          title: 'Tabla 3 · Alma (Fabricación)',
+          what: 'Computa la chapa central vertical (el "alma") de vigas, columnas y ménsulas armadas de alma llena. Siempre suma al total de esmalte.',
+          steps: [
+            'Usa "+ Viga" o "+ Columna" para crear filas.',
+            'Carga la longitud, cantidad de almas y su altura en mm (100 a 1500 mm).',
+            'Recuerda cargar después las alas correspondientes en la Tabla 4.'
+          ],
+          planB: 'Si el alma es de altura variable (acartelada, ej: 400 a 800 mm), usa el promedio ((400+800)/2 = 600 mm) redondeado al múltiplo de 25 mm más cercano hacia arriba.'
+        },
+        'alma-sector': {
+          cat: '3. Alma',
+          title: 'Sector (Alma)',
+          what: 'Define si la chapa de alma corresponde a una viga, columna o ménsula para ordenar el cómputo.',
+          steps: [
+            'Elige "VIGA", "COLUMNA" o "MÉNSULA".'
+          ],
+          planB: 'No altera el cálculo matemático. Si es una cartela o refuerzo especial, puedes usar "MÉNSULA".'
+        },
+        'alma-posicion': {
+          cat: '3. Alma',
+          title: 'Posición (Alma)',
+          what: 'Marca de plano del elemento armado (ej: AV-01, AC-01) para diferenciar tramos de viga o tipos de columna.',
+          steps: [
+            'Anota la misma referencia que en los planos de taller o en la Tabla 4 para emparejar rápido.'
+          ],
+          planB: 'Opcional. Si estimas rápido, puedes usar códigos simples como "V1", "V2", "C1".'
+        },
+        'alma-longitud': {
+          cat: '3. Alma',
+          title: 'Long. (m) — Alma',
+          what: 'Largo de la viga, columna o ménsula en metros.',
+          steps: [
+            'Toma la longitud neta de la chapa de alma en metros (admite decimales, ej: 7.50).'
+          ],
+          planB: 'Si hay varios tramos distintos de la misma sección, puedes separarlos en filas o sumar todos los metros en Long. con Cantidad = 1.'
+        },
+        'alma-cantidad': {
+          cat: '3. Alma',
+          title: 'Cantidad — Alma',
+          what: 'Número de piezas (almas) iguales con esa longitud y sección.',
+          steps: [
+            'En una viga o columna doble T estándar hay 1 alma por cada elemento (ej: 10 vigas → Cantidad = 10).'
+          ],
+          planB: 'Si una viga es tipo cajón (2 almas por viga), duplica la cantidad (10 vigas × 2 = 20 almas).'
+        },
+        'alma-seccion': {
+          cat: '3. Alma',
+          title: 'Sección Alma (mm)',
+          what: 'Altura del alma en milímetros (rango disponible de 100 mm a 1500 mm, en pasos de 25 mm).',
+          steps: [
+            'Mide o lee en plano la altura h de la chapa del alma (solo el alma, sin contar el espesor de las alas).',
+            'Selecciónala en la lista desplegable.'
+          ],
+          planB: 'Si la medida exacta no coincide con un múltiplo de 25 mm (ej: 480 mm) o es variable (ej: 400 a 600 mm), selecciona el valor inmediato superior (500 mm) para no quedarte corto de pintura.'
+        },
+        'alma-m2ml': {
+          cat: '3. Alma',
+          title: '2 Caras (m² x ml) — Alma',
+          what: 'Superficie por metro lineal considerando ambos lados de la chapa más un margen de bordes/cantos según criterio FAE.',
+          steps: [
+            'Se calcula automáticamente con la fórmula: ((Sección × 2) / 1000) + 0,032.'
+          ],
+          planB: 'Si aparece 0,000 es porque falta seleccionar la "Sección Alma (mm)". El adicional de 0,032 m²/ml ya contempla cantos y remates.'
+        },
+        'alma-m2': {
+          cat: '3. Alma',
+          title: 'Total m² (1 mano) — Alma',
+          what: 'Superficie pintable a 1 mano de esa fila de almas.',
+          steps: [
+            'Se calcula automáticamente como: Longitud × Cantidad × (2 Caras m² x ml).'
+          ],
+          planB: 'Si marca 0,00 confirma que Longitud, Cantidad y Sección estén cargados y sean mayores que cero.'
+        },
+        'alma-subtotal': {
+          cat: '3. Alma',
+          title: 'Subtotal Alma (1 mano)',
+          what: 'Suma de m² a 1 mano de todas las chapas de alma. Siempre se incluye en el cálculo de esmalte.',
+          steps: [
+            'Contrástalo con el desglose del KPI "Alma + Alas Fabricación".'
+          ],
+          planB: 'Ten presente que todavía falta sumar sus alas (Tabla 4); no tomes solo este número como total de la viga armada.'
+        },
+
+        /* ── 4. ALAS (FABRICACIÓN) ────────────────────────────────── */
+        'alas-section': {
+          cat: '4. Alas',
+          title: 'Tabla 4 · Alas (Fabricación)',
+          what: 'Computa las chapas horizontales (ala superior e inferior) de vigas, columnas y ménsulas armadas. Siempre suma al total de esmalte.',
+          steps: [
+            'Por cada fila cargada en Alma, carga su correspondiente fila de Alas.',
+            '¡Atención!: una viga o columna doble T lleva 2 alas por cada alma.'
+          ],
+          planB: 'Si el ala superior y la inferior tienen distinto ancho, carga una fila para cada una (con la cantidad de 1 por viga en cada fila).'
+        },
+        'alas-sector': {
+          cat: '4. Alas',
+          title: 'Sector (Alas)',
+          what: 'Identifica si las alas pertenecen a una viga, columna o ménsula.',
+          steps: [
+            'Usa el mismo sector que usaste en la Tabla 3 para la misma pieza.'
+          ],
+          planB: 'No afecta el cálculo matemático. Ante dudas, elige "VIGA".'
+        },
+        'alas-posicion': {
+          cat: '4. Alas',
+          title: 'Posición (Alas)',
+          what: 'Código de plano para relacionar cada ala con su viga o columna (ej: ALV-01, ALC-01).',
+          steps: [
+            'Usa una marca coherente con el alma (ej: si el alma es AV-01, nombra al ala ALV-01).'
+          ],
+          planB: 'Opcional. Puedes dejarlo vacío o usar referencias cortas si estás en presupuesto preliminar.'
+        },
+        'alas-longitud': {
+          cat: '4. Alas',
+          title: 'Long. (m) — Alas',
+          what: 'Longitud de cada ala en metros.',
+          steps: [
+            'Normalmente coincide con la longitud del alma correspondiente (en vigas/columnas rectas).'
+          ],
+          planB: 'Si una viga tiene tramos reforzados o placas adicionales de ala en el centro, agrégalas como una fila extra con su largo exacto.'
+        },
+        'alas-cantidad': {
+          cat: '4. Alas',
+          title: 'Cantidad — Alas',
+          what: 'Número TOTAL de chapas de ala (superior + inferior) de esa tipología.',
+          steps: [
+            'Para un perfil doble T simétrico: multiplica por 2 la cantidad de almas. Ejemplo: si tienes 10 vigas (10 almas), carga 20 alas.',
+            'Para un perfil T simple: 1 ala por alma.'
+          ],
+          planB: 'Error frecuente: poner la misma cantidad que en Alma hace que falte pintura para la mitad de las alas. Revisa siempre que en vigas I/H sea el doble.'
+        },
+        'alas-seccion': {
+          cat: '4. Alas',
+          title: 'Sección Ala (mm)',
+          what: 'Ancho del ala en milímetros (disponible de 100 mm a 500 mm, en pasos de 25 mm).',
+          steps: [
+            'Lee el ancho bf de la platabanda/ala en el plano estructural y elígelo de la lista.'
+          ],
+          planB: 'Si el ancho no es múltiplo exacto de 25 mm (ej: 190 mm), redondea al inmediato superior (200 mm) para cubrir con margen de seguridad.'
+        },
+        'alas-m2ml': {
+          cat: '4. Alas',
+          title: '2 Caras (m² x ml) — Alas',
+          what: 'Factor de superficie pintable por metro lineal considerando cara superior, inferior y cantos (+0,032 m²/ml).',
+          steps: [
+            'Fórmula automática: ((Sección × 2) / 1000) + 0,032.'
+          ],
+          planB: 'Si figura 0,000, falta elegir la "Sección Ala (mm)" en esa fila. La fórmula ya descarta de forma práctica la zona pequeña cubierta por la soldadura al alma.'
+        },
+        'alas-m2': {
+          cat: '4. Alas',
+          title: 'Total m² (1 mano) — Alas',
+          what: 'Superficie pintable a 1 mano de esa fila de alas.',
+          steps: [
+            'Fórmula automática: Longitud × Cantidad × (2 Caras m² x ml).'
+          ],
+          planB: 'Si da 0,00 revisa Longitud, Cantidad y Sección Ala.'
+        },
+        'alas-subtotal': {
+          cat: '4. Alas',
+          title: 'Subtotal Alas (1 mano)',
+          what: 'Suma de m² a 1 mano de todas las chapas de alas cargadas. Siempre se suma al total de esmalte.',
+          steps: [
+            'Verifícalo en el KPI "Alma + Alas Fabricación".'
+          ],
+          planB: 'Tip rápido de control: si tus alas son iguales, el subtotal suele rondar entre 50 % y 100 % del subtotal de Alma.'
+        },
+
+        /* ── 5. COLOR Y CÁLCULO DE CONSUMO DE ESMALTE ─────────────── */
+        'esm-section': {
+          cat: '5. Esmalte',
+          title: 'Sección 5 · Color y Consumo de Esmalte',
+          what: 'Consolida las superficies pintables y las convierte en litros y latas de 20 L según el producto, rendimiento y manos aplicadas.',
+          steps: [
+            'Define si incluyes o no los Largueros.',
+            'Elige color/línea de esmalte.',
+            'Revisa rendimiento (m²/L) y selecciona 1, 2 o 3 manos.'
+          ],
+          planB: 'Si solo buscas una estimación estándar rápida, deja los valores por defecto (Largueros excluidos, Gris, 10 m²/L, 2 manos).'
+        },
+        'esm-include-larg': {
+          cat: '5. Esmalte',
+          title: 'Incluir Largueros en el Total',
+          what: 'Controla si la superficie de la Tabla 1 (Largueros C y Z) se suma o no al cálculo final de pintura.',
+          steps: [
+            'Déjalo DESTILDADO si los largueros son galvanizados (estándar FAE del Excel base).',
+            'TÍLDALO únicamente si los largueros son de chapa negra y también se pintan con este esmalte.'
+          ],
+          planB: '¿No estás seguro si vienen galvanizados o negros? Revisa el pliego o presupuesto comercial. Para presupuestar de forma conservadora si hay duda, tíldalo temporalmente y compara la diferencia en latas.'
+        },
+        'esm-color': {
+          cat: '5. Esmalte',
+          title: 'Selección de Esmalte / Color',
+          what: 'Define la marca, línea (Sinteplast 3 en 1 o Duracril Multiacción) y color que se imprimen en el pedido, PDF, Excel y WhatsApp.',
+          steps: [
+            'Abre el desplegable y elige el color y terminación (Mate / Satinado / Brillante) acordado con el cliente.',
+            'Al cambiarlo, se recarga el rendimiento base FAE (10 m²/L) y abajo verás la referencia del fabricante.'
+          ],
+          planB: 'Si el cliente todavía no definió color ni terminación, deja "Gris (Mate/Satinado/Brillante)" como estándar provisional y acláralo antes de comprar.'
+        },
+        'esm-rendimiento': {
+          cat: '5. Esmalte',
+          title: 'Rendimiento Esmalte (m² / L · 1 mano)',
+          what: 'Cuántos metros cuadrados cubre 1 litro de pintura en una sola mano. Sirve para convertir los m² en litros necesarios.',
+          steps: [
+            'Se usa 10,0 m²/L por defecto (estándar FAE).',
+            'Si tu proveedor o prueba en taller confirma otro rendimiento real (ej: 8,5 o 11 m²/L), escríbelo con paso de 0,5.'
+          ],
+          planB: 'Si dudas, mantén 10 m²/L (o baja a 8–9 m²/L si se pinta con soplete airless en exterior con viento, donde hay más merma). No uses el dato de laboratorio del fabricante (12–15 m²/L) sin margen.'
+        },
+        'esm-manos': {
+          cat: '5. Esmalte',
+          title: 'Esquema de Manos a Aplicar',
+          what: 'Multiplicador de capas de pintura sobre toda la superficie. Afecta la proyección "A Pedir", el Resumen, el PDF y el WhatsApp.',
+          steps: [
+            'Elige 1 Mano si es solo retoque o fondo/mano única.',
+            'Elige 2 Manos para protección estándar en planta/obra.',
+            'Elige 3 Manos para ambientes agresivos, costeros o exigencia de pliego.'
+          ],
+          planB: 'Por defecto usa 2 Manos: es el esquema recomendado en la mayoría de estructuras metálicas de alma llena.'
+        },
+        'esm-scope': {
+          cat: '5. Esmalte',
+          title: 'Alcance Activo',
+          what: 'Resumen de lectura rápida que confirma exactamente qué tablas se están sumando (y si Largueros está incluido o excluido) con sus m² parciales.',
+          steps: [
+            'Revísalo antes de exportar el PDF o hacer el pedido para evitar olvidos.'
+          ],
+          planB: 'Si falta algún rubro que sí debe pintarse, verifica la casilla "Incluir Largueros" o revisa que sus filas tengan datos > 0.'
+        },
+        'esm-total-m2-1m': {
+          cat: '5. Esmalte',
+          title: 'Total m² a Pintar (1 Mano)',
+          what: 'Área total base para una sola mano de esmalte (equivale a la celda total de la planilla Excel FAE).',
+          steps: [
+            'Suma Perfiles Norm. + Alma + Alas (+ Largueros si la opción está activa).'
+          ],
+          planB: 'Si da 0,00 m², revisa que hayas cargado al menos una fila válida en las Tablas 2, 3 o 4.'
+        },
+        'esm-litros-1m': {
+          cat: '5. Esmalte',
+          title: 'Total Litros a Usar (1 Mano)',
+          what: 'Cantidad exacta de pintura en litros para cubrir 1 mano completa.',
+          steps: [
+            'Cálculo exacto: Total m² (1 mano) ÷ Rendimiento (m²/L).'
+          ],
+          planB: 'Recuerda que si el esquema es de 2 manos, este valor solo representa la mitad de la compra final (mira el recuadro naranja de abajo).'
+        },
+        'esm-latas-1m': {
+          cat: '5. Esmalte',
+          title: 'Cantidad de Latas (20 Lts.) — 1 Mano',
+          what: 'Convierte los litros de 1 mano a envases de 20 litros. Muestra tanto el decimal exacto como el redondeo entero hacia arriba.',
+          steps: [
+            'Fórmula: Litros (1 mano) ÷ 20.'
+          ],
+          planB: 'No compres con este número si tu obra lleva 2 o 3 manos: usa el entero "A Pedir" de la tarjeta de proyección.'
+        },
+        'esm-proyeccion': {
+          cat: '5. Esmalte',
+          title: 'Proyección Esquema Seleccionado',
+          what: 'Cálculo listo para compra según la cantidad de manos activa (1, 2 o 3). Muestra m² acumulados, litros totales, latas decimales y latas enteras de 20 L.',
+          steps: [
+            'Usa el valor "A Pedir (Entero)" para emitir la orden de compra a proveedor.'
+          ],
+          planB: 'Si los decimales son muy bajos (ej: 4,10 latas), considera cubrir esos ~2 L faltantes con latas de 1 L / 4 L o stock de taller; de lo contrario, redondea siempre al entero superior (5 latas).'
+        },
+
+        /* ── RESUMEN CONSOLIDADO ──────────────────────────────────── */
+        'res-manos': {
+          cat: 'Resumen',
+          title: 'Selector de Manos (Resumen)',
+          what: 'Sincroniza el número de manos de la obra directamente desde la pestaña Resumen y actualiza las tablas, el PDF y el Excel.',
+          steps: [
+            'Elige 1, 2 o 3 manos para simular cuánto cambia la compra de latas.'
+          ],
+          planB: 'Si no tienes indicación del cliente, mantén 2 Manos como estándar de cotización.'
+        },
+        'res-card-esmalte': {
+          cat: 'Resumen',
+          title: '1. Requerimiento de Esmalte y Latas',
+          what: 'Compara en paralelo la base de 1 mano contra el esquema elegido de la obra, mostrando superficie, litros y latas de 20 L a pedir.',
+          steps: [
+            'Envía o exporta esta tabla para compras/proveedores.',
+            'Confirma el color/línea antes de cerrar pedido.'
+          ],
+          planB: 'Si ves valores en cero, vuelve a "Planilla de Pintura" y completa al menos una fila con medidas y perfil/sección.'
+        },
+        'res-col-esquema': {
+          cat: 'Resumen',
+          title: 'Columna: Esquema',
+          what: 'Distingue la fila base de cálculo (1 mano) respecto a la fila proyectada con la cantidad de manos real de la obra.',
+          steps: ['Lee siempre la segunda fila resaltada en naranja para la compra total.'],
+          planB: 'Si la obra lleva 1 sola mano, ambas filas mostrarán el mismo resultado.'
+        },
+        'res-col-sup': {
+          cat: 'Resumen',
+          title: 'Columna: Superficie (m²)',
+          what: 'Metros cuadrados pintables totales. En el esquema de N manos se multiplica la superficie base por N.',
+          steps: ['Sirve para cotizar mano de obra de pintura si te cobran por m² aplicado.'],
+          planB: 'Ojo: no confundas "m² acumulados (2 manos)" con "m² físicos de acero"; los m² físicos siempre son los de 1 mano.'
+        },
+        'res-col-litros': {
+          cat: 'Resumen',
+          title: 'Columna: Litros',
+          what: 'Consumo teórico ajustado al rendimiento configurado (m² ÷ rendimiento).',
+          steps: ['Usa este valor para estimar costos si el proveedor cotiza por litro.'],
+          planB: 'Ten en cuenta que la pintura de línea industrial suele venderse en latas cerradas de 20 L; compara con la columna "A Pedir".'
+        },
+        'res-col-latas': {
+          cat: 'Resumen',
+          title: 'Columna: Latas 20L (Exacto)',
+          what: 'Litros divididos por 20 con decimales para saber exactamente qué tan llena quedaría la última lata.',
+          steps: ['Ejemplo: 3,85 latas significa 3 llenas + 17 litros de la cuarta (conviene pedir 4).'],
+          planB: 'Si el decimal es menor a 0,20 (menos de 4 L), consulta si conviene comprar una presentación chica (4 L) o sumar una lata de 20 L como reserva.'
+        },
+        'res-col-pedir': {
+          cat: 'Resumen',
+          title: 'Columna: A Pedir',
+          what: 'Cantidad entera de latas de 20 L (redondeo hacia arriba) lista para emitir orden de compra.',
+          steps: ['Usa la celda naranja inferior como cifra oficial de pedido para la obra.'],
+          planB: 'Para obras grandes o en intemperie donde el soplete tiene mayor pérdida, verifica también si conviene bajar el rendimiento de 10 a 9 m²/L.'
+        },
+        'res-card-rubros': {
+          cat: 'Resumen',
+          title: '2. Desglose por Rubro',
+          what: 'Muestra cuánto aporta cada tabla (Largueros, Normalizados, Alma y Alas) e indica explícitamente si está INCLUIDO o EXCLUIDO del pedido.',
+          steps: [
+            'Revisa la columna "Estado en Esmalte" para confirmar que no quedó nada afuera por error.'
+          ],
+          planB: 'Si "Largueros" dice EXCLUIDO pero en tu obra son de chapa negra pintable, vuelve a la Planilla de Pintura y activa la casilla en la Sección 5.'
+        },
+        'res-col-rubro': {
+          cat: 'Resumen',
+          title: 'Columna: Rubro Estructural',
+          what: 'Agrupa los cuatro bloques de la Planilla de Pintura.',
+          steps: ['Permite detectar rápidamente qué parte de la estructura consume más pintura.'],
+          planB: 'Si un rubro está en 0,00 m², significa que no tiene filas cargadas o completas.'
+        },
+        'res-col-estado': {
+          cat: 'Resumen',
+          title: 'Columna: Estado en Esmalte',
+          what: 'Indica si ese rubro suma litros ("INCLUIDO") o solo se muestra como dato informativo ("EXCLUIDO").',
+          steps: ['El único rubro configurable es Largueros; los demás siempre están incluidos.'],
+          planB: 'En caso de duda sobre largueros, consulta al área comercial/taller si se entregan galvanizados.'
+        },
+        'res-col-sup1m': {
+          cat: 'Resumen',
+          title: 'Columna: Sup. 1 Mano',
+          what: 'Superficie física real pintable de cada rubro (sin multiplicar por manos).',
+          steps: ['Sumando los rubros "INCLUIDO" obtienes el total de 1 mano.'],
+          planB: 'Usa esta columna para comparar contra presupuestos de terceros que cotizan pintura por m².'
+        },
+        'res-col-supnm': {
+          cat: 'Resumen',
+          title: 'Columna: Sup. (Nm)',
+          what: 'Superficie acumulada de aplicación multiplicada por la cantidad de manos elegida.',
+          steps: ['Sirve para dimensionar tiempos y costos de cuadrilla de pintores.'],
+          planB: 'Recuerda que si Largueros está excluido, este número es informativo y no genera litros.'
+        },
+        'res-card-secciones': {
+          cat: 'Resumen',
+          title: '3. Consolidado Secciones Alma y Alas',
+          what: 'Agrupa todas las filas de fabricación por medida en mm (ej: todas las almas de 500 mm juntas), sumando metros lineales y m².',
+          steps: [
+            'Ideal para revisar si no duplicaste o dejaste sin cargar alguna sección de viga/columna.'
+          ],
+          planB: 'Si ves "Sin secciones cargadas", significa que la obra solo usa perfiles normalizados o faltan datos en Tablas 3 y 4.'
+        },
+        'res-card-perfiles': {
+          cat: 'Resumen',
+          title: '4. Consolidado de Perfiles',
+          what: 'Agrupa metros lineales y superficie total por cada tipo de perfil normalizado y larguero.',
+          steps: [
+            'Úsalo para contrastar rápidamente los ml totales con la orden de compra de acero/hierro.'
+          ],
+          planB: 'Si algún perfil no aparece aquí, revisa en la Planilla de Pintura que su Longitud y Cantidad sean mayores a 0.'
+        },
+
+        /* ── BASE DE DATOS TÉCNICA ────────────────────────────────── */
+        'db-search': {
+          cat: 'Base de Datos',
+          title: 'Buscador en Base de Datos',
+          what: 'Filtra las tablas normalizadas por designación de perfil, medida de sección en mm o nombre/marca de esmalte.',
+          steps: [
+            'Escribe ej: "UPN 200", "C140", "500" o "Duracril".',
+            'Limpia el buscador para volver a ver todos los registros.'
+          ],
+          planB: 'Si no encuentra un valor, prueba escribiendo solo el número (ej: "200") para revisar si existe en otra categoría.'
+        },
+        'db-cats': {
+          cat: 'Base de Datos',
+          title: 'Filtros por Categoría',
+          what: 'Permite mostrar todas las tablas juntas o enfocar únicamente UPN, IPN, C, Z, Secciones Alma/Ala o Esmaltes.',
+          steps: ['Haz clic en la píldora de la tabla que quieras consultar.'],
+          planB: 'Esta pestaña es solo de consulta técnica: los cambios para tu obra se realizan siempre en "Planilla de Pintura".'
+        },
+        'db-tbl-perfiles': {
+          cat: 'Base de Datos',
+          title: 'Tablas de Perfiles (UPN / IPN / C / Z)',
+          what: 'Catálogo de referencia vinculado a los desplegables de las Tablas 1 y 2. Solo la columna "m² x ml" afecta el cálculo de pintura.',
+          steps: ['Busca tu perfil para confirmar sus medidas geométricas y superficie pintable por metro.'],
+          planB: 'Si tu perfil comercial no aparece, toma el inmediato superior con geometría similar.'
+        },
+        'db-col-desig': {
+          cat: 'Base de Datos',
+          title: 'Designación Perfil',
+          what: 'Nombre técnico comercial del perfil (ej: UPN 160 o C140/60/20 2).',
+          steps: ['Úsalo para identificar la misma barra en el plano y en los desplegables de carga.'],
+          planB: 'En perfiles C/Z, el último número indica el espesor de chapa en mm.'
+        },
+        'db-col-m2ml': {
+          cat: 'Base de Datos',
+          title: 'm² x ml (Factor de Cálculo)',
+          what: 'Cantidad de metros cuadrados pintables por cada metro lineal de barra. Es el único dato que usa la fórmula de pintura.',
+          steps: ['Ejemplo: 0,775 m²/ml × 6 m = 4,65 m² para pintar 1 barra entera.'],
+          planB: 'No necesitas memorizarlo: la app lo trae automáticamente en la planilla.'
+        },
+        'db-col-h': {
+          cat: 'Base de Datos',
+          title: 'h (mm) — Altura',
+          what: 'Altura total exterior del perfil expresada en milímetros.',
+          steps: ['Sirve para confirmar con una cinta métrica o plano que elegiste el perfil correcto.'],
+          planB: 'Dato solo informativo de consulta; no interviene directamente en la fórmula.'
+        },
+        'db-col-b': {
+          cat: 'Base de Datos',
+          title: 'b (mm) — Ancho de Ala',
+          what: 'Ancho del ala o patín del perfil expresado en milímetros.',
+          steps: ['Contrasta h y b juntos para diferenciar perfiles similares.'],
+          planB: 'Dato solo de referencia geométrica.'
+        },
+        'db-col-twtf': {
+          cat: 'Base de Datos',
+          title: 'tw / tf — Espesores Alma y Ala',
+          what: 'Espesor del alma (tw) y espesor del ala (tf) en milímetros para perfiles laminados UPN/IPN.',
+          steps: ['Ayuda a verificar el perfil contra ficha del laminador.'],
+          planB: 'Si aparece "-" es porque ese registro no detalla ambos espesores; no afecta el cálculo de m².'
+        },
+        'db-col-dt': {
+          cat: 'Base de Datos',
+          title: 'dt (mm) — Labio / Pestaña',
+          what: 'Medida del labio o doblez rigidizador en perfiles conformados C y Z, en milímetros.',
+          steps: ['Confírmalo para diferenciar series (ej: 15, 20, 25 o 30 mm).'],
+          planB: 'Si dudas del labio exacto, un centímetro de diferencia varía muy poco el total de pintura.'
+        },
+        'db-col-area': {
+          cat: 'Base de Datos',
+          title: 'Área (cm²)',
+          what: 'Área de la sección transversal del acero (dato estructural de referencia).',
+          steps: ['No la confundas con los m² de pintura; es un dato geométrico de catálogo.'],
+          planB: 'No se utiliza en el cálculo de esmalte.'
+        },
+        'db-col-peso': {
+          cat: 'Base de Datos',
+          title: 'Peso (kg/m)',
+          what: 'Peso nominal de catálogo por metro lineal (referencia informativa).',
+          steps: ['Para pedidos de acero en kilos, verifica siempre contra tabla oficial vigente de tu proveedor.'],
+          planB: 'Este dato no participa en ningún cálculo de esta aplicación de pintura.'
+        },
+        'db-tbl-secciones': {
+          cat: 'Base de Datos',
+          title: 'Tablas de Secciones (Alma y Ala)',
+          what: 'Valores precalculados de superficie (2 caras + cantos) para chapas armadas en pasos de 25 mm.',
+          steps: ['Fórmula aplicada: ((Sección × 2) / 1000) + 0,032 m²/ml.'],
+          planB: 'Si tu chapa mide un valor intermedio (ej: 330 mm), elige la fila inmediata superior (350 mm) en la Planilla de Pintura.'
+        },
+        'db-col-sec-mm': {
+          cat: 'Base de Datos',
+          title: 'Sección (mm)',
+          what: 'Altura del alma (100 a 1500 mm) o ancho del ala (100 a 500 mm) en milímetros.',
+          steps: ['Ubica la medida de tu chapa en pasos de 25 mm.'],
+          planB: 'Si supera 1500 mm (alma) o 500 mm (ala), divide la chapa en dos filas cuya suma iguale la medida real.'
+        },
+        'db-col-sec-m2': {
+          cat: 'Base de Datos',
+          title: '2 Caras (m² x ml)',
+          what: 'Factor de pintura por cada metro lineal considerando las 2 caras de la chapa más los cantos (0,032 m²/ml).',
+          steps: ['Ejemplo: Alma 500 mm → ((500×2)/1000) + 0,032 = 1,032 m²/ml.'],
+          planB: 'La aplicación lo trae automáticamente al elegir la sección en las Tablas 3 y 4.'
+        },
+        'db-tbl-esmaltes': {
+          cat: 'Base de Datos',
+          title: 'Catálogo de Esmaltes y Rendimientos',
+          what: 'Lista de pinturas habilitadas con el rendimiento interno FAE y la referencia teórica publicada por el proveedor.',
+          steps: ['Compara ambos rendimientos antes de cotizar una obra.'],
+          planB: 'Puedes sobrescribir el rendimiento para una obra puntual directamente en la Sección 5 de la Planilla de Pintura.'
+        },
+        'db-col-esm-linea': {
+          cat: 'Base de Datos',
+          title: 'Línea / Marca',
+          what: 'Familia técnica del producto (Anticorrosivo 3 en 1 Sinteplast o Sintético Multiacción Duracril).',
+          steps: ['Verifica qué línea está especificada en el pliego de la obra.'],
+          planB: 'Si no está definida aún, la línea Sinteplast 3 en 1 es la opción estándar en la app.'
+        },
+        'db-col-esm-color': {
+          cat: 'Base de Datos',
+          title: 'Color / Terminación',
+          what: 'Tono y acabado (Mate, Satinado o Brillante) disponible para seleccionar en la Sección 5.',
+          steps: ['Al exportar PDF/Excel/WhatsApp aparecerá exactamente este texto.'],
+          planB: 'Si el cliente pide un color especial fuera de catálogo, elige el más similar y aclara el código RAL/color al proveedor.'
+        },
+        'db-col-esm-fae': {
+          cat: 'Base de Datos',
+          title: 'Rendimiento Cálculo (1 mano)',
+          what: 'Rendimiento operativo adoptado por FAE (10,0 m²/L) que absorbe mermas reales de taller y aplicación.',
+          steps: ['Es el valor que se carga automáticamente al elegir el esmalte.'],
+          planB: 'Si deseas ser más conservador, bájalo manualmente en la Sección 5 (ej: 8,5 o 9 m²/L).'
+        },
+        'db-col-esm-prov': {
+          cat: 'Base de Datos',
+          title: 'Rendimiento Proveedor',
+          what: 'Dato teórico de laboratorio de la ficha técnica del fabricante (en condiciones ideales).',
+          steps: ['Úsalo solo como referencia comparativa.'],
+          planB: 'No se recomienda calcular compras directamente con el máximo del proveedor (ej: 15 m²/L) para evitar faltantes en obra.'
+        },
+
+        /* ── MODAL NUEVA / EDITAR OBRA ────────────────────────────── */
+        'mod-code': {
+          cat: 'Nueva / Editar Obra',
+          title: 'Nº Contrato / Obra',
+          what: 'Identificador único de seguimiento interno y administrativo (se convierte automáticamente a mayúsculas). Aparece en el título, PDF, Excel y nombre de archivo descargado.',
+          steps: [
+            'Ingresa el número asignado por administración o presupuestos (ej: CT-2026-017).'
+          ],
+          planB: 'Si todavía no existe contrato cerrado, acepta el código correlativo sugerido por la app o usa un prefijo como "PRES-2026-01".'
+        },
+        'mod-date': {
+          cat: 'Nueva / Editar Obra',
+          title: 'Fecha de Cómputo',
+          what: 'Fecha oficial del cálculo para control de versiones y emisión de documentos.',
+          steps: ['Selecciona la fecha del día o la fecha del plano/revisión base.'],
+          planB: 'Deja la fecha de hoy (precargada automáticamente).'
+        },
+        'mod-name': {
+          cat: 'Nueva / Editar Obra',
+          title: 'Nombre de la Obra',
+          what: 'Descripción clara del proyecto para ubicarlo rápido en la cartera y encabezar los informes exportados.',
+          steps: [
+            'Incluye tipo de estructura y una referencia clave (ej: "Nave Alma Llena 30x40m - Etapa 1").'
+          ],
+          planB: 'Evita nombres genéricos como "Nave 1". Si aún no tienes dimensiones finales, usa el rubro y localidad (ej: "Galpón Logístico · Ezeiza").'
+        },
+        'mod-client': {
+          cat: 'Nueva / Editar Obra',
+          title: 'Cliente',
+          what: 'Razón social o nombre del cliente/empresa solicitante. Figura en la cabecera, tarjetas y reportes PDF/Excel.',
+          steps: ['Escribe el nombre comercial o razón social completa.'],
+          planB: 'Si estás armando un estudio interno sin cliente asignado, coloca "Cliente a definir" o "Uso interno FAE".'
+        },
+        'mod-location': {
+          cat: 'Nueva / Editar Obra',
+          title: 'Ubicación',
+          what: 'Lugar donde se montará la estructura (parque industrial, localidad o provincia). Es un campo opcional.',
+          steps: ['Indica localidad y provincia, o "En planta FAE" si es cálculo de taller.'],
+          planB: 'Si no tienes dirección exacta, déjalo en blanco o escribe solo la ciudad/provincia.'
+        },
+        'mod-manager': {
+          cat: 'Nueva / Editar Obra',
+          title: 'Responsable Técnico',
+          what: 'Nombre del profesional o técnico que emite y revisa el cómputo de pintura. Se imprime en el encabezado del PDF.',
+          steps: ['Escribe nombre y apellido (o área responsable, ej: Oficina Técnica).'],
+          planB: 'Si dudas, deja "Oficina Técnica FAE" o el nombre sugerido por defecto.'
+        },
+        'mod-template': {
+          cat: 'Nueva / Editar Obra',
+          title: 'Inicializar con filas base',
+          what: 'Al crear la obra, genera filas vacías listas para completar en las 4 tablas (2 en Largueros, 2 en Perfiles Normalizados, 4 en Alma y 4 en Alas).',
+          steps: ['Mantén tildada la casilla para ahorrar clics al empezar un cómputo nuevo.'],
+          planB: 'Destíldala solo si prefieres partir de una planilla completamente en blanco e ir agregando cada fila manualmente.'
+        }
+      };
+
+      /* Notas breves opcionales que se despliegan debajo de los campos principales cuando el usuario activa el interruptor */
+      const INLINE_HINTS = [
+        { selector: '#home-search', key: 'home-search', text: 'Filtra por Nº de contrato, nombre, cliente o ubicación. Prueba una palabra clave corta.' },
+        { selector: '#select-esmalte', key: 'esm-color', text: 'Si no está definido el color, deja Gris estándar. Cambiarlo restablece el rendimiento a 10 m²/L.' },
+        { selector: '#input-rendimiento', key: 'esm-rendimiento', text: 'Estándar FAE: 10 m²/L (margen real). Baja a 8,5–9 m²/L si hay mucha merma o soplete en exterior.', container: '.bg-slate-50' },
+        { selector: '#esmalte-scope-banner', key: 'esm-scope', text: 'Confirma arriba si Largueros están incluidos o excluidos antes de pedir latas.' },
+        { selector: '#db-search', key: 'db-search', text: 'Escribe perfil (ej: UPN 200), sección en mm (ej: 500) o marca (ej: Duracril).' },
+        { selector: '#proj-form-code', key: 'mod-code', text: 'Ej: CT-2026-017. Sin contrato cerrado usa PRES-2026-01.' },
+        { selector: '#proj-form-date', key: 'mod-date', text: 'Por defecto se asigna hoy. Ajusta si corresponde a otra revisión.' },
+        { selector: '#proj-form-name', key: 'mod-name', text: 'Usa tipo + medida o etapa (ej: Nave 30x40m - Etapa 1) para hallarla fácil.' },
+        { selector: '#proj-form-client', key: 'mod-client', text: 'Razón social o "Cliente a definir" si es cálculo interno.' },
+        { selector: '#proj-form-location', key: 'mod-location', text: 'Opcional. Localidad/parque industrial o "En planta FAE".' },
+        { selector: '#proj-form-manager', key: 'mod-manager', text: 'Quien revisa el cómputo (se imprime en el encabezado PDF).' }
+      ];
+
+      const DRAWER_CATEGORIES = [
+        { id: 'context', label: 'Vista actual' },
+        { id: 'all', label: 'Todo' },
+        { id: 'Encabezado', label: 'Encabezado' },
+        { id: 'Cartera de Obras', label: 'Obras' },
+        { id: 'KPIs', label: 'KPIs' },
+        { id: 'Planilla', label: 'Planilla (1–4)' },
+        { id: '5. Esmalte', label: '5. Esmalte' },
+        { id: 'Resumen', label: 'Resumen' },
+        { id: 'Base de Datos', label: 'Base Datos' },
+        { id: 'Nueva / Editar Obra', label: 'Modal Obra' }
+      ];
+
+      let prefs = { inlineHints: false };
+      let drawerCat = 'context';
+      let pinnedBtn = null;
+      let activeBtn = null;
+      let hoverTimer = null;
+      let hideTimer = null;
+
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(HELP_PREFS_KEY);
+          if (raw) prefs = { ...prefs, ...JSON.parse(raw) };
+        } catch (e) {}
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(HELP_PREFS_KEY, JSON.stringify(prefs));
+        } catch (e) {}
+      }
+
+      function applyInlineHintsPref() {
+        document.body.classList.toggle('fae-inline-hints-on', Boolean(prefs.inlineHints));
+        const toggle = document.getElementById('fae-inline-hints-toggle');
+        if (toggle) toggle.checked = Boolean(prefs.inlineHints);
+      }
+
+      function injectInlineHints() {
+        INLINE_HINTS.forEach(item => {
+          const target = document.querySelector(item.selector);
+          if (!target || target.dataset.faeHintInjected === '1') return;
+          target.dataset.faeHintInjected = '1';
+          const p = document.createElement('p');
+          p.className = 'fae-inline-hint';
+          p.textContent = '💡 ' + item.text;
+          if (item.container) {
+            const box = target.closest(item.container);
+            if (box) { box.appendChild(p); return; }
+          }
+          if (item.selector === '#home-search' || item.selector === '#db-search') {
+            const outer = target.parentElement && target.parentElement.parentElement;
+            if (outer) { outer.appendChild(p); return; }
+          }
+          if (item.selector === '#esmalte-scope-banner') {
+            const outer = target.parentElement && target.parentElement.parentElement;
+            if (outer) { outer.appendChild(p); return; }
+          }
+          target.insertAdjacentElement('afterend', p);
+        });
+      }
+
+      /* Construye el botón ? compacto para vistas generadas dinámicamente */
+      function makeHelpBtn(key, dark = false) {
+        const info = HELP_DATA[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fae-help-btn' + (dark ? ' fae-help-btn--dark' : '');
+        btn.dataset.help = key;
+        btn.setAttribute('aria-label', info ? `Ayuda sobre ${info.title}` : 'Ayuda');
+        btn.textContent = '?';
+        return btn;
+      }
+
+      function attachOnce(el, key, dark = false, mode = 'append') {
+        if (!el || el.dataset.faeHelpAttached === '1') return;
+        el.dataset.faeHelpAttached = '1';
+        const btn = makeHelpBtn(key, dark);
+        if (mode === 'inline-gap') {
+          const wrap = document.createElement('span');
+          wrap.className = 'inline-flex items-center gap-1';
+          while (el.firstChild) wrap.appendChild(el.firstChild);
+          wrap.appendChild(btn);
+          el.appendChild(wrap);
+        } else {
+          btn.style.marginLeft = '5px';
+          el.appendChild(btn);
+        }
+      }
+
+      /* Enhancer ligero para contenido HTML dinámico (Tarjetas Home, Resumen, Base de Datos) */
+      function enhanceDynamicHelp() {
+        // 1. Tarjetas de Obras (Home)
+        const homeGrid = document.getElementById('home-projects-grid');
+        if (homeGrid) {
+          homeGrid.querySelectorAll('.grid.grid-cols-3').forEach(metrics => {
+            const cols = metrics.children;
+            if (cols[0]) {
+              const lbl = cols[0].firstElementChild;
+              if (lbl) attachOnce(lbl, 'home-card-sup', false, 'inline-gap');
+            }
+            if (cols[1]) {
+              const lbl = cols[1].firstElementChild;
+              if (lbl) attachOnce(lbl, 'home-card-litros', false, 'inline-gap');
+            }
+            if (cols[2]) {
+              const lbl = cols[2].firstElementChild;
+              if (lbl) attachOnce(lbl, 'home-card-latas', false, 'inline-gap');
+            }
+          });
+        }
+
+        // 2. Pestaña Resumen Consolidado
+        const resumen = document.getElementById('resumen-content');
+        if (resumen) {
+          const cards = resumen.children;
+          if (cards[0]) {
+            const hdr = cards[0].querySelector('.bg-fae-dark span.uppercase');
+            if (hdr) attachOnce(hdr, 'res-card-esmalte', true);
+            const ths = cards[0].querySelectorAll('thead th');
+            ['res-col-esquema', 'res-col-sup', 'res-col-litros', 'res-col-latas', 'res-col-pedir'].forEach((k, i) => {
+              if (ths[i]) attachOnce(ths[i], k, false, 'inline-gap');
+            });
+          }
+          if (cards[1]) {
+            const hdr = cards[1].querySelector('.bg-fae-dark span.uppercase');
+            if (hdr) attachOnce(hdr, 'res-card-rubros', true);
+            const ths = cards[1].querySelectorAll('thead th');
+            ['res-col-rubro', 'res-col-estado', 'res-col-sup1m', 'res-col-supnm'].forEach((k, i) => {
+              if (ths[i]) attachOnce(ths[i], k, false, 'inline-gap');
+            });
+          }
+          if (cards[2]) {
+            const hdr = cards[2].querySelector('.bg-fae-dark span.uppercase');
+            if (hdr) attachOnce(hdr, 'res-card-secciones', true);
+          }
+          if (cards[3]) {
+            const hdr = cards[3].querySelector('.bg-fae-dark span.uppercase');
+            if (hdr) attachOnce(hdr, 'res-card-perfiles', true);
+          }
+        }
+
+        // 3. Pestaña Base de Datos Técnica
+        const db = document.getElementById('db-tables-container');
+        if (db) {
+          db.querySelectorAll('.border.border-slate-200.rounded-xl').forEach(card => {
+            const darkBar = card.querySelector('.bg-fae-dark');
+            if (!darkBar) return;
+            const titleEl = darkBar.querySelector('span.uppercase') || darkBar;
+            const titleTxt = (titleEl.textContent || '').toUpperCase();
+
+            if (titleTxt.includes('PERFILES UPN') || titleTxt.includes('PERFILES IPN') || titleTxt.includes('PERFILES C') || titleTxt.includes('PERFILES Z')) {
+              attachOnce(titleEl, 'db-tbl-perfiles', true);
+              card.querySelectorAll('thead th').forEach(th => {
+                const t = (th.textContent || '').toLowerCase();
+                if (t.includes('designaci')) attachOnce(th, 'db-col-desig', false, 'inline-gap');
+                else if (t.includes('m² x ml')) attachOnce(th, 'db-col-m2ml', false, 'inline-gap');
+                else if (t.startsWith('h (')) attachOnce(th, 'db-col-h', false, 'inline-gap');
+                else if (t.startsWith('b (')) attachOnce(th, 'db-col-b', false, 'inline-gap');
+                else if (t.includes('tw')) attachOnce(th, 'db-col-twtf', false, 'inline-gap');
+                else if (t.includes('dt')) attachOnce(th, 'db-col-dt', false, 'inline-gap');
+                else if (t.includes('área')) attachOnce(th, 'db-col-area', false, 'inline-gap');
+                else if (t.includes('peso')) attachOnce(th, 'db-col-peso', false, 'inline-gap');
+              });
+            } else if (titleTxt.includes('SECCIÓN ALMA') || titleTxt.includes('SECCIÓN ALA')) {
+              attachOnce(titleEl, 'db-tbl-secciones', true);
+              card.querySelectorAll('thead th').forEach(th => {
+                const t = (th.textContent || '').toLowerCase();
+                if (t.includes('sección')) attachOnce(th, 'db-col-sec-mm', false, 'inline-gap');
+                else if (t.includes('2 caras')) attachOnce(th, 'db-col-sec-m2', false, 'inline-gap');
+              });
+            } else if (titleTxt.includes('CATÁLOGO DE ESMALTES')) {
+              attachOnce(titleEl, 'db-tbl-esmaltes', true);
+              card.querySelectorAll('thead th').forEach(th => {
+                const t = (th.textContent || '').toLowerCase();
+                if (t.includes('línea')) attachOnce(th, 'db-col-esm-linea', false, 'inline-gap');
+                else if (t.includes('color')) attachOnce(th, 'db-col-esm-color', false, 'inline-gap');
+                else if (t.includes('cálculo')) attachOnce(th, 'db-col-esm-fae', false, 'inline-gap');
+                else if (t.includes('proveedor')) attachOnce(th, 'db-col-esm-prov', false, 'inline-gap');
+              });
+            }
+          });
+        }
+      }
+
+      /* Renderizado del contenido HTML de una nota (Explicación + Paso a paso + Plan B) */
+      function renderHelpBodyHtml(info) {
+        const stepsHtml = (info.steps || []).map((s, idx) =>
+          `<li class="flex gap-2 items-start">
+            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-700 font-extrabold text-[9.5px] flex-shrink-0 mt-0.5">${idx + 1}</span>
+            <span class="text-slate-700 leading-snug">${esc(s)}</span>
+          </li>`
+        ).join('');
+
+        return `
+          <div class="bg-slate-50 border border-slate-200 border-l-2 border-l-fae-orange rounded-lg p-2.5">
+            <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-fae-orange mb-0.5">¿Qué es y para qué sirve?</div>
+            <p class="text-slate-700 leading-snug">${esc(info.what)}</p>
+          </div>
+          <div>
+            <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Paso a paso</div>
+            <ol class="space-y-1">${stepsHtml}</ol>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+            <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-700 mb-0.5">Plan B · Si no tienes el dato o hay dudas</div>
+            <p class="text-emerald-950 leading-snug">${esc(info.planB)}</p>
+          </div>
+        `;
+      }
+
+      /* Popover inteligente con reposicionamiento respecto al viewport */
+      const popover = document.getElementById('fae-help-popover');
+      const popBackdrop = document.getElementById('fae-help-popover-backdrop');
+      const popCat = document.getElementById('fae-help-pop-cat');
+      const popTitle = document.getElementById('fae-help-pop-title');
+      const popPin = document.getElementById('fae-help-pop-pin');
+      const popBody = document.getElementById('fae-help-pop-body');
+
+      function positionPopover(btn) {
+        if (window.innerWidth < 640) {
+          popover.style.top = '';
+          popover.style.left = '';
+          return;
+        }
+        const rect = btn.getBoundingClientRect();
+        const pad = 12;
+        const popW = Math.min(340, window.innerWidth - pad * 2);
+        popover.style.width = popW + 'px';
+
+        // Medición real tras mostrarse
+        const popH = popover.offsetHeight || 280;
+        let top = rect.bottom + 8;
+        let left = rect.left - popW / 2 + rect.width / 2;
+
+        // Si no entra abajo, ubicarlo arriba
+        if (top + popH > window.innerHeight - pad) {
+          const above = rect.top - popH - 8;
+          top = above >= pad ? above : Math.max(pad, window.innerHeight - popH - pad);
+        }
+        // Evitar recorte lateral
+        if (left < pad) left = pad;
+        if (left + popW > window.innerWidth - pad) left = window.innerWidth - popW - pad;
+
+        popover.style.top = `${Math.round(top)}px`;
+        popover.style.left = `${Math.round(left)}px`;
+      }
+
+      function openPopover(btn, pin = false) {
+        const key = btn.dataset.help;
+        const info = HELP_DATA[key];
+        if (!info) return;
+
+        if (activeBtn && activeBtn !== btn) activeBtn.classList.remove('is-active');
+        activeBtn = btn;
+        activeBtn.classList.add('is-active');
+        if (pin) pinnedBtn = btn;
+
+        popCat.textContent = info.cat;
+        popTitle.textContent = info.title;
+        popPin.classList.toggle('hidden', !pinnedBtn);
+        popBody.innerHTML = renderHelpBodyHtml(info);
+
+        popover.classList.add('is-open');
+        if (window.innerWidth < 640) popBackdrop.classList.add('is-open');
+        positionPopover(btn);
+      }
+
+      function closePopover() {
+        clearTimeout(hoverTimer);
+        clearTimeout(hideTimer);
+        popover.classList.remove('is-open');
+        popBackdrop.classList.remove('is-open');
+        if (activeBtn) activeBtn.classList.remove('is-active');
+        activeBtn = null;
+        pinnedBtn = null;
+      }
+
+      /* Detección de qué categorías corresponden a la pantalla actual */
+      function getContextCategories() {
+        const modal = document.getElementById('modal-project');
+        if (modal && !modal.classList.contains('hidden')) {
+          return ['Nueva / Editar Obra'];
+        }
+        if (typeof appState !== 'undefined') {
+          if (appState.currentView === 'home') return ['Cartera de Obras', 'Encabezado'];
+          if (appState.activeTab === 'resumen') return ['Resumen', 'KPIs'];
+          if (appState.activeTab === 'database') return ['Base de Datos'];
+          return ['KPIs', '1. Largueros', '2. Perfiles Normalizados', '3. Alma', '4. Alas', '5. Esmalte'];
+        }
+        return ['KPIs', '1. Largueros', '2. Perfiles Normalizados', '3. Alma', '4. Alas', '5. Esmalte'];
+      }
+
+      function matchesDrawerCategory(catName) {
+        if (drawerCat === 'all') return true;
+        if (drawerCat === 'context') return getContextCategories().includes(catName);
+        if (drawerCat === 'Planilla') {
+          return ['1. Largueros', '2. Perfiles Normalizados', '3. Alma', '4. Alas'].includes(catName);
+        }
+        return catName === drawerCat;
+      }
+
+      /* Panel lateral de guía completa */
+      const drawer = document.getElementById('fae-help-drawer');
+      const drawerBackdrop = document.getElementById('fae-help-drawer-backdrop');
+      const drawerSearch = document.getElementById('fae-help-drawer-search');
+      const drawerPills = document.getElementById('fae-help-drawer-pills');
+      const drawerList = document.getElementById('fae-help-drawer-list');
+
+      function renderDrawerPills() {
+        drawerPills.innerHTML = DRAWER_CATEGORIES.map(c => {
+          const active = drawerCat === c.id;
+          return `<button type="button" data-dcat="${esc(c.id)}" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition ${
+            active
+              ? 'bg-fae-orange text-white shadow-sm'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }">${esc(c.label)}</button>`;
+        }).join('');
+      }
+
+      function renderDrawerList() {
+        const q = (drawerSearch.value || '').toLowerCase().trim();
+        const showFormulas = !q && ['all', 'context', 'Planilla', '5. Esmalte'].includes(drawerCat);
+
+        let html = '';
+        if (showFormulas) {
+          html += `
+            <div class="bg-fae-dark text-white rounded-xl p-3.5 border-l-4 border-l-fae-orange space-y-1.5 text-[11px]">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-fae-orange">Fórmulas y Criterios Clave FAE</div>
+              <div><strong class="text-white">Perfiles (Tablas 1 y 2):</strong> <span class="font-mono text-slate-300">(m² x ml) × Long. × Cant.</span></div>
+              <div><strong class="text-white">Alma y Alas (Tablas 3 y 4):</strong> <span class="font-mono text-slate-300">((mm × 2) / 1000) + 0,032</span></div>
+              <div><strong class="text-white">Consumo (L):</strong> <span class="font-mono text-slate-300">m² totales ÷ Rendimiento (10 m²/L)</span></div>
+              <div><strong class="text-white">Latas 20 L:</strong> <span class="font-mono text-slate-300">Litros ÷ 20</span> (pedir entero superior)</div>
+              <div class="text-[10px] text-slate-300 pt-1 border-t border-slate-700">
+                • Vigas/columnas doble T llevan <strong class="text-white">2 alas</strong> por cada alma.<br/>
+                • <strong class="text-white">Largueros</strong> vienen excluidos por defecto (galvanizados).
+              </div>
+            </div>
+          `;
+        }
+
+        const entries = Object.entries(HELP_DATA).filter(([, info]) => {
+          if (!q && !matchesDrawerCategory(info.cat)) return false;
+          if (!q) return true;
+          const haystack = [info.cat, info.title, info.what, ...(info.steps || []), info.planB].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (entries.length === 0) {
+          html += `<div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">
+            No encontramos notas que coincidan con "<strong>${esc(q)}</strong>". Prueba con términos como <em>alas, largueros, rendimiento, latas</em> o <em>UPN</em>.
+          </div>`;
+        } else {
+          // Agrupado por categoría manteniendo orden natural
+          const grouped = {};
+          entries.forEach(([key, info]) => {
+            if (!grouped[info.cat]) grouped[info.cat] = [];
+            grouped[info.cat].push({ key, info });
+          });
+
+          Object.entries(grouped).forEach(([cat, items]) => {
+            html += `<div class="pt-1">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1 mb-1.5">${esc(cat)} (${items.length})</div>
+              <div class="space-y-2">
+                ${items.map(({ info }) => `
+                  <details ${q ? 'open' : ''} class="group bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <summary class="cursor-pointer px-3 py-2.5 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800 hover:bg-slate-50 select-none list-none">
+                      <span>${esc(info.title)}</span>
+                      <span class="text-fae-orange text-[11px] font-bold transition-transform group-open:rotate-180">▾</span>
+                    </summary>
+                    <div class="px-3 pb-3 pt-1.5 border-t border-slate-100 space-y-2 text-[11.5px]">
+                      ${renderHelpBodyHtml(info)}
+                    </div>
+                  </details>
+                `).join('')}
+              </div>
+            </div>`;
+          });
+        }
+
+        drawerList.innerHTML = html;
+      }
+
+      function openDrawer(defaultCat = 'context') {
+        closePopover();
+        drawerCat = defaultCat;
+        renderDrawerPills();
+        renderDrawerList();
+        drawer.classList.add('is-open');
+        drawerBackdrop.classList.add('is-open');
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('is-open');
+        drawerBackdrop.classList.remove('is-open');
+      }
+
+      /* Eventos delegados: funcionan para todos los íconos ? actuales y futuros */
+      function bindEvents() {
+        // Clic / tap en cualquier botón ?
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('.fae-help-btn');
+          if (btn) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (pinnedBtn === btn && popover.classList.contains('is-open')) {
+              closePopover();
+            } else {
+              openPopover(btn, true);
+            }
+            return;
+          }
+          // Clic fuera del popover lo cierra
+          if (popover.classList.contains('is-open') && !e.target.closest('#fae-help-popover')) {
+            closePopover();
+          }
+        }, true);
+
+        // Hover en desktop (mouse) con retraso suave para poder mover el cursor al popover
+        document.addEventListener('pointerenter', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          const btn = e.target.closest && e.target.closest('.fae-help-btn');
+          if (!btn || pinnedBtn) return;
+          clearTimeout(hideTimer);
+          clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(() => openPopover(btn, false), 140);
+        }, true);
+
+        document.addEventListener('pointerleave', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          const btn = e.target.closest && e.target.closest('.fae-help-btn');
+          if (!btn || pinnedBtn) return;
+          clearTimeout(hoverTimer);
+          hideTimer = setTimeout(() => {
+            if (!pinnedBtn && !popover.matches(':hover')) closePopover();
+          }, 220);
+        }, true);
+
+        popover.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+        popover.addEventListener('pointerleave', () => {
+          if (!pinnedBtn) hideTimer = setTimeout(closePopover, 160);
+        });
+
+        document.getElementById('fae-help-pop-close').addEventListener('click', closePopover);
+        popBackdrop.addEventListener('click', closePopover);
+        document.getElementById('fae-help-pop-open-drawer').addEventListener('click', () => openDrawer('context'));
+
+        document.getElementById('fae-help-fab').addEventListener('click', () => openDrawer('context'));
+        document.getElementById('fae-help-drawer-close').addEventListener('click', closeDrawer);
+        drawerBackdrop.addEventListener('click', closeDrawer);
+
+        drawerSearch.addEventListener('input', renderDrawerList);
+        drawerPills.addEventListener('click', (e) => {
+          const pill = e.target.closest('[data-dcat]');
+          if (!pill) return;
+          drawerCat = pill.dataset.dcat;
+          renderDrawerPills();
+          renderDrawerList();
+        });
+
+        document.getElementById('fae-inline-hints-toggle').addEventListener('change', (e) => {
+          prefs.inlineHints = Boolean(e.target.checked);
+          savePrefs();
+          applyInlineHintsPref();
+        });
+
+        // Tecla Escape cierra popover, drawer y modal de confirmación
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          if (popover.classList.contains('is-open')) { closePopover(); return; }
+          if (drawer.classList.contains('is-open')) { closeDrawer(); return; }
+          const cm = document.getElementById('fae-confirm-modal');
+          if (cm && !cm.classList.contains('hidden')) {
+            cm.classList.add('hidden');
+            cm.classList.remove('flex');
+          }
+        });
+
+        // Reposiciona si se hace scroll o resize mientras el popover está abierto
+        window.addEventListener('resize', () => {
+          if (popover.classList.contains('is-open') && activeBtn) positionPopover(activeBtn);
+        });
+        window.addEventListener('scroll', () => {
+          if (popover.classList.contains('is-open') && activeBtn && window.innerWidth >= 640) {
+            positionPopover(activeBtn);
+          }
+        }, true);
+      }
+
+      /* Observador eficiente (agrupado por frame) para enriquecer tablas y tarjetas dinámicas */
+      function watchDynamicContainers() {
+        let scheduled = false;
+        const schedule = () => {
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(() => {
+            scheduled = false;
+            enhanceDynamicHelp();
+          });
+        };
+        const observer = new MutationObserver(schedule);
+        ['home-projects-grid', 'resumen-content', 'db-tables-container'].forEach(id => {
+          const node = document.getElementById(id);
+          if (node) observer.observe(node, { childList: true });
+        });
+      }
+
+      function init() {
+        loadPrefs();
+        applyInlineHintsPref();
+        injectInlineHints();
+        enhanceDynamicHelp();
+        bindEvents();
+        watchDynamicContainers();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
   </script>
 </body>
 </html>
