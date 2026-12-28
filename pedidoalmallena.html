@@ -3428,4 +3428,1016 @@
           titulo: 'Subtotal Largueros',
           que: 'Suma los kg y barras de 12 m de todas las filas de la tabla de Largueros (puede mezclar distintos perfiles).',
           pasos: [
-            'Usalo para chequear el
+            'Usalo para chequear el peso global de correas de cubierta y cerramientos.',
+            'Para pedir cada perfil por separado y redondeado a barras enteras, revisá "Resumen Consolidado Compra".'
+          ],
+          planB: 'Si el subtotal te da 0,00, confirmá que cada fila tenga perfil elegido, longitud (m) y cantidad mayores a cero.'
+        },
+
+        /* ==================== 2. ALMA ==================== */
+        'alma-sector': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Sector — Alma',
+          que: 'Indica a qué tipo de elemento estructural pertenece la chapa del alma (VIGA, COLUMNA o MÉNSULA).',
+          pasos: [
+            'Elegí la opción correspondiente del desplegable.',
+            'También podés crear filas rápidas usando los botones "+ Viga" o "+ Columna" arriba a la derecha.'
+          ],
+          planB: 'Si estás cargando un refuerzo o tramo especial que no es viga ni columna estándar, seleccioná "MÉNSULA" y aclaralo en la columna "Posición".'
+        },
+        'alma-posicion': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Posición — Alma',
+          que: 'Es la marca o código de pieza del plano de fabricación (por ejemplo: AV-01 para alma de viga, AC-01 para alma de columna).',
+          pasos: [
+            'Copiá la identificación del plano de despiece o pórtico.',
+            'Separá en filas distintas cada marca que cambie de ancho, espesor o longitud.'
+          ],
+          planB: 'Si todavía no hay planos de taller, dejalo vacío o usá códigos correlativos (V-1, C-1). No altera el cálculo.'
+        },
+        'alma-long': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Long. (m) — Alma',
+          que: 'Largo de cada tira/alma individual expresado en metros (con decimales usando punto, ej. 7.50).',
+          pasos: [
+            'Tomá la longitud real del tramo de alma de la viga o fuste de columna.',
+            'Si la viga es de sección variable, cargá tramos o usá el largo desarrollado según plano.'
+          ],
+          planB: 'Si faltan detalles de encuentros, usá la longitud eje a eje (ej. luz de media nave o altura de columna) como primera aproximación.'
+        },
+        'alma-cant': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Cantidad — Alma',
+          que: 'Cantidad de almas iguales (misma sección, espesor y longitud) que lleva la obra.',
+          pasos: [
+            'Contá cuántos pórticos iguales hay y multiplicá por las vigas o columnas de cada pórtico.',
+            'Verificá si las columnas de los hastiales llevan otra sección antes de sumarlas acá.'
+          ],
+          planB: 'Acordate: cada viga o columna doble T lleva 1 sola alma (a diferencia de las alas, que son 2 por elemento).'
+        },
+        'alma-seccion': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Sección (mm) — Alma',
+          que: 'Altura o ancho de corte de la lonja del alma en milímetros (de 100 a 1500 mm). Define cuántas lonjas entran en una chapa de 6.00 × 1.50 m.',
+          pasos: [
+            'Elegí la altura del alma según el cálculo estructural.',
+            'Si el alma es variable (ej. de 400 mm a 600 mm), usá la altura promedio o dividí en dos tramos.'
+          ],
+          planB: 'Si la medida exacta no figura (ej. 480 mm), redondeá hacia el escalón superior (500 mm) para no quedarte corto de chapa en corte.'
+        },
+        'alma-espesor': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Espesor (mm) — Alma',
+          que: 'Espesor nominal de la chapa doble decapada del alma (en mm y pulgadas). De acá sale automáticamente el peso en kg/m².',
+          pasos: [
+            'Verificá el espesor en el plano (típicos en almas: 3.17, 4.76, 6.35 o 7.94 mm).',
+            'En el Resumen Consolidado se agrupan automáticamente todas las almas y alas del mismo espesor.'
+          ],
+          planB: 'Si todavía no está definido el cálculo final, consultá con Ingeniería el espesor mínimo por esbeltez o usá 4.76 mm (3/16") / 6.35 mm (1/4") como referencia preliminar.'
+        },
+        'alma-kgm2': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'kg/m² [Automático]',
+          que: 'Peso superficial del acero para el espesor seleccionado (en kilogramos por metro cuadrado).',
+          pasos: [
+            'Se completa solo al elegir el espesor de chapa en la columna "Espesor (mm)".',
+            'Podés consultar toda la escala de equivalencias mm / pulgadas en la pestaña "Base de Datos Perfiles y Chapas".'
+          ],
+          planB: 'Si muestra 0,00 es porque todavía no seleccionaste un espesor en el desplegable de esta fila.'
+        },
+        'alma-kg': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Peso Alma (kg) [Automático]',
+          que: 'Peso teórico en kg de las almas cargadas en la fila: Long. (m) × Cantidad × (Sección ÷ 1000) × kg/m².',
+          pasos: [
+            'Se recalcula al instante ante cualquier cambio en longitud, cantidad, sección o espesor.',
+            'Suma al indicador "Alma + Alas (DD)" y al "Acero Total Obra".'
+          ],
+          planB: 'Si da 0,00 revisá que no te haya quedado ningún campo vacío o en cero en esa fila.'
+        },
+        'alma-chapas': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Chapas DD — Alma [Automático]',
+          que: 'Cantidad teórica de chapas doble decapadas de 6.00 × 1.50 m necesarias: (Long. × Cantidad) ÷ ml que rinde 1 chapa según esa sección.',
+          pasos: [
+            'El cálculo considera el corte longitudinal en lonjas sobre el ancho de 1.50 m.',
+            'Para comprar por espesor entero, mirá "Resumen Consolidado Compra".'
+          ],
+          planB: 'Tené presente el despunte o kerf de corte (plasma/oxicorte/guillotina): si el número queda muy justo con el entero, conviene pedir 1 chapa extra de resguardo.'
+        },
+        'alma-subtotal': {
+          grupo: '2. Alma (Vigas y Columnas)',
+          titulo: 'Subtotal Alma',
+          que: 'Suma el peso total (kg) y las chapas DD de 6.00 × 1.50 m consumidas por todas las filas de la tabla de Alma.',
+          pasos: [
+            'Usalo para controlar la incidencia de las almas sobre el total de la estructura principal.'
+          ],
+          planB: 'Puede mezclar distintos espesores; nunca compres desde este subtotal sin revisar antes el desglose por espesor en el Resumen.'
+        },
+
+        /* ==================== 3. ALAS ==================== */
+        'alas-sector': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Sector — Alas',
+          que: 'Indica si la chapa de ala corresponde a VIGA, COLUMNA o MÉNSULA.',
+          pasos: [
+            'Elegí la opción correspondiente en el desplegable o usá los botones "+ Viga" / "+ Columna".',
+            'Mantené el mismo criterio de sectores que cargaste en la tabla 2 (Alma).'
+          ],
+          planB: 'Si el ala superior e inferior tienen distinto espesor o ancho, cargalas en dos filas separadas e indicalo en "Posición" (ej. ALV-SUP, ALV-INF).'
+        },
+        'alas-posicion': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Posición — Alas',
+          que: 'Código o marca de pieza del ala en el plano (ej. ALV-01 para ala de viga, ALC-01 para ala de columna).',
+          pasos: [
+            'Copiá la marca exacta del despiece o usá nombres descriptivos para taller.',
+            'Diferenciá tramos reforzados (empalmes o nudos) en filas aparte.'
+          ],
+          planB: 'Si aún no tenés codificación de taller, podés dejarla vacía o numerar correlativamente; no afecta el cálculo.'
+        },
+        'alas-long': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Long. (m) — Alas',
+          que: 'Largo de cada platabanda/ala en metros (con decimales usando punto, ej. 12.00).',
+          pasos: [
+            'En vigas inclinadas, recordá usar el largo inclinado real (no solo la proyección horizontal).'
+          ],
+          planB: 'Si no tenés la cota final, usá el mismo largo que pusiste para el alma de ese mismo elemento.'
+        },
+        'alas-cant': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Cantidad — Alas',
+          que: 'Número total de platabandas/alas iguales en esta fila.',
+          pasos: [
+            'Recordá: cada perfil doble T armado lleva 2 alas (superior + inferior, o exterior + interior).',
+            'Multiplicá la cantidad de vigas o columnas × 2 si ambas alas son idénticas.'
+          ],
+          planB: 'Si pusiste la misma cantidad que en Alma por error, revisalo: normalmente Alas lleva el doble de cantidad que Alma.'
+        },
+        'alas-seccion': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Sección (mm) — Alas',
+          que: 'Ancho de corte de la platabanda/ala en milímetros (ej. 150, 200, 250 mm). Determina cuántas lonjas salen de una chapa de 1.50 m de ancho.',
+          pasos: [
+            'Cargá el ancho nominal del ala según el plano de cálculo.',
+            'Si la medida no está exacta, elegí el escalón inmediato superior.'
+          ],
+          planB: 'Asegurate de verificar que quepa bien la soldadura entre alma y ala y que coincida con las platabandas de empalme.'
+        },
+        'alas-espesor': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Espesor (mm) — Alas',
+          que: 'Espesor de la chapa gruesa usada para las alas (en mm y pulgadas). Define automáticamente el peso en kg/m².',
+          pasos: [
+            'Seleccioná el espesor indicado en el plano (usuales en alas: 6.35, 7.94, 9.52, 12.7 o 15.88 mm).',
+            'Las alas del mismo espesor que las almas se suman juntas en el Resumen de Compra.'
+          ],
+          planB: 'Si hay dudas entre dos espesores comerciales (ej. 8 mm vs 7.94 mm / 5/16"), elegí el más cercano disponible en tabla y aclaralo al proveedor.'
+        },
+        'alas-kgm2': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'kg/m² [Automático]',
+          que: 'Peso por metro cuadrado correspondiente al espesor de chapa elegido.',
+          pasos: [
+            'Es un dato informativo de solo lectura que alimenta la fórmula del peso total de la fila.'
+          ],
+          planB: 'Si aparece 0,00, seleccioná primero un espesor en el desplegable.'
+        },
+        'alas-kg': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Peso Alas (kg) [Automático]',
+          que: 'Peso teórico total de esta fila: Long. (m) × Cantidad × (Sección ÷ 1000) × kg/m².',
+          pasos: [
+            'Usalo para comprobar el peso combinado de pórticos junto con la tabla de Alma.'
+          ],
+          planB: 'Recordá que placas base, cartelas, chapas de unión y rigidizadores no están incluidos en esta tabla y se computan aparte.'
+        },
+        'alas-chapas': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Chapas DD — Alas [Automático]',
+          que: 'Cantidad teórica de chapas doble decapadas de 6.00 × 1.50 m requeridas para cortar estas alas.',
+          pasos: [
+            'Se obtiene dividiendo (Long. × Cantidad) por los metros lineales que rinde cada chapa para ese ancho.'
+          ],
+          planB: 'Verificá siempre la cantidad redondeada hacia arriba por espesor en "Resumen Consolidado Compra".'
+        },
+        'alas-subtotal': {
+          grupo: '3. Alas (Vigas y Columnas)',
+          titulo: 'Subtotal Alas',
+          que: 'Suma los kg y la cantidad teórica de chapas DD de todas las filas cargadas en la tabla de Alas.',
+          pasos: [
+            'Revisá este subtotal junto con el de Alma para evaluar el paquete total de corte en chapa gruesa.'
+          ],
+          planB: 'Si está en 0,00 verificá que hayas cargado longitud, cantidad, sección y espesor en al menos una fila.'
+        },
+
+        /* ==================== 4. ZINGUERÍA ==================== */
+        'zing-sector': {
+          grupo: '4. Zinguería',
+          titulo: 'Sector — Zinguería',
+          que: 'Identifica la pieza de zinguería o babetaría (ej. CANALETAS, BABETAS, CABALLETE, CUMBRERA, ESQUINEROS).',
+          pasos: [
+            'Separá cada elemento con distinto desarrollo o tipo de chapa en una fila propia.'
+          ],
+          planB: 'Si no tenés todavía el detalle exacto, empezá con las 3 filas estándar: CANALETAS, BABETAS y CABALLETE.'
+        },
+        'zing-posicion': {
+          grupo: '4. Zinguería',
+          titulo: 'Posición — Zinguería',
+          que: 'Código o marca de la pieza plegada según el detalle de zinguería (ej. Z-01, Z-02).',
+          pasos: [
+            'Usalo para vincular la planilla con los croquis de plegado enviados al zinguero.'
+          ],
+          planB: 'Si aún no hay croquis codificados, podés dejarlo vacío; no afecta el cómputo de chapas.'
+        },
+        'zing-tipo': {
+          grupo: '4. Zinguería',
+          titulo: 'Tipo de Chapa Lisa',
+          que: 'Define la terminación de la chapa lisa estándar de 1.20 × 2.40 m (galvanizada, color o negra).',
+          pasos: [
+            'Elegí la opción que combine con la cubierta o cerramiento de la obra.',
+            'El Resumen Consolidado agrupa las chapas lisas según este tipo.'
+          ],
+          planB: 'Si el cliente no eligió color todavía, cargá "Chapa lisa galvanizada" o "Chapa lisa color" como referencia preliminar y confirmá antes de comprar.'
+        },
+        'zing-long': {
+          grupo: '4. Zinguería',
+          titulo: 'Long. (ml) — Zinguería',
+          que: 'Metros lineales totales de esa pieza de zinguería (sumando ambos laterales, frente, contrafrente o largo de cumbrera).',
+          pasos: [
+            'Acordate de sumar los solapes entre tramos (aprox. 5% a 10% adicional según largo de plegado).'
+          ],
+          planB: 'Si no tenés despiece de plegados, usá las medidas exteriores del techo: canaletas ≈ 2 × largo nave; caballete ≈ 1 × largo nave.'
+        },
+        'zing-area': {
+          grupo: '4. Zinguería',
+          titulo: 'm² / Chapa [Automático]',
+          que: 'Superficie de una chapa lisa comercial estándar de 1.20 × 2.40 m (2,88 m²).',
+          pasos: [
+            'Se muestra automáticamente al seleccionar el tipo de chapa lisa.'
+          ],
+          planB: 'Si tu proveedor trabaja chapa lisa de 1.00 × 2.00 m o bobina continua, ajustá el pedido manualmente al exportar.'
+        },
+        'zing-desarrollo': {
+          grupo: '4. Zinguería',
+          titulo: 'Desarrollo',
+          que: 'Ancho total desplegado (suma de todos los lados + pestañas antes de plegar) expresado en cm. Define cuántos ml rinde 1 chapa de 1.20 × 2.40 m.',
+          pasos: [
+            'Sumá cada ala/pliegue del croquis (ej. 5 + 15 + 15 + 15 = 50 cm).',
+            'Elegí el desarrollo correspondiente en el desplegable.'
+          ],
+          planB: 'Referencias rápidas si falta el detalle: babetas 25–30 cm, cumbrera/caballete 40–50 cm, canaletas medianas 45–60 cm.'
+        },
+        'zing-chapas': {
+          grupo: '4. Zinguería',
+          titulo: 'Chapas — Zinguería [Automático]',
+          que: 'Cantidad teórica de chapas lisas (1.20 × 2.40 m) necesarias: Long. (ml) ÷ ml que rinde 1 chapa para ese desarrollo.',
+          pasos: [
+            'Usá este valor para ver el consumo por línea de plegado.',
+            'Comprá mirando el entero redondeado por tipo en el Resumen Consolidado.'
+          ],
+          planB: 'Si da 0,00 verificá haber elegido tanto el desarrollo (cm) como una longitud mayor a cero.'
+        },
+        'zing-subtotal': {
+          grupo: '4. Zinguería',
+          titulo: 'Subtotal Zinguería',
+          que: 'Suma todas las chapas lisas de 1.20 × 2.40 m calculadas en la tabla de Zinguería.',
+          pasos: [
+            'Si combinás chapa galvanizada y chapa color, revisá el desglose separado en "Resumen Consolidado Compra".'
+          ],
+          planB: 'Recordá considerar tapas de canaleta, bajadas pluviales y sellador poliuretánico como ítems adicionales de compra.'
+        },
+
+        /* ==================== 5. CHAPA CUBIERTA / CENEFA ==================== */
+        'chapa-sector': {
+          grupo: '5. Chapa Cubierta / Cenefa',
+          titulo: 'Sector — Chapa Cubierta',
+          que: 'Especifica dónde va la chapa conformada (ej. CUBIERTA, CENEFA, LATERAL, FRENTE, TRASLÚCIDA).',
+          pasos: [
+            'Separá cada cara o tipo de terminación para que sea fácil de controlar en obra y en el listado de cortes.'
+          ],
+          planB: 'Si aún estás computando a nivel global, usá "CUBIERTA" para el techo y "CENEFA" o "CERRAMIENTO" para laterales.'
+        },
+        'chapa-pos': {
+          grupo: '5. Chapa Cubierta / Cenefa',
+          titulo: 'Pos. — Chapa Cubierta',
+          que: 'Código o marca breve para identificar ese paño de chapa (ej. CH-01, CH-02).',
+          pasos: [
+            'Asociá cada fila con el plano de techo o cerramiento.'
+          ],
+          planB: 'Si no usás códigos de paño, podés dejar este campo vacío o con un guión.'
+        },
+        'chapa-tipo': {
+          grupo: '5. Chapa Cubierta / Cenefa',
+          titulo: 'Tipo Chapa',
+          que: 'Perfil, terminación y calibre de la chapa de cubierta o cerramiento (T-101, Sinusoidal, Cincalum, Color, Traslúcida o Panel PUR).',
+          pasos: [
+            'Confirmá perfil (T-101 / T-90 / Sinusoidal) y calibre (C-25 o C-27) antes de pedir.',
+            'Separar traslúcidas en una fila propia ayuda a no mezclarlas con la aislación.'
+          ],
+          planB: 'Para naves industriales estándar se usa habitualmente T-101 Cincalum C-25 en techo y C-25/C-27 Color o Cincalum en laterales/cenefa.'
+        },
+        'chapa-m2': {
+          grupo: '5. Chapa Cubierta / Cenefa',
+          titulo: 'm² — Chapa Cubierta',
+          que: 'Superficie total en metros cuadrados de chapa requerida para esta fila.',
+          pasos: [
+            'Usá el ancho útil de la chapa y la longitud real de caída/faldón (incluyendo aleros).',
+            'En paneles o chapas largas a medida, recordá revisar el despiece de tiras con el proveedor.'
+          ],
+          planB: 'Recordá que los m² comerciales comprados pueden superar entre 3% y 8% el área neta por solapes laterales/longitudinales.'
+        },
+        'chapa-total': {
+          grupo: '5. Chapa Cubierta / Cenefa',
+          titulo: 'Total Superficie',
+          que: 'Suma de m² de todas las filas de chapa de cubierta, cerramiento y cenefa.',
+          pasos: [
+            'Revisá este total en paralelo con el KPI "Cubierta / Cenefa" y con los m² de aislación.'
+          ],
+          planB: 'No mezcles este valor como compra directa si incluís traslúcidas o distintos colores: revisá el detalle agrupado en el Resumen Consolidado.'
+        },
+
+        /* ==================== 6. AISLACIÓN TÉRMICA ==================== */
+        'aisl-sector': {
+          grupo: '6. Aislación Térmica',
+          titulo: 'Sector — Aislación',
+          que: 'Indica en qué zona se coloca la aislación (normalmente CUBIERTA, y opcionalmente LATERALES o CERRAMIENTO).',
+          pasos: [
+            'Separá techo y paredes si llevan distintos espesores o tipos de lana/espuma.'
+          ],
+          planB: 'Si solo se aísla el techo, dejá "CUBIERTA".'
+        },
+        'aisl-tipo': {
+          grupo: '6. Aislación Térmica',
+          titulo: 'Tipo de Aislación',
+          que: 'Define el material y espesor (lana de vidrio con foil de aluminio 50/80/100 mm o membrana de espuma aluminizada). Define los m² por rollo.',
+          pasos: [
+            'Elegí la especificación acordada con el cliente según requerimiento térmico/acústico.'
+          ],
+          planB: 'Si no está especificado aún, la alternativa industrial más habitual es "Lana de 50mm con foil de aluminio" (21,6 m²/rollo).'
+        },
+        'aisl-m2': {
+          grupo: '6. Aislación Térmica',
+          titulo: 'm² — Aislación',
+          que: 'Superficie total en metros cuadrados a cubrir con aislación térmica en este sector.',
+          pasos: [
+            'Partí de los m² de chapa de cubierta y descontá la superficie de chapas traslúcidas si las hubiera.'
+          ],
+          planB: 'Conviene agregar un 3% a 5% de margen por cortes y solapes en cumbrera/aleros.'
+        },
+        'aisl-m2r': {
+          grupo: '6. Aislación Térmica',
+          titulo: 'm²/R (Rendimiento por Rollo) [Automático]',
+          que: 'Cantidad de metros cuadrados que cubre un rollo comercial según el tipo de aislación elegido.',
+          pasos: [
+            'Se completa solo desde la Base de Datos Técnica al elegir el tipo.'
+          ],
+          planB: 'Si tu proveedor vende rollos de otro formato (ej. 18 m² o 24 m²), verificá la ficha del fabricante antes de confirmar la compra.'
+        },
+        'aisl-rollos': {
+          grupo: '6. Aislación Térmica',
+          titulo: 'Rollos [Automático]',
+          que: 'Cantidad teórica de rollos necesarios: m² ÷ m² por rollo.',
+          pasos: [
+            'Para el pedido final usá el número entero redondeado hacia arriba del Resumen Consolidado.'
+          ],
+          planB: 'No olvides cotizar aparte la malla/red sostén, alambre galvanizado o cinta aluminizada para sellar juntas.'
+        },
+        'aisl-total': {
+          grupo: '6. Aislación Térmica',
+          titulo: 'Total Rollos',
+          que: 'Suma los rollos teóricos de todas las filas cargadas en la tabla de Aislación.',
+          pasos: [
+            'Si usás dos espesores distintos, controlá el redondeo por separado en el Resumen Consolidado.'
+          ],
+          planB: 'Si figura 0,00 un., revisá que hayas seleccionado el tipo de aislación y cargado los m².'
+        },
+
+        /* ==================== 7. EXTRACTORES EÓLICOS ==================== */
+        'ext-sector': {
+          grupo: '7. Extractores Eólicos',
+          titulo: 'Sector — Extractores',
+          que: 'Indica en qué nave, módulo o cubierta se instalan los extractores eólicos (ej. CUBIERTA, DEPÓSITO, NAVE 1).',
+          pasos: [
+            'Separá por sector si colocás distintos diámetros o cantidades en distintas áreas.'
+          ],
+          planB: 'Si la nave es única, dejá "CUBIERTA".'
+        },
+        'ext-boca': {
+          grupo: '7. Extractores Eólicos',
+          titulo: 'Ø Boca — Extractor',
+          que: 'Diámetro de garganta del extractor eólico (16", 20", 24", 30" o 36"). Determina automáticamente el caudal nominal en m³/h.',
+          pasos: [
+            'Elegí la medida especificada según volumen de nave y ventilación deseada.',
+            'En naves industriales estándar suelen usarse equipos de 24" (Ø 600 mm) o 30" (Ø 750 mm).'
+          ],
+          planB: 'Si no tenés el diámetro calculado, seleccioná 24" (4.200 m³/h c/u) como referencia inicial y validá con el proveedor.'
+        },
+        'ext-cant': {
+          grupo: '7. Extractores Eólicos',
+          titulo: 'Cant. — Extractores',
+          que: 'Cantidad de unidades físicas de extractores de ese diámetro.',
+          pasos: [
+            'Cargá el número entero de equipos (normalmente se distribuyen simétricamente cerca de la cumbrera).'
+          ],
+          planB: 'Como guía rápida para depósitos sin carga térmica fuerte: Volumen interior (m³) × 4 a 6 renovaciones/h ÷ caudal unitario del extractor.'
+        },
+        'ext-caudal': {
+          grupo: '7. Extractores Eólicos',
+          titulo: 'm³/h (Caudal Total) [Automático]',
+          que: 'Capacidad nominal total de extracción de aire de esta fila: Cantidad × caudal unitario del diámetro elegido.',
+          pasos: [
+            'Recordá que el caudal real depende de la velocidad del viento y la diferencia térmica interior/exterior.'
+          ],
+          planB: 'Si muestra 0, revisá que hayas seleccionado el Ø de boca y cargado una cantidad mayor a cero.'
+        },
+        'ext-total': {
+          grupo: '7. Extractores Eólicos',
+          titulo: 'Total Extractores y Caudal',
+          que: 'Muestra la suma de unidades totales y la capacidad de renovación nominal acumulada en m³/h.',
+          pasos: [
+            'Recordá que cada extractor suele requerir base/babetón adaptado al perfil de chapa de techo (T-101 o Sinusoidal).'
+          ],
+          planB: 'Consultá si el proveedor incluye la base sellada y tornillería o si hay que pedirlas aparte.'
+        },
+
+        /* ==================== MODAL NUEVA / EDITAR OBRA ==================== */
+        'modal-code': {
+          grupo: 'Datos de Obra',
+          titulo: 'Nº Contrato / Obra',
+          que: 'Código único de seguimiento de la obra o contrato (se guarda en mayúsculas y aparece en tarjetas, PDF, Excel y WhatsApp).',
+          pasos: [
+            'Usá el formato interno FAE (ej. CT-2026-017).'
+          ],
+          planB: 'Si todavía es un presupuesto sin contrato firmado, usá un prefijo tipo "PRES-2026-01".'
+        },
+        'modal-date': {
+          grupo: 'Datos de Obra',
+          titulo: 'Fecha de Cómputo',
+          que: 'Fecha de emisión o revisión de la planilla para esta obra.',
+          pasos: [
+            'Por defecto toma la fecha actual; podés ajustarla según la fecha formal del pedido.'
+          ],
+          planB: 'Si no sabés qué fecha poner, dejá la fecha de hoy.'
+        },
+        'modal-name': {
+          grupo: 'Datos de Obra',
+          titulo: 'Nombre de la Obra',
+          que: 'Título descriptivo del proyecto (por ejemplo: medidas de la nave y módulo).',
+          pasos: [
+            'Incluí un dato claro para distinguir rápido obras del mismo cliente (ej. "Nave 25x40m - Ampliación").'
+          ],
+          planB: 'Podés editarlo más adelante desde "✏️ Obra" sin perder ningún dato cargado.'
+        },
+        'modal-client': {
+          grupo: 'Datos de Obra',
+          titulo: 'Cliente',
+          que: 'Razón social o nombre comercial del cliente para el que se computa el pedido.',
+          pasos: [
+            'Escribilo tal como querés que salga impreso en la carátula del PDF y Excel.'
+          ],
+          planB: 'Si aún no está asignado, podés cargar "Cliente a definir".'
+        },
+        'modal-location': {
+          grupo: 'Datos de Obra',
+          titulo: 'Ubicación',
+          que: 'Parque industrial, localidad o provincia donde se montará la estructura (dato opcional).',
+          pasos: [
+            'Sirve como referencia rápida de logística y flete en los reportes.'
+          ],
+          planB: 'Si no la conocés todavía, dejalo vacío o escribí "En planta FAE".'
+        },
+        'modal-manager': {
+          grupo: 'Datos de Obra',
+          titulo: 'Responsable Técnico',
+          que: 'Persona encargada del cómputo. Se completa y actualiza dinámicamente desde la sesión activa del portal principal (index.html).',
+          pasos: [
+            'Dejá el nombre que toma automáticamente de tu sesión para que se actualice al cambiar de usuario.',
+            'Si necesitás asignar manualmente a otro responsable en una obra puntual, escribí su nombre y guardá.'
+          ],
+          planB: 'Si se abre fuera del portal y queda vacío, podés escribir el responsable a mano antes de exportar.'
+        },
+        'modal-template': {
+          grupo: 'Datos de Obra',
+          titulo: 'Inicializar con filas base',
+          que: 'Cuando está tildado, la nueva obra se crea con filas listas en cero para Largueros, Alma, Alas, Zinguería, Cubierta, Aislación y Extractores.',
+          pasos: [
+            'Mantenelo activado si querés una guía rápida de rubros para empezar a cargar sin agregar filas una por una.',
+            'Destildalo si preferís una planilla completamente en blanco.'
+          ],
+          planB: 'Siempre podés agregar o eliminar filas en cualquier tabla después de crear la obra.'
+        },
+
+        /* ==================== RESUMEN CONSOLIDADO DE COMPRA ==================== */
+        'res-dd-espesor': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Espesor — Chapas DD',
+          que: 'Agrupa todas las piezas de Alma y Alas que comparten el mismo espesor nominal de chapa doble decapada (6.00 × 1.50 m).',
+          pasos: [
+            'Cada fila representa una línea de compra distinta ante el proveedor de chapa gruesa.'
+          ],
+          planB: 'Si dos piezas aparecen separadas cuando deberían ir juntas, revisá que ambas tengan exactamente el mismo valor en "Espesor (mm)".'
+        },
+        'res-dd-alma': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Alma (kg) — Resumen',
+          que: 'Subtotal de kilogramos provenientes únicamente de la tabla 2 (Alma) para ese espesor.',
+          pasos: [
+            'Sirve para verificar qué proporción del espesor se va en almas de vigas y columnas.'
+          ],
+          planB: 'Si dice 0,0, ese espesor solo se utilizó en la tabla de Alas.'
+        },
+        'res-dd-alas': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Alas (kg) — Resumen',
+          que: 'Subtotal de kilogramos provenientes únicamente de la tabla 3 (Alas) para ese espesor.',
+          pasos: [
+            'Revisalo junto con "Alma (kg)" para confirmar que no falte ningún grupo de piezas.'
+          ],
+          planB: 'Si dice 0,0, ese espesor solo se utilizó en la tabla de Alma.'
+        },
+        'res-dd-total': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Total (kg) — Chapas DD',
+          que: 'Suma de Alma (kg) + Alas (kg) para ese espesor de chapa.',
+          pasos: [
+            'Usalo como referencia de peso teórico al pedir presupuesto en $/kg.'
+          ],
+          planB: 'Recordá que el proveedor suele facturar la chapa entera comprada (columna "A Pedir"), que siempre pesa igual o un poco más que el corte neto.'
+        },
+        'res-dd-exactas': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Chapas Exactas — Resumen',
+          que: 'Suma decimal exacta de chapas de 6.00 × 1.50 m calculadas entre Alma y Alas para ese espesor.',
+          pasos: [
+            'Observá la parte decimal: si está muy cerca del entero (ej. 5,92), evaluá si conviene sumar una chapa de margen.'
+          ],
+          planB: 'No pidas decimales al proveedor; usá siempre la columna siguiente ("A Pedir (Entero)").'
+        },
+        'res-dd-pedir': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'A Pedir (Entero) — Chapas DD',
+          que: 'Redondeo hacia arriba al próximo número entero de chapas de 6.00 × 1.50 m para emitir la orden de compra.',
+          pasos: [
+            'Verificá antes el nesting / plano de corte si tenés piezas muy largas o de muchos anchos mezclados.'
+          ],
+          planB: 'Si sobran recortes grandes en un espesor, muchas veces pueden aprovecharse para cartelas, rigidizadores o placas.'
+        },
+        'res-perf-perfil': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Perfil — Resumen',
+          que: 'Agrupa todas las filas de la tabla 1 (Largueros) que usan exactamente el mismo perfil comercial.',
+          pasos: [
+            'Revisá que no haya quedado un espesor distinto mezclado en la descripción antes de comprar.'
+          ],
+          planB: 'Si necesitás reemplazar un perfil por falta de stock, verificá la equivalencia de peso e inercia en la Base de Datos o con Ingeniería.'
+        },
+        'res-perf-ml': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Metros Lineales — Resumen',
+          que: 'Suma de (Long. × Cantidad) de todas las piezas que llevan ese mismo perfil.',
+          pasos: [
+            'Controlá que coincida con la longitud total de correas esperada en ambos faldones y cerramientos.'
+          ],
+          planB: 'Recordá sumar despuntes si tus largos de corte no dividen exacto a 12 m.'
+        },
+        'res-perf-kg': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Peso (kg) — Perfiles',
+          que: 'Peso teórico total acumulado de ese perfil en la obra.',
+          pasos: [
+            'Usalo para cotizar perfiles vendidos por tonelada o kilo y para estimar carga en camión.'
+          ],
+          planB: 'Puede haber pequeñas variaciones reales respecto al catálogo según tolerancia de fabricación del acero.'
+        },
+        'res-perf-barras': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Barras (12m) Exactas',
+          que: 'Metros lineales totales divididos por 12 metros comerciales.',
+          pasos: [
+            'Es un cálculo ideal sin desperdicio de cortes.'
+          ],
+          planB: 'Si usás piezas que no combinan bien en 12 m (ej. cortes de 7 m), agregá barras extra según tu plan de corte.'
+        },
+        'res-perf-pedir': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'A Pedir (Entero) — Barras 12m',
+          que: 'Redondeo hacia arriba a barras completas de 12 metros listas para pasar al proveedor.',
+          pasos: [
+            'Consultá si el proveedor entrega largos a medida (ej. 6 m) en perfiles conformados C o Z, ya que puede ahorrarte empalmes y mermas.'
+          ],
+          planB: 'Si pedís barras de 6 m en vez de 12 m, recordá multiplicar el número entero × 2 y verificar el saldo de retazos.'
+        },
+        'res-cub-bloque': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Chapa Cubierta / Cenefa (m²)',
+          que: 'Consolida los m² totales de cada tipo, perfil y calibre de chapa de techo/cerramiento cargados en la tabla 5.',
+          pasos: [
+            'Usá este resumen para pedir cotización por tipo de chapa y validar los colores.'
+          ],
+          planB: 'Antes de fabricar a medida, pasale al proveedor la planilla de largos exactos por tira y cantidad de chapas (no solo m²).'
+        },
+        'res-zing-bloque': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Chapa Lisa Zinguería (1.20 × 2.40 m)',
+          que: 'Agrupa los metros lineales y las chapas lisas estándar por terminación (galvanizada, color o negra), redondeadas hacia arriba.',
+          pasos: [
+            'Entregá el total entero a Compras y los croquis de plegado al taller de zinguería.'
+          ],
+          planB: 'Verificá si el zinguero pide margen por pestañas o desperdicios de corte oblicuo.'
+        },
+        'res-aisl-bloque': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Aislación Térmica (Rollos)',
+          que: 'Consolida los m² y rollos totales por cada tipo de aislación térmica, mostrando el entero redondeado a pedir.',
+          pasos: [
+            'Confirmá el rendimiento real (m²/rollo) del fabricante que cotiza antes de emitir la orden.'
+          ],
+          planB: 'Agregá cinta de aluminio y alambre/malla de sostén si corresponde al sistema de montaje.'
+        },
+        'res-ext-bloque': {
+          grupo: 'Resumen Consolidado',
+          titulo: 'Extractores Eólicos — Resumen',
+          que: 'Agrupa la cantidad total de equipos eólicos y su caudal nominal acumulado por cada diámetro de boca.',
+          pasos: [
+            'Verificá si todos los equipos llevan el mismo tipo de base/babetón según la chapa del techo.'
+          ],
+          planB: 'Si se instalan en techo curvo o panel sándwich, indicalo expresamente al proveedor de eólicos.'
+        },
+
+        /* ==================== BASE DE DATOS TÉCNICA ==================== */
+        'db-search': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Filtro de Tablas Técnicas',
+          que: 'Busca en tiempo real por designación de perfil, espesor en mm/pulgadas o sección dentro de las tablas normalizadas.',
+          pasos: [
+            'Escribí por ejemplo "C140", "IPN", "9.52" o "500".',
+            'Combiná el buscador con los botones de categoría de abajo.'
+          ],
+          planB: 'Borrá el texto para volver a mostrar todos los registros de la categoría seleccionada.'
+        },
+        'db-perf-designacion': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Designación Perfil / Tubo',
+          que: 'Nombre normalizado comercial del perfil o tubo tal como aparece en el desplegable de Largueros.',
+          pasos: [
+            'En perfiles conformados (C, Z, U) y tubos indica medidas exteriores y espesor en mm.'
+          ],
+          planB: 'Si falta una medida especial en el catálogo, elegí la más próxima superior para estimar peso.'
+        },
+        'db-perf-peso': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Peso Lineal (kg/ml)',
+          que: 'Peso teórico en kilogramos por cada metro de longitud del perfil o tubo.',
+          pasos: [
+            'Es el valor exacto que usa la tabla 1 (Largueros) para calcular el peso de cada fila.'
+          ],
+          planB: 'Si el peso certificado por acería difiere levemente, prevalece el remito/balanza para fletes.'
+        },
+        'db-perf-area': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Área Sección (cm²)',
+          que: 'Área transversal de acero del perfil expresada en centímetros cuadrados (útil como referencia estructural).',
+          pasos: [
+            'Relacionado con el peso lineal mediante el peso específico del acero (~7,85 g/cm³).'
+          ],
+          planB: 'Dato informativo; no modifica el cálculo de acopio.'
+        },
+        'db-esp-mm': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Espesor (mm)',
+          que: 'Espesor nominal de chapa gruesa en milímetros correspondiente a las denominaciones comerciales en pulgadas.',
+          pasos: [
+            'Verificá el equivalente cuando el plano especifique fracciones de pulgada (ej. 3/16" = 4.76 mm, 1/4" = 6.35 mm).'
+          ],
+          planB: 'En chapas milimétricas reales (ej. 5 mm o 8 mm), seleccioná el escalón comercial más cercano.'
+        },
+        'db-esp-pulg': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Pulgadas (")',
+          que: 'Equivalencia decimal en pulgadas del espesor de chapa gruesa.',
+          pasos: [
+            'Referencias comunes: 0.125" = 1/8", 0.1875" = 3/16", 0.25" = 1/4", 0.375" = 3/8", 0.5" = 1/2".'
+          ],
+          planB: 'Revisá siempre con el proveedor si cotiza por medida en pulgadas o milímetros.'
+        },
+        'db-esp-peso': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Peso (kg/m²) — Chapas',
+          que: 'Peso por metro cuadrado de chapa gruesa que alimenta automáticamente las tablas 2 (Alma) y 3 (Alas).',
+          pasos: [
+            'Aproximadamente equivale a espesor (mm) × 7,85 kg/m².'
+          ],
+          planB: 'Dato de solo lectura normalizado.'
+        },
+        'db-sec-mm': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Sección (mm) — Tabla DD',
+          que: 'Ancho/alto nominal de la lonja cortada sobre una chapa doble decapada de 6.00 × 1.50 m.',
+          pasos: [
+            'Buscá el ancho de alma o ala para saber cuántas tiras se pueden sacar por chapa.'
+          ],
+          planB: 'Si tu medida está entre dos valores, guiáte con la sección inmediatamente superior.'
+        },
+        'db-sec-lonjas': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Lonjas x Chapa (1.5m)',
+          que: 'Cantidad entera de tiras longitudinales que entran dentro de los 1500 mm de ancho de una chapa DD estándar.',
+          pasos: [
+            'Por ejemplo: para 500 mm entran 3 lonjas (1500 ÷ 500 = 3).'
+          ],
+          planB: 'Si el proceso de corte consume ancho de kerf significativo, validá que la última lonja no quede al límite.'
+        },
+        'db-sec-ml': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Ml x Chapa (6m)',
+          que: 'Metros lineales totales de esa sección que rinde una chapa de 6.00 m (Lonjas × 6 m).',
+          pasos: [
+            'La app divide (Long. × Cantidad) por este valor para calcular cuántas chapas DD se requieren.'
+          ],
+          planB: 'No aplica a chapas de otros largos (ej. 12 m o 2.44 m); en esos casos ajustá el pedido manualmente.'
+        },
+        'db-des-desarrollo': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Desarrollo (Zinguería)',
+          que: 'Ancho desplegado en centímetros de una pieza de zinguería antes de plegar.',
+          pasos: [
+            'Buscá la medida para comprobar el rendimiento sobre chapa lisa de 1.20 × 2.40 m.'
+          ],
+          planB: 'Redondeá hacia arriba al múltiplo de 5 cm más próximo.'
+        },
+        'db-des-lonjas': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Lonjas — Zinguería',
+          que: 'Cantidad entera de tiras de 2.40 m que salen del ancho de 1.20 m (120 cm) de la chapa lisa.',
+          pasos: [
+            'Ejemplo: desarrollo 30 cm → 4 lonjas por chapa.'
+          ],
+          planB: 'En desarrollos mayores a 60 cm sale 1 sola lonja de 2.40 m por chapa.'
+        },
+        'db-des-ml': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Ml/Chapa — Zinguería',
+          que: 'Metros lineales de pieza plegada obtenidos por cada chapa lisa (Lonjas × 2.40 m).',
+          pasos: [
+            'Es el divisor que utiliza la tabla 4 (Zinguería) para calcular la cantidad de chapas.'
+          ],
+          planB: 'Contemplá posibles desperdicios adicionales si tenés cortes a inglete o solapes especiales.'
+        },
+        'db-aisl-tipo': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Tipo de Lana / Aislación',
+          que: 'Denominación estándar de aislaciones térmicas disponibles en el desplegable de la tabla 6.',
+          pasos: [
+            'Confirmá si incluye foil de aluminio reforzado o papel kraft según necesidad de obra.'
+          ],
+          planB: 'Ante otra presentación comercial, verificá los m² del rollo en la ficha técnica.'
+        },
+        'db-aisl-m2': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'm² / Rollo',
+          que: 'Rendimiento nominal de superficie cubierta por cada rollo completo.',
+          pasos: [
+            'A mayor espesor de lana, menor es el rendimiento en m² por rollo estándar.'
+          ],
+          planB: 'Chequeá siempre el formato que entrega tu proveedor local antes de confirmar el redondeo.'
+        },
+        'db-ext-boca': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Ø Boca — Tabla Eólicos',
+          que: 'Diámetro nominal en pulgadas y milímetros del cuello del extractor eólico.',
+          pasos: [
+            'Usalo para verificar la abertura que deberá hacerse en la chapa de cubierta.'
+          ],
+          planB: 'Recordá respetar la separación entre correas para no interferir con la garganta del equipo.'
+        },
+        'db-ext-caudal': {
+          grupo: 'Base de Datos Técnica',
+          titulo: 'Caudal (m³/h) — Tabla Eólicos',
+          que: 'Caudal nominal de extracción de aire de referencia por unidad para cada diámetro.',
+          pasos: [
+            'Multiplica por la cantidad en la tabla 7 para obtener la renovación teórica total.'
+          ],
+          planB: 'Para ambientes con altas temperaturas o gases, pedí validación específica al fabricante.'
+        }
+      };
+
+      /* --------------------------------------------------------------------------
+         CONTROLADOR DEL POPOVER FLOTANTE Y ACCESIBILIDAD
+         -------------------------------------------------------------------------- */
+      const backdrop = document.getElementById('fae-help-backdrop');
+      const popover = document.getElementById('fae-help-popover');
+      let activeBtn = null;
+
+      function escHelp(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function isMobileViewport() {
+        return window.innerWidth < 640;
+      }
+
+      function positionPopover(btn) {
+        if (!popover || !btn || isMobileViewport()) {
+          if (popover) {
+            popover.style.left = '';
+            popover.style.top = '';
+            popover.style.right = '';
+            popover.style.bottom = '';
+          }
+          return;
+        }
+        const rect = btn.getBoundingClientRect();
+        const popW = Math.min(340, window.innerWidth - 24);
+        const popH = popover.offsetHeight || 260;
+        const margin = 12;
+        const gap = 8;
+
+        let left = rect.left + rect.width / 2 - popW / 2;
+        left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin));
+
+        let top = rect.bottom + gap;
+        if (top + popH > window.innerHeight - margin) {
+          const above = rect.top - popH - gap;
+          top = above >= margin ? above : Math.max(margin, window.innerHeight - popH - margin);
+        }
+
+        popover.style.left = `${Math.round(left)}px`;
+        popover.style.top = `${Math.round(top)}px`;
+        popover.style.right = 'auto';
+        popover.style.bottom = 'auto';
+      }
+
+      function renderPopoverContent(key) {
+        const g = HELP_GUIDES[key] || {
+          grupo: 'Ayuda Contextual',
+          titulo: 'Información del Campo',
+          que: 'Este campo forma parte del cómputo y acopio de materiales de estructura alma llena.',
+          pasos: [
+            'Completá el dato según plano o especificación técnica de la obra.',
+            'Consultá la pestaña "Base de Datos Perfiles y Chapas" para verificar valores de referencia.'
+          ],
+          planB: 'Si no contás con el dato exacto en esta etapa, dejalo pendiente o estimá de forma conservadora hasta confirmar con Ingeniería.'
+        };
+
+        const pasosHtml = Array.isArray(g.pasos) && g.pasos.length > 0
+          ? `<div class="space-y-1.5">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Cómo completarlo / revisarlo</div>
+              <ol class="space-y-1.5 text-xs text-slate-700 leading-relaxed list-decimal list-inside">
+                ${g.pasos.map(p => `<li>${escHelp(p)}</li>`).join('')}
+              </ol>
+            </div>`
+          : '';
+
+        const planBHtml = g.planB
+          ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 leading-relaxed">
+              <span class="font-extrabold text-amber-800">Si falta el dato / Plan B: </span>${escHelp(g.planB)}
+            </div>`
+          : '';
+
+        popover.innerHTML = `
+          <div class="bg-fae-dark text-white px-4 py-2.5 flex items-start justify-between gap-2 border-b-2 border-fae-orange sticky top-0 rounded-t-[13px]">
+            <div class="min-w-0">
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-fae-orange">${escHelp(g.grupo)}</div>
+              <h4 id="fae-help-title" class="text-sm font-extrabold text-white leading-snug mt-0.5">${escHelp(g.titulo)}</h4>
+            </div>
+            <button type="button" data-help-close="1" aria-label="Cerrar ayuda" class="text-slate-400 hover:text-white text-sm font-extrabold leading-none px-1.5 py-1 rounded hover:bg-white/10 transition flex-shrink-0">✕</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">¿Qué es?</div>
+              <p class="text-xs text-slate-700 leading-relaxed">${escHelp(g.que)}</p>
+            </div>
+            ${pasosHtml}
+            ${planBHtml}
+          </div>
+        `;
+      }
+
+      function closeHelp(restoreFocus = false) {
+        const prevBtn = activeBtn;
+        if (popover) {
+          popover.classList.remove('is-open');
+          popover.setAttribute('aria-hidden', 'true');
+        }
+        if (backdrop) {
+          backdrop.classList.remove('is-open');
+          backdrop.setAttribute('aria-hidden', 'true');
+        }
+        if (activeBtn) {
+          activeBtn.classList.remove('is-active');
+          activeBtn.setAttribute('aria-expanded', 'false');
+          activeBtn = null;
+        }
+        if (restoreFocus && prevBtn && typeof prevBtn.focus === 'function' && document.body.contains(prevBtn)) {
+          prevBtn.focus();
+        }
+      }
+
+      function openHelp(btn) {
+        try {
+          if (!popover || !backdrop || !btn) return;
+          const key = btn.getAttribute('data-help');
+          if (!key) return;
+
+          if (activeBtn === btn && popover.classList.contains('is-open')) {
+            closeHelp(false);
+            return;
+          }
+
+          if (activeBtn) {
+            activeBtn.classList.remove('is-active');
+            activeBtn.setAttribute('aria-expanded', 'false');
+          }
+
+          activeBtn = btn;
+          activeBtn.classList.add('is-active');
+          activeBtn.setAttribute('aria-expanded', 'true');
+
+          renderPopoverContent(key);
+          popover.classList.add('is-open');
+          popover.setAttribute('aria-hidden', 'false');
+          if (isMobileViewport()) {
+            backdrop.classList.add('is-open');
+            backdrop.setAttribute('aria-hidden', 'false');
+          } else {
+            backdrop.classList.remove('is-open');
+            backdrop.setAttribute('aria-hidden', 'true');
+          }
+
+          positionPopover(btn);
+          popover.scrollTop = 0;
+        } catch (err) {
+          console.warn('Error abriendo ayuda contextual:', err);
+        }
+      }
+
+      if (popover && backdrop) {
+        popover.setAttribute('aria-hidden', 'true');
+
+        document.addEventListener('click', (e) => {
+          const closeBtn = e.target.closest('[data-help-close]');
+          if (closeBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeHelp(true);
+            return;
+          }
+
+          const helpBtn = e.target.closest('.fae-help-btn');
+          if (helpBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            openHelp(helpBtn);
+            return;
+          }
+
+          if (popover.classList.contains('is-open') && !popover.contains(e.target)) {
+            closeHelp(false);
+          }
+        });
+
+        backdrop.addEventListener('click', () => closeHelp(false));
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && popover.classList.contains('is-open')) {
+            e.preventDefault();
+            closeHelp(true);
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          if (!popover.classList.contains('is-open')) return;
+          if (!activeBtn || !document.body.contains(activeBtn) || activeBtn.getBoundingClientRect().width === 0) {
+            closeHelp(false);
+            return;
+          }
+          if (isMobileViewport()) {
+            backdrop.classList.add('is-open');
+            backdrop.setAttribute('aria-hidden', 'false');
+          } else {
+            backdrop.classList.remove('is-open');
+            backdrop.setAttribute('aria-hidden', 'true');
+          }
+          positionPopover(activeBtn);
+        });
+
+        window.addEventListener('scroll', (e) => {
+          if (!popover.classList.contains('is-open') || isMobileViewport()) return;
+          if (e && e.target && popover.contains(e.target)) return;
+          if (!activeBtn || !document.body.contains(activeBtn) || activeBtn.getBoundingClientRect().width === 0) {
+            closeHelp(false);
+            return;
+          }
+          positionPopover(activeBtn);
+        }, true);
+      }
+    })();
+  </script>
+</body>
+</html>
