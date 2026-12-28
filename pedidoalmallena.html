@@ -156,6 +156,7 @@
         <div>
           <div class="text-[11px] font-extrabold tracking-widest text-fae-orange uppercase">FAE · Fabricación de Estructuras S.A.</div>
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight">Cómputo y Acopio · Estructura Alma Llena</h1>
+          <div id="header-active-responsible" class="hidden text-[11px] font-semibold text-slate-300 mt-0.5"></div>
         </div>
       </div>
 
@@ -592,6 +593,7 @@
         <div>
           <span class="text-[11px] font-bold uppercase text-fae-orange">Pedido Consolidado a Proveedores</span>
           <h2 id="resumen-obra-name" class="text-base font-extrabold text-slate-900"></h2>
+          <p id="resumen-obra-meta" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
         <div class="flex gap-2">
           <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-lg transition">📄 Descargar PDF Pedido</button>
@@ -682,7 +684,7 @@
             <span>Responsable Técnico</span>
             <button type="button" class="fae-help-btn" data-help="modal-manager" aria-label="Ayuda sobre Responsable Técnico">?</button>
           </label>
-          <input id="proj-form-manager" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
+          <input id="proj-form-manager" type="text" placeholder="Se completa desde la sesión activa" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-fae-orange focus:outline-none" />
         </div>
         <div id="proj-template-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-2.5">
           <input id="proj-form-template" type="checkbox" checked class="accent-fae-orange w-4 h-4" />
@@ -935,7 +937,339 @@
       activeProjectId: null,
       dbActiveCat: 'all',
       customLogoDataUrl: null,
+      lastSessionUser: '',
       projects: []
+    };
+
+    /* ============================================================================
+       GESTIÓN DINÁMICA DE SESIÓN Y RESPONSABLE ACTIVO
+       (Enlazado al portal principal index.html: fae_usuario_activo,
+       fae_responsable_tecnico, postMessage FAE_SET_RESPONSABLE y ?responsable=)
+       ============================================================================ */
+    const PORTAL_USER_KEY = 'fae_usuario_activo';
+    const PORTAL_RESP_KEY = 'fae_responsable_tecnico';
+    let runtimeSessionUser = null; // null = consultar fuentes externas; string = override explícito vía API/evento
+
+    function normalizeText(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function isLegacyFixedDefaultName(val) {
+      const n = normalizeText(val);
+      // Detecta el valor fijo heredado en registros guardados antes de esta corrección para migrarlo
+      return n === 'ing. andres eduardo altuve perez' || n === 'ing. andres altuve';
+    }
+
+    function extractUserDisplayName(raw) {
+      if (!raw) return '';
+      if (typeof Node !== 'undefined' && raw instanceof Node) return '';
+      if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return '';
+        if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
+          try {
+            return extractUserDisplayName(JSON.parse(trimmed));
+          } catch (e) {
+            return '';
+          }
+        }
+        return trimmed;
+      }
+      if (typeof raw === 'object' && !Array.isArray(raw)) {
+        if (raw.user && typeof raw.user === 'object') return extractUserDisplayName(raw.user);
+        if (raw.usuario && typeof raw.usuario === 'object') return extractUserDisplayName(raw.usuario);
+        if (raw.loggedUser && typeof raw.loggedUser === 'object') return extractUserDisplayName(raw.loggedUser);
+        if (raw.activeUser && typeof raw.activeUser === 'object') return extractUserDisplayName(raw.activeUser);
+        if (raw.profile && typeof raw.profile === 'object') return extractUserDisplayName(raw.profile);
+        if (raw.data && typeof raw.data === 'object') {
+          const nested = extractUserDisplayName(raw.data);
+          if (nested) return nested;
+        }
+
+        const first = raw.nombre || raw.firstName || raw.first_name || '';
+        const last = raw.apellido || raw.lastName || raw.last_name || '';
+        if (first && last && typeof first === 'string' && typeof last === 'string') {
+          const f = first.trim();
+          const l = last.trim();
+          return normalizeText(f).includes(normalizeText(l)) ? f : `${f} ${l}`.trim();
+        }
+
+        const candidate = raw.nombreCompleto || raw.nombre_completo || raw.fullName || raw.full_name ||
+          raw.displayName || raw.display_name || raw.responsable || raw.nombre || raw.name ||
+          raw.usuario || raw.username || raw.user || raw.email || '';
+        return typeof candidate === 'string' ? candidate.trim() : '';
+      }
+      return '';
+    }
+
+    function readPortalStorageUser() {
+      try {
+        const userFromObj = extractUserDisplayName(window.localStorage.getItem(PORTAL_USER_KEY));
+        if (userFromObj) return userFromObj;
+      } catch (e) { /* storage restringido */ }
+      try {
+        const userFromResp = extractUserDisplayName(window.localStorage.getItem(PORTAL_RESP_KEY));
+        if (userFromResp) return userFromResp;
+      } catch (e) { /* storage restringido */ }
+      return '';
+    }
+
+    function readStorageUser(storage) {
+      if (!storage) return '';
+      const explicitKeys = [
+        PORTAL_USER_KEY, PORTAL_RESP_KEY, 'fae_active_user', 'fae_current_user',
+        'fae_session', 'fae_sesion', 'fae_usuario', 'fae_user', 'currentUser',
+        'loggedUser', 'activeUser', 'sessionUser', 'usuarioActivo',
+        'usuarioLogueado', 'usuario_actual', 'responsableActivo',
+        'authUser', 'auth_user', 'loggedInUser', 'usuario', 'user',
+        'session', 'sesion'
+      ];
+      try {
+        for (const key of explicitKeys) {
+          if (key === STORAGE_KEY) continue;
+          const val = storage.getItem(key);
+          const name = extractUserDisplayName(val);
+          if (name) return name;
+        }
+        const dynamicKeyRegex = /^(fae_)?(current|active|logged|session|sesion|auth)_?(user|usuario|session|sesion)/i;
+        for (let i = 0; i < storage.length; i++) {
+          const key = storage.key(i);
+          if (!key || key === STORAGE_KEY || explicitKeys.includes(key)) continue;
+          if (!dynamicKeyRegex.test(key)) continue;
+          const val = storage.getItem(key);
+          const name = extractUserDisplayName(val);
+          if (name) return name;
+        }
+      } catch (e) {
+        return '';
+      }
+      return '';
+    }
+
+    function readWindowUser(win) {
+      if (!win) return '';
+      const globalKeys = [
+        'currentUser', 'activeUser', 'loggedUser', 'sessionUser',
+        'usuarioActivo', 'usuarioLogueado', 'FAE_USER', 'FAE_SESSION',
+        'appUser', 'authUser', 'user', 'usuario'
+      ];
+      try {
+        for (const key of globalKeys) {
+          const name = extractUserDisplayName(win[key]);
+          if (name) return name;
+        }
+      } catch (e) {
+        return '';
+      }
+      return '';
+    }
+
+    function resolveActiveSessionUser() {
+      if (runtimeSessionUser !== null) {
+        return runtimeSessionUser;
+      }
+
+      // 1) Fuente principal del portal index.html (localStorage: prevalece sobre un ?responsable= viejo en la URL)
+      const portalUser = readPortalStorageUser();
+      if (portalUser) return portalUser;
+
+      // 2) Otras claves de sesión en sessionStorage / localStorage
+      let storageUser = '';
+      try { storageUser = readStorageUser(window.sessionStorage); } catch (e) { /* noop */ }
+      if (storageUser) return storageUser;
+      try { storageUser = readStorageUser(window.localStorage); } catch (e) { /* noop */ }
+      if (storageUser) return storageUser;
+
+      // 3) Parámetros de URL (ej. ?responsable=... cuando se abre sin acceso a localStorage)
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramKeys = ['responsable', 'usuario', 'user', 'nombre', 'manager', 'userName', 'displayName'];
+        for (const k of paramKeys) {
+          const name = extractUserDisplayName(params.get(k));
+          if (name) return name;
+        }
+      } catch (e) { /* noop */ }
+
+      // 4) Variables globales de sesión en la ventana actual
+      const localGlobalUser = readWindowUser(window);
+      if (localGlobalUser) return localGlobalUser;
+
+      // 5) Objeto de sesión dentro de appState si fue inyectado externamente
+      const stateUser = extractUserDisplayName(
+        appState.currentUser || appState.usuarioActual || appState.session || appState.activeUser
+      );
+      if (stateUser) return stateUser;
+
+      // 6) Ventana padre u opener (mismo origen, protegido contra cross-origin)
+      try {
+        if (window.parent && window.parent !== window) {
+          const parentUser = readWindowUser(window.parent);
+          if (parentUser) return parentUser;
+        }
+      } catch (e) { /* cross-origin protegido */ }
+      try {
+        if (window.opener && window.opener !== window) {
+          const openerUser = readWindowUser(window.opener);
+          if (openerUser) return openerUser;
+        }
+      } catch (e) { /* cross-origin protegido */ }
+
+      return '';
+    }
+
+    function getActiveUserName() {
+      return resolveActiveSessionUser();
+    }
+
+    function getDisplayManager(proj, emptyFallback = 'Sin asignar') {
+      const activeUser = resolveActiveSessionUser();
+      if (proj && proj.managerManual) {
+        return (proj.manager || '').trim() || emptyFallback;
+      }
+      if (activeUser) {
+        return activeUser;
+      }
+      const stored = proj && proj.manager ? String(proj.manager).trim() : '';
+      return stored || emptyFallback;
+    }
+
+    function reconcileProjectsManagerWithSession(activeUser) {
+      let migrated = appState.lastSessionUser !== activeUser;
+      appState.lastSessionUser = activeUser;
+      (appState.projects || []).forEach(p => {
+        if (p.managerManual === undefined) {
+          if (p.id === 'obra-fae-alma-01' || p.id === 'obra-fae-alma-base' || !p.manager || isLegacyFixedDefaultName(p.manager)) {
+            p.managerManual = false;
+            p.manager = activeUser;
+            migrated = true;
+          } else {
+            p.managerManual = true;
+          }
+        } else if (!p.managerManual && p.manager !== activeUser) {
+          p.manager = activeUser;
+          migrated = true;
+        }
+      });
+      return migrated;
+    }
+
+    function syncSessionUser(onlyIfChanged = false) {
+      const currentUser = resolveActiveSessionUser();
+      const prevUser = appState.lastSessionUser || '';
+      let changed = currentUser !== prevUser;
+
+      (appState.projects || []).forEach(p => {
+        if (!p.managerManual && p.manager !== currentUser) {
+          p.manager = currentUser;
+          changed = true;
+        }
+      });
+
+      if (onlyIfChanged && !changed) return;
+
+      // Si el modal de obra está abierto, limpiar o actualizar el Responsable en vivo
+      const modal = document.getElementById('modal-project');
+      const managerInput = document.getElementById('proj-form-manager');
+      if (modal && !modal.classList.contains('hidden') && managerInput) {
+        const editingId = document.getElementById('proj-form-id').value;
+        if (!editingId) {
+          if (managerInput.value.trim() === prevUser || !managerInput.value.trim()) {
+            managerInput.value = currentUser;
+          }
+        } else {
+          const editingProj = appState.projects.find(p => p.id === editingId);
+          if (editingProj && !editingProj.managerManual) {
+            managerInput.value = currentUser;
+          }
+        }
+      }
+
+      if (changed) {
+        appState.lastSessionUser = currentUser;
+        saveState();
+      }
+      renderAll();
+    }
+
+    function bindSessionListeners() {
+      // Sincroniza cambios de sesión / cierre de sesión realizados en otras pestañas
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY) return;
+        // Si index.html eliminó sus claves de sesión, limpiar aunque la URL conserve ?responsable=
+        if (e.key === null || ((e.key === PORTAL_USER_KEY || e.key === PORTAL_RESP_KEY) && !e.newValue)) {
+          runtimeSessionUser = readPortalStorageUser() ? null : '';
+          syncSessionUser(true);
+          return;
+        }
+        runtimeSessionUser = null;
+        syncSessionUser(true);
+      });
+
+      // Sincroniza si el usuario cambió de sesión en el portal padre antes de volver a esta pestaña
+      window.addEventListener('focus', () => {
+        syncSessionUser(true);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) syncSessionUser(true);
+      });
+
+      // Soporte para mensajes desde el portal principal index.html / iframe (postMessage)
+      window.addEventListener('message', (e) => {
+        const data = e.data;
+        if (!data || typeof data !== 'object') return;
+        const type = String(data.tipo || data.type || data.action || '').toUpperCase();
+        if (['LOGOUT', 'FAE_LOGOUT', 'FAE_CLEAR_RESPONSABLE', 'USER_LOGOUT', 'CLEAR_USER', 'SESSION_CLEAR'].includes(type)) {
+          window.FAE_CLEAR_ACTIVE_USER();
+          return;
+        }
+        if (['FAE_SET_RESPONSABLE', 'LOGIN', 'FAE_LOGIN', 'SET_USER', 'FAE_SET_USER', 'USER_CHANGED', 'SESSION_UPDATE', 'AUTH_UPDATE'].includes(type)) {
+          const incoming = data.responsable || data.user || data.usuario || data.session || data.name || data.payload || '';
+          const name = extractUserDisplayName(incoming);
+          if (!name) {
+            window.FAE_CLEAR_ACTIVE_USER();
+            return;
+          }
+          // Priorizar localStorage del portal cuando existe (evita datos viejos tras recargar iframe)
+          if (type === 'FAE_SET_RESPONSABLE' && readPortalStorageUser()) {
+            runtimeSessionUser = null;
+            syncSessionUser();
+            return;
+          }
+          window.FAE_SET_ACTIVE_USER(name);
+        }
+      });
+
+      // Eventos personalizados estándar para integración directa de login/logout
+      ['fae:login', 'fae:user-changed', 'auth:change', 'session:change'].forEach(evtName => {
+        window.addEventListener(evtName, (ev) => {
+          if (ev && ev.detail !== undefined) {
+            runtimeSessionUser = extractUserDisplayName(ev.detail);
+          } else {
+            runtimeSessionUser = null;
+          }
+          syncSessionUser();
+        });
+      });
+      window.addEventListener('fae:logout', () => {
+        window.FAE_CLEAR_ACTIVE_USER();
+      });
+    }
+
+    // API pública opcional para que cualquier contenedor/login actualice o limpie el Responsable
+    window.FAE_SET_ACTIVE_USER = function (user) {
+      const name = extractUserDisplayName(user);
+      runtimeSessionUser = name;
+      syncSessionUser();
+      return name;
+    };
+
+    window.FAE_CLEAR_ACTIVE_USER = function () {
+      runtimeSessionUser = '';
+      syncSessionUser();
+    };
+
+    window.FAE_GET_ACTIVE_USER = function () {
+      return resolveActiveSessionUser();
     };
 
     function uid() {
@@ -1025,13 +1359,15 @@
 
     function seedInitialProjects() {
       const todayStr = toISODate(new Date());
+      const activeUser = resolveActiveSessionUser();
       const p1 = {
         id: 'obra-fae-alma-01',
         code: 'CT-2026-015',
         name: 'Nave Industrial Alma Llena 30x30m - Módulo 1',
         client: 'Logística & Depósitos del Sur S.A.',
         location: 'Parque Industrial Ezeiza, Buenos Aires',
-        manager: 'Ing. Andrés Eduardo Altuve Pérez',
+        manager: activeUser,
+        managerManual: false,
         date: todayStr,
         updatedAt: Date.now(),
         ...getBaseTemplateItems(true)
@@ -1043,12 +1379,14 @@
         name: 'Planilla Base Nueva (Vacía para Cómputo)',
         client: 'Cliente a definir',
         location: 'En planta FAE',
-        manager: 'Ing. Andrés Eduardo Altuve Pérez',
+        manager: activeUser,
+        managerManual: false,
         date: todayStr,
         updatedAt: Date.now() - 3600000,
         ...getBaseTemplateItems(false)
       };
 
+      appState.lastSessionUser = activeUser;
       appState.projects = [p1, p2];
       appState.activeProjectId = p1.id;
       saveState();
@@ -1061,9 +1399,12 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
             appState = { ...appState, ...parsed };
+            const activeUser = resolveActiveSessionUser();
+            const migrated = reconcileProjectsManagerWithSession(activeUser);
             if (!appState.activeProjectId || !appState.projects.find(p => p.id === appState.activeProjectId)) {
               appState.activeProjectId = appState.projects[0].id;
             }
+            if (migrated) saveState();
             return;
           }
         }
@@ -1325,6 +1666,18 @@
         headerLogo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_FAE_LOGO_SVG);
       }
 
+      const activeUser = resolveActiveSessionUser();
+      const hdrResp = document.getElementById('header-active-responsible');
+      if (hdrResp) {
+        if (activeUser) {
+          hdrResp.textContent = `👤 Responsable activo: ${activeUser}`;
+          hdrResp.classList.remove('hidden');
+        } else {
+          hdrResp.textContent = '';
+          hdrResp.classList.add('hidden');
+        }
+      }
+
       const isHome = appState.currentView === 'home';
       document.getElementById('view-home').classList.toggle('hidden', !isHome);
       document.getElementById('home-header-actions').classList.toggle('hidden', !isHome);
@@ -1354,7 +1707,7 @@
       const totals = computeProjectTotals(proj);
 
       document.getElementById('project-date').value = proj.date || toISODate(new Date());
-      document.getElementById('nav-project-code').textContent = `Nº Contrato / Obra: ${proj.code} · ${proj.client}`;
+      document.getElementById('nav-project-code').textContent = `Nº Contrato / Obra: ${proj.code} · ${proj.client} · Resp.: ${getDisplayManager(proj)}`;
 
       document.getElementById('kpi-total-kg').textContent = fmtNum(totals.totalAceroKg, 1);
       document.getElementById('kpi-total-tn').textContent = `${fmtNum(totals.totalAceroKg / 1000, 2)} toneladas`;
@@ -1417,7 +1770,8 @@
           project.name.toLowerCase().includes(query) ||
           project.client.toLowerCase().includes(query) ||
           project.code.toLowerCase().includes(query) ||
-          (project.location || '').toLowerCase().includes(query);
+          (project.location || '').toLowerCase().includes(query) ||
+          getDisplayManager(project).toLowerCase().includes(query);
       });
 
       filtered.sort((a, b) => {
@@ -1448,6 +1802,7 @@
               </h3>
               <p class="text-xs font-semibold text-slate-600 mt-1">🏢 ${escapeHtml(project.client)}</p>
               <p class="text-xs text-slate-500 mt-0.5">📍 ${escapeHtml(project.location || 'Sin ubicación')}</p>
+              <p class="text-xs text-slate-500 mt-0.5">👤 Resp.: <span class="font-semibold text-slate-700">${escapeHtml(getDisplayManager(project))}</span></p>
 
               <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-xs">
                 <div class="bg-slate-50 rounded-lg p-2">
@@ -1523,7 +1878,7 @@
 
     function renderAcopioTab(proj, totals) {
       document.getElementById('acopio-project-title').textContent = `Nº ${proj.code} · ${proj.name}`;
-      document.getElementById('acopio-project-meta').textContent = `Cliente: ${proj.client}  ·  Ubicación: ${proj.location || 'N/A'}  ·  Fecha: ${formatDateShort(proj.date)}`;
+      document.getElementById('acopio-project-meta').textContent = `Cliente: ${proj.client}  ·  Ubicación: ${proj.location || 'N/A'}  ·  Fecha: ${formatDateShort(proj.date)}  ·  Resp.: ${getDisplayManager(proj)}`;
 
       document.getElementById('tbody-largueros').innerHTML = totals.largueros.map(r => `
         <tr class="hover:bg-slate-50 transition">
@@ -1738,6 +2093,10 @@
 
     function renderResumenTab(proj, totals) {
       document.getElementById('resumen-obra-name').textContent = `${proj.code} · ${proj.name}`;
+      const resumenMeta = document.getElementById('resumen-obra-meta');
+      if (resumenMeta) {
+        resumenMeta.textContent = `Cliente: ${proj.client}  ·  Fecha: ${formatDateShort(proj.date)}  ·  Resp.: ${getDisplayManager(proj)}`;
+      }
       const sum = buildConsolidatedSummary(proj, totals);
 
       const container = document.getElementById('resumen-content');
@@ -2124,7 +2483,7 @@
       document.getElementById('proj-form-client').value = '';
       document.getElementById('proj-form-location').value = '';
       document.getElementById('proj-form-date').value = toISODate(new Date());
-      document.getElementById('proj-form-manager').value = 'Ing. Andrés Eduardo Altuve Pérez';
+      document.getElementById('proj-form-manager').value = getActiveUserName();
       document.getElementById('proj-template-box').classList.remove('hidden');
       document.getElementById('modal-project').classList.remove('hidden');
       document.getElementById('modal-project').classList.add('flex');
@@ -2140,7 +2499,7 @@
       document.getElementById('proj-form-client').value = proj.client;
       document.getElementById('proj-form-location').value = proj.location || '';
       document.getElementById('proj-form-date').value = proj.date || toISODate(new Date());
-      document.getElementById('proj-form-manager').value = proj.manager || '';
+      document.getElementById('proj-form-manager').value = proj.managerManual ? (proj.manager || '') : (getActiveUserName() || proj.manager || '');
       document.getElementById('proj-template-box').classList.add('hidden');
       document.getElementById('modal-project').classList.remove('hidden');
       document.getElementById('modal-project').classList.add('flex');
@@ -2160,6 +2519,8 @@
       const location = document.getElementById('proj-form-location').value.trim();
       const date = document.getElementById('proj-form-date').value;
       const manager = document.getElementById('proj-form-manager').value.trim();
+      const activeUser = getActiveUserName();
+      const managerManual = manager ? (manager !== activeUser) : Boolean(activeUser);
 
       if (id) {
         const existing = appState.projects.find(p => p.id === id);
@@ -2170,6 +2531,7 @@
           existing.location = location;
           existing.date = date;
           existing.manager = manager;
+          existing.managerManual = managerManual;
           existing.updatedAt = Date.now();
         }
         showToast('Datos de obra actualizados.', 'success');
@@ -2183,6 +2545,7 @@
           location,
           date,
           manager,
+          managerManual,
           updatedAt: Date.now(),
           ...(useTpl ? getBaseTemplateItems(false) : { largueros: [], alma: [], alas: [], zingueria: [], chapa: [], aislacion: [], extractores: [] })
         };
@@ -2260,6 +2623,7 @@
           const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.projects)) {
             appState = { ...appState, ...parsed };
+            reconcileProjectsManagerWithSession(resolveActiveSessionUser());
             saveState();
             renderAll();
             showToast('Respaldo restaurado con éxito.', 'success');
@@ -2282,6 +2646,7 @@
       txt += `• *Nº Contrato / Obra:* ${proj.code}\n`;
       txt += `• *Obra:* ${proj.name}\n`;
       txt += `• *Cliente:* ${proj.client}\n`;
+      txt += `• *Responsable:* ${getDisplayManager(proj, 'Oficina Técnica FAE')}\n`;
       txt += `• *Fecha:* ${formatDateShort(proj.date)}\n\n`;
       txt += `*RESUMEN GENERAL:*\n`;
       txt += `▪ Acero Total: *${fmtNum(totals.totalAceroKg, 1)} kg* (${fmtNum(totals.totalAceroKg / 1000, 2)} tn)\n`;
@@ -2366,7 +2731,7 @@
         doc.setTextColor(203, 213, 225);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8);
-        doc.text(`Nº Contrato / Obra: ${proj.code}  |  Fecha: ${formatDateShort(proj.date)}  |  Resp.: ${proj.manager || 'Oficina Técnica FAE'}`, margin + 38, 21.5);
+        doc.text(`Nº Contrato / Obra: ${proj.code}  |  Fecha: ${formatDateShort(proj.date)}  |  Resp.: ${getDisplayManager(proj, 'Oficina Técnica FAE')}`, margin + 38, 21.5);
 
         let y = 33;
         doc.setFillColor(248, 250, 252);
@@ -2548,7 +2913,7 @@
         ws1.getCell('A1').fill = fillDark;
         ws1.getCell('A1').alignment = { vertical: 'middle', indent: 8 };
 
-        ws1.getCell('A2').value = `      Nº Contrato / Obra: ${proj.code}  ·  Obra: ${proj.name}  ·  Cliente: ${proj.client}  ·  Fecha: ${formatDateShort(proj.date)}`;
+        ws1.getCell('A2').value = `      Nº Contrato / Obra: ${proj.code}  ·  Obra: ${proj.name}  ·  Cliente: ${proj.client}  ·  Fecha: ${formatDateShort(proj.date)}  ·  Resp.: ${getDisplayManager(proj, 'Oficina Técnica FAE')}`;
         ws1.getCell('A2').font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FFE2E8F0' } };
         ws1.getCell('A2').fill = fillSteel;
         ws1.getCell('A2').alignment = { vertical: 'middle', indent: 8 };
@@ -2727,6 +3092,7 @@
     }
 
     loadState();
+    bindSessionListeners();
     renderAll();
   </script>
 
@@ -3062,1151 +3428,4 @@
           titulo: 'Subtotal Largueros',
           que: 'Suma los kg y barras de 12 m de todas las filas de la tabla de Largueros (puede mezclar distintos perfiles).',
           pasos: [
-            'Usalo para chequear el total del rubro en la obra.',
-            'Si necesitás discriminar por cada tipo de perfil, entrá a "Resumen Consolidado Compra".'
-          ],
-          planB: 'Si un mismo perfil aparece en varias filas, el Resumen Consolidado junta los metros antes de redondear a barras enteras.'
-        },
-
-        /* ==================== 2. ALMA ==================== */
-        'alma-sector': {
-          grupo: '2. Alma',
-          titulo: 'Sector (Alma)',
-          que: 'Clasifica a qué elemento estructural pertenece la chapa del alma: VIGA, COLUMNA o MÉNSULA.',
-          pasos: [
-            'Elegí la opción correspondiente del menú desplegable.',
-            'También podés crear filas ya preclasificadas con los botones "+ Viga" o "+ Columna".'
-          ],
-          planB: 'Si computás un pórtico variable o pieza especial (como viga de puente grúa), elegí "VIGA" e identificala claro en "Posición".'
-        },
-        'alma-posicion': {
-          grupo: '2. Alma',
-          titulo: 'Posición (Alma)',
-          que: 'Marca del elemento en los planos estructurales (ej. AV-01 para alma de viga, AC-01 para alma de columna).',
-          pasos: [
-            'Ingresá el código del plano para poder rastrear cada corte en planta y taller.',
-            'Separalo en otra fila si cambia el alto de sección o el espesor.'
-          ],
-          planB: 'Si aún no hay numeración definitiva, dejalo en blanco o usá "AV-1", "AC-1" para ordenar el cómputo.'
-        },
-        'alma-long': {
-          grupo: '2. Alma',
-          titulo: 'Long. (m) — Alma',
-          que: 'Largo de cada tira de alma expresado en metros (con decimales usando punto).',
-          pasos: [
-            'Medí la longitud real del tramo de alma en el plano de pórtico (descontando si corresponde empalmes/alas extremas según despiece).',
-            'En secciones acarteladas o trapezoidales, usá la longitud desarrollada máxima o dividí por tramos.'
-          ],
-          planB: 'Si todavía no tenés el despiece fino, usá la longitud entre ejes del tramo y dejá documentada una tolerancia del 3%–5% al pedir chapas.'
-        },
-        'alma-cant': {
-          grupo: '2. Alma',
-          titulo: 'Cantidad — Alma',
-          que: 'Cantidad de tiras de alma iguales. Normalmente cada viga o columna de alma llena lleva 1 alma.',
-          pasos: [
-            'Contá cuántos pórticos hay y cuántas columnas/vigas de este tipo lleva cada pórtico.',
-            'Ejemplo: 5 pórticos × 2 columnas = 10 unidades.'
-          ],
-          planB: 'Si en un mismo pórtico la columna izquierda y derecha son simétricas, contalas juntas. Verificá si los pórticos de frente (hastiales) llevan secciones distintas.'
-        },
-        'alma-seccion': {
-          grupo: '2. Alma',
-          titulo: 'Sección (mm) — Alma',
-          que: 'Es la altura (ancho de corte de chapa) del alma en milímetros (de 100 mm a 1500 mm, en saltos de 25 mm).',
-          pasos: [
-            'Elegí la altura libre del alma según el plano (sin contar el espesor de las dos alas).',
-            'Al lado de cada opción la app te muestra cuántas lonjas entran en el ancho de 1.50 m de una chapa DD.'
-          ],
-          planB: 'En vigas o columnas de sección variable (acarteladas), elegí el ancho promedio para peso o el mayor si cortás sin aprovechar cuñas. Si la medida no es múltiplo de 25, redondeá al inmediato superior.'
-        },
-        'alma-espesor': {
-          grupo: '2. Alma',
-          titulo: 'Espesor (mm) — Alma',
-          que: 'Espesor de la chapa gruesa doble decapada del alma, mostrado en mm, pulgadas (") y peso (kg/m²).',
-          pasos: [
-            'Tomalo de la especificación del plano (típicos en almas: 3.17 mm [1/8"], 4.76 mm [3/16"], 6.35 mm [1/4"]).',
-            'La app asigna automáticamente el peso específico en kg/m².'
-          ],
-          planB: 'Si estás en etapa de anteproyecto sin cálculo estructural, nunca compres sin validar espesor; como referencia preliminar consultá con el ingeniero calculista (habitual 4.76 o 6.35 mm según luz).'
-        },
-        'alma-kgm2': {
-          grupo: '2. Alma',
-          titulo: 'kg/m² — Alma [Automático]',
-          que: 'Peso por metro cuadrado de chapa de acero según el espesor seleccionado (aprox. 7,85 kg/m² por cada mm de espesor).',
-          pasos: [
-            'Se completa solo al elegir el espesor en la columna anterior.',
-            'Podés consultar toda la escala de conversión en "Base de Datos Perfiles y Chapas".'
-          ],
-          planB: 'Si muestra 0,00 es porque todavía no seleccionaste el espesor.'
-        },
-        'alma-kg': {
-          grupo: '2. Alma',
-          titulo: 'Peso Alma (kg) [Automático]',
-          que: 'Peso teórico en kg de las chapas de esta fila: Long. (m) × Cantidad × (Sección mm ÷ 1000) × kg/m².',
-          pasos: [
-            'Confirmá que largo esté en metros y sección en milímetros.',
-            'Este peso se suma al KPI de "Alma + Alas (DD)" y al "Acero Total Obra".'
-          ],
-          planB: 'Si te parece irreal (muy alto o muy bajo), revisá primero si no cargaste la longitud en mm en lugar de metros.'
-        },
-        'alma-chapas': {
-          grupo: '2. Alma',
-          titulo: 'Chapas DD — Alma [Automático]',
-          que: 'Cantidad teórica de chapas estándar de 6.00 × 1.50 m requeridas según los metros lineales que rinde cada chapa al ancho de sección elegido.',
-          pasos: [
-            'Se calcula como: (Long. × Cantidad) ÷ (lonjas por chapa × 6 m).',
-            'Si cortás secciones anchas (> 750 mm), solo sale 1 lonja por chapa y el desperdicio remanente debe controlarse en taller.'
-          ],
-          planB: 'Para saber cuántas chapas enteras pedir por espesor (combinando Alma y Alas), mirá el Resumen Consolidado y evaluá aparte si necesitás chapa extra para cartelas, placas base o rigidizadores.'
-        },
-        'alma-subtotal': {
-          grupo: '2. Alma',
-          titulo: 'Subtotal Alma',
-          que: 'Suma el peso (kg) y las chapas DD teóricas de todas las filas de la tabla 2 (Alma).',
-          pasos: [
-            'Controlá este total contra el despiece de oficina técnica.',
-            'Recordá que puede sumar chapas de distintos espesores; el pedido real se separa por espesor en el Resumen.'
-          ],
-          planB: 'Si vas a usar este dato para cotización rápida, considerá que las cartelas y rigidizadores del alma no están incluidos acá.'
-        },
-
-        /* ==================== 3. ALAS ==================== */
-        'alas-sector': {
-          grupo: '3. Alas',
-          titulo: 'Sector (Alas)',
-          que: 'Indica si las planchuelas/alas corresponden a VIGA, COLUMNA o MÉNSULA.',
-          pasos: [
-            'Elegí la categoría que coincida con la sección principal.',
-            'Usá "+ Viga" o "+ Columna" para agregar filas rápido.'
-          ],
-          planB: 'Si hay alas superiores e inferiores de distinto espesor, creá dos filas con el mismo sector y aclará en "Posición" (ej. ALV-SUP / ALV-INF).'
-        },
-        'alas-posicion': {
-          grupo: '3. Alas',
-          titulo: 'Posición (Alas)',
-          que: 'Código de marca del ala según el plano de fabricación (ej. ALV-01, ALC-01).',
-          pasos: [
-            'Relacioná la marca con el alma correspondiente para evitar confusiones al armar los pórticos.',
-            'Si el ala superior e inferior son distintas, poné una fila para cada una.'
-          ],
-          planB: 'Si no tenés marcas definidas aún, usá ALV-01 para vigas y ALC-01 para columnas.'
-        },
-        'alas-long': {
-          grupo: '3. Alas',
-          titulo: 'Long. (m) — Alas',
-          que: 'Largo individual de cada tira de ala en metros (con decimales usando punto).',
-          pasos: [
-            'Generalmente coincide con el largo del alma de la misma viga o columna.',
-            'En pórticos curvos o quebrados, medí la longitud real sobre el borde exterior (el más largo).'
-          ],
-          planB: 'Si estás pre-estimando, usá el mismo largo que cargaste en la fila correspondiente de "Alma".'
-        },
-        'alas-cant': {
-          grupo: '3. Alas',
-          titulo: 'Cantidad — Alas',
-          que: 'Cantidad total de tiras de ala iguales. ¡Clave!: cada viga o columna de alma llena lleva 2 alas (superior e inferior / exterior e interior).',
-          pasos: [
-            'Si ambas alas son iguales, cargá el DOBLE de la cantidad de almas (ej. 10 vigas → 20 alas).',
-            'Si son distintas (ej. ala superior más ancha), cargá 10 en una fila y 10 en otra.'
-          ],
-          planB: 'Error frecuente: poner la misma cantidad que en Alma y olvidarse de multiplicar por 2. Chequeá siempre este número antes de pedir material.'
-        },
-        'alas-seccion': {
-          grupo: '3. Alas',
-          titulo: 'Sección (mm) — Alas',
-          que: 'Es el ancho del ala (platabanda) en milímetros, de 100 mm a 1500 mm (pasos de 25 mm).',
-          pasos: [
-            'Tomá el ancho total b del ala indicado en el plano (ej. 150, 200, 250 mm).',
-            'La app calcula cuántas lonjas se obtienen del ancho de 1.50 m de chapa DD.'
-          ],
-          planB: 'Si el ancho de plano no es múltiplo exacto de 25 mm (ej. 180 o 220 mm), elegí el múltiplo superior (200 o 225 mm) para quedar cubierto en peso y chapa.'
-        },
-        'alas-espesor': {
-          grupo: '3. Alas',
-          titulo: 'Espesor (mm) — Alas',
-          que: 'Espesor de la chapa gruesa doble decapada para las alas (normalmente más gruesa que el alma).',
-          pasos: [
-            'Seleccioná el espesor exacto indicado por cálculo (ej. 6.35 [1/4"], 7.94 [5/16"], 9.52 [3/8"], 12.7 [1/2"]).',
-            'La app actualiza al instante el peso por m².'
-          ],
-          planB: 'Nunca definas espesor de alas al azar para fabricación real; si es solo un presupuesto orientativo, consultá con Ingeniería el espesor típico según luz y carga.'
-        },
-        'alas-kgm2': {
-          grupo: '3. Alas',
-          titulo: 'kg/m² — Alas [Automático]',
-          que: 'Peso por m² de chapa de acero según el espesor seleccionado (~7,85 kg/m² por cada mm).',
-          pasos: [
-            'Se completa solo al elegir el espesor.',
-            'Sirve para verificar rápido la equivalencia del catálogo.'
-          ],
-          planB: 'Si queda en 0,00 es porque todavía falta elegir el espesor de esa fila.'
-        },
-        'alas-kg': {
-          grupo: '3. Alas',
-          titulo: 'Peso Alas (kg) [Automático]',
-          que: 'Peso teórico en kg de las alas de esta fila: Long. (m) × Cantidad × (Sección mm ÷ 1000) × kg/m².',
-          pasos: [
-            'Verificá que "Cantidad" contemple ambas alas si son iguales.',
-            'Se suma automáticamente al peso total de acero de la obra.'
-          ],
-          planB: 'Si las alas te dan mucho menos peso que el alma, revisá si no olvidaste multiplicar la cantidad por 2.'
-        },
-        'alas-chapas': {
-          grupo: '3. Alas',
-          titulo: 'Chapas DD — Alas [Automático]',
-          que: 'Cantidad teórica de chapas estándar 6.00 × 1.50 m que consumen las alas de esta fila.',
-          pasos: [
-            'Se calcula en base a las lonjas que entran en 1.50 m de ancho × 6 m de largo.',
-            'En el Resumen Consolidado se suman con las chapas del Alma si comparten el mismo espesor.'
-          ],
-          planB: 'Si las alas se arman con planchuelas comerciales (en vez de chapa cortada), usá igual el peso en kg y aclaralo en el pedido a Compras.'
-        },
-        'alas-subtotal': {
-          grupo: '3. Alas',
-          titulo: 'Subtotal Alas',
-          que: 'Suma el peso (kg) y las chapas DD teóricas de todas las filas de la tabla 3 (Alas).',
-          pasos: [
-            'Revisalo junto con el subtotal de Alma para controlar la proporción estructural.',
-            'Para comprar chapas enteras por espesor, andá a "Resumen Consolidado Compra".'
-          ],
-          planB: 'Recordá que placas base, cartelas de cumbrera/alero y chapas de empalme no tienen tabla propia: sumalas como filas adicionales si las computás acá.'
-        },
-
-        /* ==================== 4. ZINGUERÍA ==================== */
-        'zing-sector': {
-          grupo: '4. Zinguería',
-          titulo: 'Sector (Zinguería)',
-          que: 'Identifica la pieza de plegado o terminación (CANALETAS, BABETAS, CABALLETE, CENEFA, ESQUINEROS, etc.).',
-          pasos: [
-            'Usá una fila distinta para cada pieza que tenga diferente desarrollo o material.',
-            'Escribilo en mayúsculas para que salga prolijo en el PDF.'
-          ],
-          planB: 'Las 3 piezas base más comunes ya vienen pre-cargadas en la plantilla: Canaletas, Babetas y Caballete.'
-        },
-        'zing-posicion': {
-          grupo: '4. Zinguería',
-          titulo: 'Posición (Zinguería)',
-          que: 'Código de identificación del plano de zinguería o detalle de plegado (ej. Z-01, Z-02).',
-          pasos: [
-            'Asigná el mismo código que figura en los croquis de plegado enviados al zinguero.',
-            'Facilita diferenciar babetas de frente vs. lateral.'
-          ],
-          planB: 'Si no tenés croquis codificado aún, podés dejarlo vacío o numerar Z-01, Z-02 en orden.'
-        },
-        'zing-tipo': {
-          grupo: '4. Zinguería',
-          titulo: 'Tipo de Chapa Lisa',
-          que: 'Define la terminación de la chapa lisa estándar de 1.20 × 2.40 m con la que se pliega la pieza (galvanizada, color o negra).',
-          pasos: [
-            'Elegí la terminación que combine con la cubierta o cerramiento.',
-            'Usá "Chapa lisa color" cuando deba igualar color prepintado de cenefa o techo.'
-          ],
-          planB: 'Si todavía no definieron color ni calibre, seleccioná "Chapa lisa galvanizada" como estándar de referencia (aclarar calibre C-25 o C-24 al proveedor).'
-        },
-        'zing-long': {
-          grupo: '4. Zinguería',
-          titulo: 'Long. (ml) — Zinguería',
-          que: 'Metros lineales totales de esa pieza (ej. suma de ambos laterales de canaleta + solapes de unión).',
-          pasos: [
-            'Medí el largo total a cubrir en cada borde.',
-            'Agregá entre 5 y 10 cm por cada unión/solape de tiras de 2,40 m (aprox. +4% a +6% extra).'
-          ],
-          planB: 'Como guía rápida: Caballete = largo de cumbrera; Canaletas = largo × 2 (techo a 2 aguas); Babetas = perímetro de encuentros con muros o frentes.'
-        },
-        'zing-area': {
-          grupo: '4. Zinguería',
-          titulo: 'm² / Chapa [Automático]',
-          que: 'Superficie estándar de cada chapa lisa de zinguería: 1.20 m × 2.40 m = 2.88 m².',
-          pasos: [
-            'Se completa solo cuando elegís el "Tipo de Chapa Lisa".',
-            'Es un valor informativo de referencia comercial.'
-          ],
-          planB: 'Si tu proveedor trabaja chapa lisa de 1.22 m × 2.44 m o bobina a medida, la cantidad final variará apenas; confirmalo al emitir la orden de compra.'
-        },
-        'zing-desarrollo': {
-          grupo: '4. Zinguería',
-          titulo: 'Desarrollo (cm)',
-          que: 'Es el ancho total de la tira desplegada (antes de doblar), sumando todos los lados y pestañas/dobleces de la pieza.',
-          pasos: [
-            'Sumá en cm cada cara del croquis de plegado (ej. babeta 12 + 12 + 3 + 3 = 30 cm).',
-            'Elegí la opción en cm: la app te indica cuántos ml salen por chapa de 1.20 × 2.40 m.'
-          ],
-          planB: 'Valores típicos orientativos si aún no hay detalle: Babetas 25–30 cm · Caballete 40–50 cm · Canaletas 50–70 cm (según caudal de lluvia). Redondeá siempre hacia arriba.'
-        },
-        'zing-chapas': {
-          grupo: '4. Zinguería',
-          titulo: 'Chapas — Zinguería [Automático]',
-          que: 'Cantidad teórica de chapas lisas 1.20 × 2.40 m necesarias: Long. (ml) ÷ ml que rinde 1 chapa según su desarrollo.',
-          pasos: [
-            'Se actualiza solo cuando completás Long. (ml) y Desarrollo.',
-            'Para comprar, usá el número redondeado hacia arriba del Resumen Consolidado.'
-          ],
-          planB: 'Si te queda muy justo al entero (ej. 11,92 ch.), pedí 1 chapa extra para cubrir solapes o errores de plegado en obra.'
-        },
-        'zing-subtotal': {
-          grupo: '4. Zinguería',
-          titulo: 'Subtotal Zinguería',
-          que: 'Suma las chapas lisas teóricas de todas las filas de la tabla 4 (incluyendo distintos colores/terminaciones).',
-          pasos: [
-            'Revisalo para dimensionar rápido la compra total de chapa lisa.',
-            'En el Resumen Consolidado se desglosa aparte por tipo (galvanizada, color o negra).'
-          ],
-          planB: 'No mezcles colores en el pedido real: siempre guiáte por el bloque de Zinguería en el Resumen Consolidado.'
-        },
-
-        /* ==================== 5. CHAPA CUBIERTA / CENEFA ==================== */
-        'chapa-sector': {
-          grupo: '5. Chapa Cubierta / Cenefa',
-          titulo: 'Sector (Cubierta)',
-          que: 'Indica en qué zona va instalada la chapa (ej. CUBIERTA, CENEFA, CERRAMIENTO, LATERAL, FRENTE).',
-          pasos: [
-            'Poné una fila por cada sector que lleve distinto modelo, color o calibre.',
-            'También separá chapas traslúcidas de las metálicas.'
-          ],
-          planB: 'Usá "CUBIERTA" para el techo principal y "CENEFA" para el faldón o borde vertical decorativo.'
-        },
-        'chapa-pos': {
-          grupo: '5. Chapa Cubierta / Cenefa',
-          titulo: 'Pos. (Cubierta)',
-          que: 'Referencia corta o código de plano de la chapa (ej. CH-01, CH-02).',
-          pasos: [
-            'Copiá la referencia del plano de replanteo de cubiertas o cortes.',
-            'Ayuda a no mezclar cenefas con paños de techo.'
-          ],
-          planB: 'Si todavía no tenés códigos de plano, dejalo con "-" o vacío: no afecta ningún cálculo.'
-        },
-        'chapa-tipo': {
-          grupo: '5. Chapa Cubierta / Cenefa',
-          titulo: 'Tipo Chapa',
-          que: 'Modelo, terminación y calibre de la chapa de cubierta o cerramiento (ej. T-101 Cincalum C-25, Color C-25, Policarbonato, Panel PUR).',
-          pasos: [
-            'Elegí la especificación del pliego o pedido del cliente.',
-            'Recordá: C-25 es más gruesa/resistente (~0,50 mm) que C-27 (~0,40 mm).'
-          ],
-          planB: 'Si el cliente no definió calibre todavía, usá "T-101/ Sin. Cincalum C-25" como estándar industrial seguro y aclará luego el color/perfil al confirmar compra.'
-        },
-        'chapa-m2': {
-          grupo: '5. Chapa Cubierta / Cenefa',
-          titulo: 'm² (Chapa Cubierta)',
-          que: 'Superficie total en metros cuadrados a cubrir en esa fila.',
-          pasos: [
-            'Calculá el largo real del faldón (con pendiente y voladizo) × el ancho del techo.',
-            'Si comprás por ancho útil (ej. 0,98–1,00 m en T-101), verificá si incluís solapes transversales y laterales.'
-          ],
-          planB: 'Si no tenés la pendiente exacta, multiplicá los m² en planta por 1,05 (techo liviano estándar) o 1,10 (si incluís desperdicio/solapes). Tené en cuenta que esta app suma exactamente lo que cargás.'
-        },
-        'chapa-total': {
-          grupo: '5. Chapa Cubierta / Cenefa',
-          titulo: 'Total Superficie (m²)',
-          que: 'Suma todos los m² cargados en la tabla 5 (techo, cenefas, traslúcidas, cerramientos).',
-          pasos: [
-            'Comparalo con la superficie aproximada de la nave + cenefas.',
-            'El detalle por cada tipo de chapa lo ves en el Resumen Consolidado.'
-          ],
-          planB: 'Atención: para pedir a laminador/proveedor, además de los m² vas a necesitar el listado de largos exactos de cada hoja.'
-        },
-
-        /* ==================== 6. AISLACIÓN TÉRMICA ==================== */
-        'aisl-sector': {
-          grupo: '6. Aislación Térmica',
-          titulo: 'Sector (Aislación)',
-          que: 'Zona donde se instala el aislante (por ejemplo: CUBIERTA, LATERAL o ENTREPISO).',
-          pasos: [
-            'Creá una fila por cada tipo de aislante o zona distinta.',
-            'Escribí un nombre breve (ej. CUBIERTA).'
-          ],
-          planB: 'En naves industriales estándar normalmente solo se aísla la cubierta; dejá "CUBIERTA".'
-        },
-        'aisl-tipo': {
-          grupo: '6. Aislación Térmica',
-          titulo: 'Tipo (Aislación)',
-          que: 'Define el espesor y material aislante. De acá la app obtiene cuántos m² cubre cada rollo comercial.',
-          pasos: [
-            'Elegí la aislación pedida por el cliente o memoria térmica (lana 50/80/100 mm con foil o espuma aluminizada 10 mm).',
-            'Verificá el rendimiento (m²/R) que aparece a la derecha.'
-          ],
-          planB: 'Si no está definido en el proyecto, usá "Lana de 50mm con foil de aluminio" (21,6 m²/rollo): es la opción más habitual en galpones/naves.'
-        },
-        'aisl-m2': {
-          grupo: '6. Aislación Térmica',
-          titulo: 'm² (Aislación)',
-          que: 'Superficie total en metros cuadrados que se va a cubrir con este aislante.',
-          pasos: [
-            'Copiá el valor de m² de la tabla de Chapa Cubierta.',
-            'Si llevás chapas traslúcidas, descontá esos m² porque allí no se coloca lana.'
-          ],
-          planB: 'Si no sabés los traslúcidos todavía, usá el total de m² de cubierta y sumá un 5% extra por solapes de foil.'
-        },
-        'aisl-m2r': {
-          grupo: '6. Aislación Térmica',
-          titulo: 'm²/R (Rendimiento por Rollo) [Automático]',
-          que: 'Cuántos m² cubre 1 rollo comercial según el tipo elegido (ej. 21,6 m² para lana 50 mm; 16,8 m² para 80 mm).',
-          pasos: [
-            'Se llena solo al seleccionar el "Tipo" de aislación.',
-            'Podés consultar los valores completos en la Base de Datos Técnica.'
-          ],
-          planB: 'Si marca 0,0, es porque todavía no elegiste el tipo de aislación. Si tu marca comercial trae otro largo de rollo, verificá al comprar.'
-        },
-        'aisl-rollos': {
-          grupo: '6. Aislación Térmica',
-          titulo: 'Rollos [Automático]',
-          que: 'Cantidad teórica exacta de rollos necesarios: m² ÷ (m²/R).',
-          pasos: [
-            'Mirá este dato en decimal; para comprar revisá el Resumen Consolidado donde ya se redondea hacia arriba.',
-            'Si trabajás con solapes de aluminio, considerá añadir 1 rollo adicional en obras grandes.'
-          ],
-          planB: 'Nunca pidas menos del entero redondeado hacia arriba; en obra siempre conviene redondear al siguiente rollo completo.'
-        },
-        'aisl-total': {
-          grupo: '6. Aislación Térmica',
-          titulo: 'Total Rollos',
-          que: 'Suma la cantidad teórica de rollos de todas las filas de aislación cargadas.',
-          pasos: [
-            'Revisá este total antes de cerrar el pedido.',
-            'Acordate de presupuestar aparte red/malla sostén o cinta aluminizada si corresponde.'
-          ],
-          planB: 'Si combinás distintos espesores de lana, revisá el desglose separado en "Resumen Consolidado Compra".'
-        },
-
-        /* ==================== 7. EXTRACTORES EÓLICOS ==================== */
-        'ext-sector': {
-          grupo: '7. Extractores Eólicos',
-          titulo: 'Sector (Extractores)',
-          que: 'Ubicación prevista en el techo donde irán montados los extractores (ej. CUBIERTA, CUMBRERA, NAVE 1).',
-          pasos: [
-            'Indicá el sector o nave si hay varios volúmenes distintos.',
-            'Agregá otra fila si mezclás diámetros diferentes.'
-          ],
-          planB: 'Dejá "CUBIERTA" si es una sola nave o galpón estándar.'
-        },
-        'ext-boca': {
-          grupo: '7. Extractores Eólicos',
-          titulo: 'Ø Boca',
-          que: 'Diámetro nominal de la garganta/cuello del extractor en pulgadas y mm (desde 16" hasta 36"). Define el caudal de aire.',
-          pasos: [
-            'Elegí la medida especificada en plano o por el proveedor de ventilación.',
-            'El tamaño más común en naves industriales medianas es 24" (Ø 600 mm).'
-          ],
-          planB: 'Si no está definido, elegí 24" (4.200 m³/h c/u) como estándar habitual y verificá que haya ingreso de aire fresco inferior (ventanas/rejillas).'
-        },
-        'ext-cant': {
-          grupo: '7. Extractores Eólicos',
-          titulo: 'Cant. (Extractores)',
-          que: 'Cantidad entera de equipos eólicos iguales a instalar en esta fila.',
-          pasos: [
-            'Colocá el número exacto de unidades según el plano de cubierta.',
-            'Normalmente se distribuyen simétricos cada 6 a 12 m cerca de la cumbrera.'
-          ],
-          planB: 'Cálculo rápido orientativo: (Largo × Ancho × Altura media × 4 renov/h) ÷ Caudal de 1 extractor (ej. 4200 m³/h para 24"). Redondeá siempre para arriba.'
-        },
-        'ext-caudal': {
-          grupo: '7. Extractores Eólicos',
-          titulo: 'm³/h (Caudal) [Automático]',
-          que: 'Capacidad estimada de extracción de aire total de la fila: Cantidad × caudal unitario del diámetro elegido.',
-          pasos: [
-            'Se actualiza solo cuando elegís Ø Boca y Cantidad.',
-            'Sirve para comprobar si cubrís la renovación de aire deseada.'
-          ],
-          planB: 'El caudal real depende del viento y de la diferencia térmica. Si la nave tiene calor intenso o polvo/gases, consultá cálculo específico con un especialista.'
-        },
-        'ext-total': {
-          grupo: '7. Extractores Eólicos',
-          titulo: 'Total Unidades y Caudal',
-          que: 'Muestra cuántas unidades totales suman todas las filas y el caudal combinado estimado en m³/h.',
-          pasos: [
-            'Confirmá que incluya bases/gargantas adaptadoras al perfil de chapa (ej. T-101 o trapezoidal).',
-            'Chequeá el resumen antes de pedir a proveedor.'
-          ],
-          planB: 'Si todavía no definiste el perfil exacto del techo, pedí presupuesto indicando "base adaptada a chapa de cubierta según proyecto".'
-        },
-
-        /* ==================== RESUMEN CONSOLIDADO COMPRA ==================== */
-        'res-dd-espesor': {
-          grupo: 'Resumen · Chapas DD',
-          titulo: 'Espesor (Resumen Chapas DD)',
-          que: 'Agrupa automáticamente todas las filas de Alma y Alas que comparten el mismo espesor de chapa doble decapada (6.00 × 1.50 m).',
-          pasos: [
-            'Usá cada renglón como una línea independiente de tu orden de compra.',
-            'Incluye equivalencia en pulgadas para hablar el mismo idioma con el proveedor.'
-          ],
-          planB: 'Si un espesor aparece inesperado o duplicado, volvé a la Planilla de Acopio y verificá las tablas 2 y 3.'
-        },
-        'res-dd-alma': {
-          grupo: 'Resumen · Chapas DD',
-          titulo: 'Alma (kg) — Consolidado',
-          que: 'Suma de kilogramos de ese espesor que provienen únicamente de la tabla 2 (Alma).',
-          pasos: [
-            'Útil para rastrear cuánto pesa el alma frente a las alas en cada espesor.',
-            'Si es 0,0, ese espesor solo se usa en alas.'
-          ],
-          planB: 'Dato informativo de desglose; para cotizar al proveedor por tonelaje usá la columna "Total (kg)".'
-        },
-        'res-dd-alas': {
-          grupo: 'Resumen · Chapas DD',
-          titulo: 'Alas (kg) — Consolidado',
-          que: 'Suma de kilogramos de ese espesor que provienen únicamente de la tabla 3 (Alas).',
-          pasos: [
-            'Confirmá que sea razonable respecto al total de vigas y columnas.',
-            'Si es 0,0, ese espesor solo se usa en alma.'
-          ],
-          planB: 'Si esperabas kg acá y ves 0,0, revisá que las filas de Alas tengan seleccionado ese mismo espesor.'
-        },
-        'res-dd-total': {
-          grupo: 'Resumen · Chapas DD',
-          titulo: 'Total (kg) — Consolidado DD',
-          que: 'Peso teórico total (Alma + Alas) de ese espesor en la obra.',
-          pasos: [
-            'Comparalo con el peso facturable del proveedor (el peso teórico por chapas enteras pedidas será igual o algo mayor).',
-            'Recordá que el proveedor suele vender por hoja entera 6×1.5m o por kg real de balanza.'
-          ],
-          planB: 'Si comprás por chapa entera, multiplicá "A Pedir (Entero)" × 9 m² × (kg/m² del espesor) para estimar el peso real de compra.'
-        },
-        'res-dd-exactas': {
-          grupo: 'Resumen · Chapas DD',
-          titulo: 'Chapas Exactas',
-          que: 'Cómputo matemático exacto de chapas 6.00 × 1.50 m antes de redondear (puede dar decimales como 8,32 chapas).',
-          pasos: [
-            'Si el decimal es chico (ej. 8,08), evaluá si se aprovechan retazos de otra pieza del mismo espesor.',
-            'Si el decimal es alto (ej. 8,85), seguro necesitás la chapa completa extra.'
-          ],
-          planB: 'Cuando tengas dudas o no exista plan de corte (nesting), hacé siempre caso a la columna siguiente: "A Pedir (Entero)".'
-        },
-        'res-dd-pedir': {
-          grupo: 'Resumen · Chapas DD',
-          titulo: 'A Pedir (Entero) — Chapas DD',
-          que: 'Redondeo automático hacia arriba (entero superior) de chapas comerciales completas de 6.00 × 1.50 m.',
-          pasos: [
-            'Copiá este número directo para solicitar cotización o compra.',
-            'Validá previamente con Ingeniería si faltan cartelas, rigidizadores o placas base.'
-          ],
-          planB: 'No incluye sobrante por cortes defectuosos ni piezas secundarias; si hay mucho corte variable, evaluá agregar 1 chapa de resguardo.'
-        },
-        'res-perf-perfil': {
-          grupo: 'Resumen · Perfiles',
-          titulo: 'Perfil (Consolidado)',
-          que: 'Agrupa todas las filas de Largueros que comparten exactamente la misma designación de perfil y espesor.',
-          pasos: [
-            'Permite optimizar los cortes entre cubierta y cerramiento al sumar los metros lineales juntos.',
-            'Verificá espesor y tipo antes de enviar al proveedor.'
-          ],
-          planB: 'Si un perfil aparece en dos renglones diferentes, es porque tienen distinto espesor o designación (ej. C120 1.6 vs C120 2).'
-        },
-        'res-perf-ml': {
-          grupo: 'Resumen · Perfiles',
-          titulo: 'Metros Lineales (Consolidado)',
-          que: 'Suma total de longitud × cantidad de todas las piezas que usan ese perfil.',
-          pasos: [
-            'Usalo para chequear rápido los metros totales con tu plan de corte.',
-            'También sirve si mandás a conformar perfiles a medida (largos especiales en vez de 12 m).'
-          ],
-          planB: 'Si el proveedor te entrega en barras de 6 m en lugar de 12 m, simplemente multiplicá por 2 las barras de 12 m (y revisá despuntes).'
-        },
-        'res-perf-kg': {
-          grupo: 'Resumen · Perfiles',
-          titulo: 'Peso (kg) — Consolidado Perfiles',
-          que: 'Suma teórica de kilogramos de ese perfil en toda la obra.',
-          pasos: [
-            'Te sirve para controlar presupuestos cuando el perfil se cotiza por kg.',
-            'Verificá que coincida con el peso nominal de catálogo del proveedor.'
-          ],
-          planB: 'Si vas a cotizar con barras enteras, recordá calcular el peso final sobre "A Pedir (Entero)" × 12 m × kg/ml.'
-        },
-        'res-perf-barras': {
-          grupo: 'Resumen · Perfiles',
-          titulo: 'Barras (12m) Exactas',
-          que: 'Cantidad teórica decimal de barras de 12 m: Metros Lineales ÷ 12.',
-          pasos: [
-            'Revisá qué tan cerca está del próximo entero.',
-            'Si tus piezas miden 6 m exactos, el aprovechamiento es del 100%.'
-          ],
-          planB: 'Si las piezas no dividen bien a 12 m (ej. piezas de 5,0 m solo entran 2 por barra y sobran 2 m), agregá barras extra según un plan de corte manual.'
-        },
-        'res-perf-pedir': {
-          grupo: 'Resumen · Perfiles',
-          titulo: 'A Pedir (Entero) — Perfiles',
-          que: 'Redondeo automático hacia arriba a barras enteras comerciales de 12 metros.',
-          pasos: [
-            'Es la base mínima para comprar ese perfil en largo estándar de 12 m.',
-            'Confirmá largo de transporte disponible antes de despachar barras de 12 m.'
-          ],
-          planB: 'Si los largos reales no son submúltiplos de 12 m (ej. 7 m o 8 m), no confíes solo en el redondeo por ml: contá cuántas piezas entran físicamente por barra.'
-        },
-        'res-cub-bloque': {
-          grupo: 'Resumen · Cubierta',
-          titulo: 'Chapa Cubierta / Cenefa (Acopio en m²)',
-          que: 'Consolida los metros cuadrados totales agrupados por cada modelo y calibre de chapa de techo/cenefa.',
-          pasos: [
-            'Enviá este total para reserva de stock o acopio inicial.',
-            'Cuando cierres replanteo, adjuntá el despiece de cantidad de hojas por largo.'
-          ],
-          planB: 'Si todavía no tenés los largos individuales, aclarale al proveedor "acopio por m² a definir corte posteriormente".'
-        },
-        'res-zing-bloque': {
-          grupo: 'Resumen · Zinguería',
-          titulo: 'Chapa Lisa Zinguería (1.20m × 2.40m)',
-          que: 'Consolida los metros lineales, el cómputo exacto y el redondeo entero a pedir de chapa lisa según terminación (galvanizada, color, negra).',
-          pasos: [
-            'Usá el número "Pedir X un." para solicitar las chapas lisas.',
-            'Enviá aparte al zinguero los croquis de plegado por desarrollo.'
-          ],
-          planB: 'Si se mezclan varios desarrollos con la misma chapa, podés pedir 1 chapa adicional si no sabés cómo combinará los retazos el taller de plegado.'
-        },
-        'res-aisl-bloque': {
-          grupo: 'Resumen · Aislación',
-          titulo: 'Aislación (Rollos)',
-          que: 'Agrupa los m² y los rollos exactos/redondeados hacia arriba por cada tipo de aislante térmico.',
-          pasos: [
-            'Pedí la cantidad entera de rollos indicada.',
-            'Agregá a tu orden los insumos de colocación (cinta aluminio, malla o alambre) si no los tenés en stock.'
-          ],
-          planB: 'Si trabajás con pendiente pronunciada o recortes irregulares, sumá 1 rollo extra por cada 20 rollos pedidos.'
-        },
-        'res-ext-bloque': {
-          grupo: 'Resumen · Extractores',
-          titulo: 'Extractores Eólicos (Consolidado)',
-          que: 'Agrupa la cantidad total de equipos y el caudal combinado por cada diámetro de boca (Ø).',
-          pasos: [
-            'Verificá que coincidan cantidades y diámetros con la distribución en techo.',
-            'Aclará al proveedor el tipo de chapa donde se fijarán para que entregue la base correcta.'
-          ],
-          planB: 'Si dudás entre dos tamaños similares, priorizá 24" (estándar con gran disponibilidad de repuestos).'
-        },
-
-        /* ==================== BASE DE DATOS TÉCNICA ==================== */
-        'db-search': {
-          grupo: 'Base de Datos Técnica',
-          titulo: 'Filtro de Tablas Técnicas',
-          que: 'Busca rápidamente un perfil, tubo, espesor en mm/pulgadas o sección dentro de la categoría que tengas seleccionada.',
-          pasos: [
-            'Escribí por ejemplo "C140", "IPN 200", "6.35" o "0.25".',
-            'Combiná con las pestañas de categoría de abajo para acotar la vista.'
-          ],
-          planB: 'Si no aparece lo que buscás, hacé clic primero en la píldora "Todas las Tablas" y probá con menos caracteres (ej. "140" en lugar de "C 140").'
-        },
-        'db-perf-designacion': {
-          grupo: 'Base de Datos · Perfiles',
-          titulo: 'Designación Perfil / Tubo',
-          que: 'Nombre normalizado comercial que usa la app en los desplegables de la tabla de Largueros.',
-          pasos: [
-            'En conformados (C/Z): altura/ala/pestaña y espesor en mm (ej. C140/60/20 2).',
-            'En laminados (UPN/IPN): altura total nominal en mm (ej. UPN 160).'
-          ],
-          planB: 'Si un plano nombra un perfil distinto (ej. norma europea IPE), consultá al proveedor su kg/ml equivalente antes de reemplazarlo.'
-        },
-        'db-perf-peso': {
-          grupo: 'Base de Datos · Perfiles',
-          titulo: 'Peso Lineal (kg/ml)',
-          que: 'Peso nominal en kilogramos por cada metro de longitud del perfil o tubo.',
-          pasos: [
-            'Es el valor exacto que multiplica (Long. × Cantidad) en la Planilla de Acopio.',
-            'Podés contrastarlo con la ficha técnica del fabricante.'
-          ],
-          planB: 'Pueden existir pequeñas tolerancias de laminación (±3% a ±5%) entre distintos fabricantes; es normal al pesar en balanza.'
-        },
-        'db-perf-area': {
-          grupo: 'Base de Datos · Perfiles',
-          titulo: 'Área Sección (cm²)',
-          que: 'Superficie transversal de acero del perfil en centímetros cuadrados (dato de referencia estructural).',
-          pasos: [
-            'Se muestra para consulta técnica o verificación rápida (Peso ≈ Área cm² × 0,785).',
-            'No se usa directamente para comprar barras.'
-          ],
-          planB: 'Si no necesitás verificar cálculos resistentes, podés enfocarte únicamente en "Peso Lineal (kg/ml)".'
-        },
-        'db-esp-mm': {
-          grupo: 'Base de Datos · Chapas DD',
-          titulo: 'Espesor (mm)',
-          que: 'Espesores comerciales estándar de chapa gruesa usados en almas y alas (desde 3,17 mm hasta 101,6 mm).',
-          pasos: [
-            'Usá esta columna para ubicar el espesor que figura en milímetros en tu plano.',
-            'Verificá al lado su equivalente en pulgadas y peso.'
-          ],
-          planB: 'Si un plano pide un espesor métrico cercano (ej. 5 mm o 6 mm), seleccioná el comercial inmediato (4,76 o 6,35 mm) y validalo con Ingeniería.'
-        },
-        'db-esp-pulg': {
-          grupo: 'Base de Datos · Chapas DD',
-          titulo: 'Pulgadas (")',
-          que: 'Equivalencia decimal en pulgadas del espesor de la chapa (ej. 0.25" = 1/4", 0.375" = 3/8", 0.5" = 1/2").',
-          pasos: [
-            'Muy útil cuando el proveedor o taller habla en fracciones de pulgada (3/16", 1/4", 1/2").',
-            '0.125"=1/8 · 0.1875"=3/16 · 0.25"=1/4 · 0.3125"=5/16 · 0.375"=3/8.'
-          ],
-          planB: 'Si dudás de la equivalencia decimal, recordá multiplicar el número en pulgadas por 25,4 para pasarlo a mm.'
-        },
-        'db-esp-peso': {
-          grupo: 'Base de Datos · Chapas DD',
-          titulo: 'Peso (kg/m²) — Espesor',
-          que: 'Peso por cada metro cuadrado de chapa de acero de ese espesor.',
-          pasos: [
-            'Es el valor que multiplica automáticamente las tablas 2 (Alma) y 3 (Alas).',
-            'Aproximación rápida mental: espesor (mm) × 7,85.'
-          ],
-          planB: 'Para estimar cuánto pesa una chapa completa 6×1.5m (9 m²), multiplicá este número por 9.'
-        },
-        'db-sec-mm': {
-          grupo: 'Base de Datos · Secciones',
-          titulo: 'Sección (mm)',
-          que: 'Ancho de corte (altura de alma o ancho de ala) en mm para calcular el rendimiento sobre una chapa estándar de 6.00 × 1.50 m.',
-          pasos: [
-            'Buscá el ancho de la pieza para comprobar cuántas lonjas entran por chapa.',
-            'Disponible de 100 mm a 1500 mm cada 25 mm.'
-          ],
-          planB: 'Si tu ancho real cae entre dos filas, mirá la fila inmediatamente superior para no quedarte corto de chapa.'
-        },
-        'db-sec-lonjas': {
-          grupo: 'Base de Datos · Secciones',
-          titulo: 'Lonjas × Chapa (1.5m)',
-          que: 'Cantidad entera de tiras paralelas de 6 m que salen al cortar transversalmente una chapa de 1,50 m (1500 mm) de ancho.',
-          pasos: [
-            'Ejemplo: 200 mm entran 7 lonjas (7 × 200 = 1400 mm; sobran 100 mm de refil/despunte).',
-            'A partir de 775 mm solo entra 1 lonja por chapa.'
-          ],
-          planB: 'Considerá siempre la merma de corte (ancho de disco/plasma/oxicorte): si la cuenta da exacta (ej. 500 mm × 3 = 1500 mm), confirmá con taller si no pierden 3–5 mm por corte.'
-        },
-        'db-sec-ml': {
-          grupo: 'Base de Datos · Secciones',
-          titulo: 'Ml × Chapa (6m)',
-          que: 'Metros lineales totales de esa sección que rinde 1 sola chapa DD: Lonjas × 6,00 m.',
-          pasos: [
-            'La app divide tus (Long. × Cantidad) por este número para calcular las chapas DD.',
-            'Útil para chequear rápido si un corte te conviene comprarlo en chapa entera o planchuela.'
-          ],
-          planB: 'Si el desperdicio lateral es muy grande (por ej. almas de 850 mm dejan 650 mm libres), aprovechá ese retazo para cartelas, alas o rigidizadores.'
-        },
-        'db-des-desarrollo': {
-          grupo: 'Base de Datos · Zinguería',
-          titulo: 'Desarrollo (Tabla Zinguería)',
-          que: 'Ancho desplegado en cm (antes del plegado) de la pieza de zinguería, de 15 cm a 120 cm.',
-          pasos: [
-            'Buscá el desarrollo sumado de todas las caras de tu babeta, caballete o canaleta.',
-            'Revisá cuántas tiras de 2,40 m salen por chapa lisa.'
-          ],
-          planB: 'Recordá sumar 1–2 cm si hacés pestaña doblada (gota/doblez de rigidez).'
-        },
-        'db-des-lonjas': {
-          grupo: 'Base de Datos · Zinguería',
-          titulo: 'Lonjas (Zinguería)',
-          que: 'Cantidad de tiras de 2,40 m de largo que entran en el ancho de 1,20 m (120 cm) de una chapa lisa estándar.',
-          pasos: [
-            'Ejemplo: desarrollo de 30 cm → 4 lonjas por chapa (4 × 30 = 120 cm).',
-            'De 65 cm a 120 cm solo sale 1 lonja por chapa.'
-          ],
-          planB: 'Si sobran 30–50 cm de la chapa de una canaleta ancha, se pueden aprovechar para babetas o esquineros de la misma terminación.'
-        },
-        'db-des-ml': {
-          grupo: 'Base de Datos · Zinguería',
-          titulo: 'Ml/Chapa (Zinguería)',
-          que: 'Metros lineales totales que rinde 1 chapa lisa de 1,20 × 2,40 m: Lonjas × 2,40 m.',
-          pasos: [
-            'Es el divisor que usa la tabla 4 para sacar la cantidad de chapas.',
-            'Podés usarlo mentalmente: ej. 50 ml de babeta de 30 cm ÷ 9,6 = 5,21 chapas.'
-          ],
-          planB: 'Este cálculo es teórico sin solapes; agregá un pequeño margen al comprar.'
-        },
-        'db-aisl-tipo': {
-          grupo: 'Base de Datos · Aislación',
-          titulo: 'Tipo de Lana / Aislante',
-          que: 'Catálogo de aislaciones disponibles en la tabla 6 (Aislación Térmica).',
-          pasos: [
-            'Elegí la aislación según requerimiento térmico y condensación.',
-            'Todas las lanas indicadas incluyen foil de aluminio (barrera de vapor).'
-          ],
-          planB: 'Si el proyecto lleva otra presentación distinta, usá el tipo más cercano en rendimiento o ajustá los rollos manualmente en la orden de compra.'
-        },
-        'db-aisl-m2': {
-          grupo: 'Base de Datos · Aislación',
-          titulo: 'm² / Rollo (Aislación)',
-          que: 'Cobertura nominal en metros cuadrados que trae un rollo cerrado de fábrica.',
-          pasos: [
-            'A mayor espesor de lana (50 → 80 → 100 mm), menos metros trae cada rollo.',
-            'La app divide los m² por este número.'
-          ],
-          planB: 'Antes de emitir una compra grande, verificá con el proveedor los m² reales por rollo de la marca cotizada (algunas varían entre 14 y 24 m²).'
-        },
-        'db-ext-boca': {
-          grupo: 'Base de Datos · Extractores',
-          titulo: 'Ø Boca (Tabla Extractores)',
-          que: 'Diámetros comerciales estándar de extractores eólicos (16" a 36").',
-          pasos: [
-            'Corresponde al diámetro del cuello/agujero que se abre en la cubierta.',
-            'Mayor boca = mayor caudal de extracción.'
-          ],
-          planB: 'Si dudás, 20" y 24" suelen ser el mejor equilibrio entre caudal, peso en chapa y costo.'
-        },
-        'db-ext-caudal': {
-          grupo: 'Base de Datos · Extractores',
-          titulo: 'Caudal (m³/h)',
-          que: 'Volumen de aire de referencia que extrae 1 equipo en una hora bajo condiciones nominales.',
-          pasos: [
-            'Se multiplica por la cantidad en la tabla 7 para obtener el total.',
-            'Sirve para estimar cuántas renovaciones/hora logra la nave.'
-          ],
-          planB: 'Tené presente que con viento muy bajo o sin diferencia térmica interior/exterior el rendimiento real baja; no quedes justo en el mínimo.'
-        },
-
-        /* ==================== MODAL NUEVA / EDITAR OBRA ==================== */
-        'modal-code': {
-          grupo: 'Datos de la Obra',
-          titulo: 'Nº Contrato / Obra *',
-          que: 'Identificador único del contrato o proyecto. Aparece en tarjetas, cabecera, nombre de archivos PDF/Excel y WhatsApp.',
-          pasos: [
-            'Ingresá el código interno oficial (ej. CT-2026-017). La app lo pasa a MAYÚSCULAS automáticamente.',
-            'Es obligatorio para guardar.'
-          ],
-          planB: 'Si todavía no existe contrato asignado, dejá el código correlativo sugerido por la app o usá "PRES-2026-XX" y editalo cuando se adjudique.'
-        },
-        'modal-date': {
-          grupo: 'Datos de la Obra',
-          titulo: 'Fecha de Cómputo *',
-          que: 'Fecha de emisión o última actualización del pedido de materiales de esta obra.',
-          pasos: [
-            'Elegí la fecha en el calendario (también se puede ajustar luego desde el encabezado).',
-            'Se exporta en todos los reportes.'
-          ],
-          planB: 'Dejá la fecha de hoy (que ya viene cargada por defecto).'
-        },
-        'modal-name': {
-          grupo: 'Datos de la Obra',
-          titulo: 'Nombre de la Obra *',
-          que: 'Título descriptivo para reconocer rápido el proyecto (dimensiones, módulo o uso).',
-          pasos: [
-            'Usá un nombre claro, por ejemplo: "Nave Industrial Alma Llena 25x40m - Etapa 1".',
-            'Evitá nombres genéricos como "Galpón nuevo" si manejás varias obras.'
-          ],
-          planB: 'Si aún no tiene nombre comercial, usá tipología + medidas aproximadas (ej. "Depósito Alma Llena 20x30m").'
-        },
-        'modal-client': {
-          grupo: 'Datos de la Obra',
-          titulo: 'Cliente *',
-          que: 'Razón social, empresa o persona que encarga la estructura. Aparece en PDF, Excel y WhatsApp.',
-          pasos: [
-            'Escribí el nombre legal o comercial con el que lo identifica Ventas/Administración.',
-            'Es un campo obligatorio.'
-          ],
-          planB: 'Si estás cotizando sin dato definitivo todavía, poné "Cliente a definir" y actualizalo luego desde "✏️ Obra".'
-        },
-        'modal-location': {
-          grupo: 'Datos de la Obra',
-          titulo: 'Ubicación',
-          que: 'Ciudad, provincia o parque industrial donde se montará la obra (dato opcional, útil para logística y fletes).',
-          pasos: [
-            'Escribí Parque Industrial, localidad y/o provincia (ej. "Parque Industrial Ezeiza, Buenos Aires").',
-            'También sirve como referencia rápida en el buscador de Inicio.'
-          ],
-          planB: 'Si no está definido el predio aún, dejalo vacío o poné "En planta FAE" / "A confirmar".'
-        },
-        'modal-manager': {
-          grupo: 'Datos de la Obra',
-          titulo: 'Responsable Técnico',
-          que: 'Nombre de la persona u oficina técnica responsable del cómputo. Sale impreso en la cabecera del PDF.',
-          pasos: [
-            'Escribí nombre y apellido o cargo de quien revisa y firma este pedido.',
-            'Podés cambiarlo en cada obra si trabajan varios proyectistas.'
-          ],
-          planB: 'Si lo dejás en blanco, en el PDF se imprime automáticamente "Oficina Técnica FAE".'
-        },
-        'modal-template': {
-          grupo: 'Datos de la Obra',
-          titulo: 'Inicializar con filas base de plantilla',
-          que: 'Cuando está tildado, la nueva obra nace con filas vacías pre-etiquetadas (Cubierta, Cerramientos, Viga, Columna, Canaletas, Babetas, etc.) para cargar más rápido.',
-          pasos: [
-            'Dejalo tildado si es una nave industrial típica con alma llena.',
-            'Destildalo solo si preferís empezar con todas las tablas completamente en blanco.'
-          ],
-          planB: 'Ante la duda dejalo tildado: igual arrancan con valores en 0 y podés borrar o sumar filas en cualquier momento.'
-        }
-      };
-
-      /* Secuencia de navegación rápida dentro del mismo grupo */
-      const GROUP_ORDER = {};
-      Object.keys(HELP_GUIDES).forEach(key => {
-        const g = HELP_GUIDES[key].grupo;
-        if (!GROUP_ORDER[g]) GROUP_ORDER[g] = [];
-        GROUP_ORDER[g].push(key);
-      });
-
-      const popover = document.getElementById('fae-help-popover');
-      const backdrop = document.getElementById('fae-help-backdrop');
-
-      let activeKey = null;
-      let activeBtn = null;
-      let isPinned = false;
-      let hoverShowTimer = null;
-      let hoverHideTimer = null;
-      let openedByHoverAt = 0;
-
-      function isMobileViewport() {
-        return window.innerWidth < 640;
-      }
-
-      function safeText(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function renderPopoverContent(key) {
-        const guide = HELP_GUIDES[key];
-        if (!guide) return false;
-
-        const groupList = GROUP_ORDER[guide.grupo] || [key];
-        const idx = groupList.indexOf(key);
-        const prevKey = idx > 0 ? groupList[idx - 1] : null;
-        const nextKey = idx >= 0 && idx < groupList.length - 1 ? groupList[idx + 1] : null;
-
-        const stepsHtml = (guide.pasos || []).map((step, i) => `
-          <li class="flex items-start gap-2 text-[11.5px] leading-relaxed text-slate-700">
-            <span class="inline-flex items-center justify-center w-4 h-4 min-w-[16px] rounded-full bg-slate-200 text-slate-700 font-extrabold text-[9.5px] mt-0.5">${i + 1}</span>
-            <span>${safeText(step)}</span>
-          </li>
-        `).join('');
-
-        popover.innerHTML = `
-          <div class="bg-fae-dark text-white px-3.5 py-2.5 flex items-start justify-between gap-2 border-b-2 border-fae-orange rounded-t-[13px]">
-            <div class="min-w-0">
-              <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-fae-orange">${safeText(guide.grupo)}</div>
-              <h4 id="fae-help-title" class="text-[13px] font-extrabold leading-snug text-white mt-0.5">${safeText(guide.titulo)}</h4>
-            </div>
-            <button type="button" data-help-action="close" class="text-slate-400 hover:text-white text-sm font-bold leading-none p-1 -mr-1 rounded transition" aria-label="Cerrar ayuda">✕</button>
-          </div>
-          <div class="p-3.5 space-y-3 text-left">
-            <div>
-              <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-sky-500 inline-block"></span>
-                ¿Qué es y para qué sirve?
-              </div>
-              <p class="text-[12px] leading-relaxed text-slate-800">${safeText(guide.que)}</p>
-            </div>
-
-            <div class="border-t border-slate-100 pt-2.5">
-              <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1.5 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-fae-orange inline-block"></span>
-                Paso a paso
-              </div>
-              <ul class="space-y-1.5">${stepsHtml}</ul>
-            </div>
-
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
-              <div class="text-[10px] font-extrabold uppercase tracking-wide text-amber-800 mb-1 flex items-center gap-1">
-                <span>⚡</span>
-                <span>Plan B (si falta el dato o hay dudas)</span>
-              </div>
-              <p class="text-[11.5px] leading-relaxed text-amber-950">${safeText(guide.planB)}</p>
-            </div>
-          </div>
-          <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex items-center justify-between gap-2 rounded-b-[13px] text-[10px]">
-            <div class="text-slate-500 font-medium truncate">
-              ${isMobileViewport() ? 'Tocá afuera o ✕ para cerrar' : (isPinned ? 'Fijado · Esc o clic afuera para cerrar' : 'Clic en ? para fijar')}
-            </div>
-            ${groupList.length > 1 ? `
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-help-nav="${prevKey || ''}" ${prevKey ? '' : 'disabled'} class="px-2 py-1 rounded border text-[10px] font-bold transition ${prevKey ? 'bg-white border-slate-300 text-slate-700 hover:border-fae-orange hover:text-fae-orange' : 'bg-slate-100 border-slate-200 text-slate-300 cursor-not-allowed'}">‹ Ant.</button>
-                <span class="font-mono text-slate-400 px-0.5">${idx + 1}/${groupList.length}</span>
-                <button type="button" data-help-nav="${nextKey || ''}" ${nextKey ? '' : 'disabled'} class="px-2 py-1 rounded border text-[10px] font-bold transition ${nextKey ? 'bg-white border-slate-300 text-slate-700 hover:border-fae-orange hover:text-fae-orange' : 'bg-slate-100 border-slate-200 text-slate-300 cursor-not-allowed'}">Sig. ›</button>
-              </div>
-            ` : ''}
-          </div>
-        `;
-        return true;
-      }
-
-      function positionPopover(btn) {
-        if (isMobileViewport() || !btn || !document.body.contains(btn)) {
-          popover.style.left = '';
-          popover.style.top = '';
-          return;
-        }
-        const rect = btn.getBoundingClientRect();
-        const popW = popover.offsetWidth || 340;
-        const popH = popover.offsetHeight || 260;
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const gap = 8;
-        const margin = 12;
-
-        // Ubicación horizontal centrada sobre el ícono y acotada al viewport
-        let left = rect.left + rect.width / 2 - popW / 2;
-        if (left < margin) left = margin;
-        if (left + popW > vw - margin) left = vw - margin - popW;
-
-        // Ubicación vertical preferente abajo; si no hay espacio, arriba
-        const spaceBelow = vh - rect.bottom - gap - margin;
-        const spaceAbove = rect.top - gap - margin;
-        let top;
-        if (spaceBelow >= popH || spaceBelow >= spaceAbove) {
-          top = Math.min(rect.bottom + gap, vh - margin - popH);
-        } else {
-          top = Math.max(margin, rect.top - gap - popH);
-        }
-        if (top < margin) top = margin;
-
-        popover.style.left = `${Math.round(left)}px`;
-        popover.style.top = `${Math.round(top)}px`;
-      }
-
-      function clearActiveHighlight() {
-        document.querySelectorAll('.fae-help-btn.is-active').forEach(el => el.classList.remove('is-active'));
-      }
-
-      function openHelp(btn, key, pin = false) {
-        if (!HELP_GUIDES[key]) return;
-        clearTimeout(hoverHideTimer);
-        clearTimeout(hoverShowTimer);
-
-        activeKey = key;
-        activeBtn = btn && document.body.contains(btn) ? btn : null;
-        isPinned = pin || isMobileViewport();
-
-        clearActiveHighlight();
-        if (activeBtn) activeBtn.classList.add('is-active');
-
-        renderPopoverContent(key);
-        popover.classList.add('is-open');
-        backdrop.classList.toggle('is-open', isMobileViewport());
-
-        // Posicionar después de mostrar para medir offsetHeight real
-        positionPopover(activeBtn);
-      }
-
-      function closeHelp() {
-        clearTimeout(hoverShowTimer);
-        clearTimeout(hoverHideTimer);
-        popover.classList.remove('is-open');
-        backdrop.classList.remove('is-open');
-        clearActiveHighlight();
-        activeKey = null;
-        activeBtn = null;
-        isPinned = false;
-      }
-
-      function scheduleHoverShow(btn, key) {
-        clearTimeout(hoverHideTimer);
-        clearTimeout(hoverShowTimer);
-        hoverShowTimer = setTimeout(() => {
-          if (isPinned) return;
-          openedByHoverAt = Date.now();
-          openHelp(btn, key, false);
-        }, 120);
-      }
-
-      function scheduleHoverHide() {
-        clearTimeout(hoverShowTimer);
-        if (isPinned) return;
-        clearTimeout(hoverHideTimer);
-        hoverHideTimer = setTimeout(() => {
-          if (!isPinned) closeHelp();
-        }, 180);
-      }
-
-      /* Delegación de eventos en document: soporta contenido dinámico sin re-enlazar */
-      document.addEventListener('pointerenter', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        const btn = e.target.closest && e.target.closest('.fae-help-btn');
-        if (!btn) return;
-        const key = btn.getAttribute('data-help');
-        if (!key) return;
-        if (isPinned && activeKey === key) return;
-        if (isPinned) return; // Respeta el panel fijado hasta que el usuario lo cierre o haga clic en otro ?
-        scheduleHoverShow(btn, key);
-      }, true);
-
-      document.addEventListener('pointerleave', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        const btn = e.target.closest && e.target.closest('.fae-help-btn');
-        if (!btn) return;
-        scheduleHoverHide();
-      }, true);
-
-      popover.addEventListener('pointerenter', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        clearTimeout(hoverHideTimer);
-      });
-
-      popover.addEventListener('pointerleave', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        scheduleHoverHide();
-      });
-
-      document.addEventListener('click', function (e) {
-        const navBtn = e.target.closest && e.target.closest('[data-help-nav]');
-        if (navBtn && popover.contains(navBtn)) {
-          e.preventDefault();
-          e.stopPropagation();
-          const targetKey = navBtn.getAttribute('data-help-nav');
-          if (targetKey && HELP_GUIDES[targetKey]) {
-            const visibleBtn = Array.from(document.querySelectorAll(`.fae-help-btn[data-help="${targetKey}"]`))
-              .find(el => el.offsetParent !== null) || activeBtn;
-            openHelp(visibleBtn, targetKey, true);
-          }
-          return;
-        }
-
-        const closeBtn = e.target.closest && e.target.closest('[data-help-action="close"]');
-        if (closeBtn) {
-          e.preventDefault();
-          e.stopPropagation();
-          closeHelp();
-          return;
-        }
-
-        const helpBtn = e.target.closest && e.target.closest('.fae-help-btn');
-        if (helpBtn) {
-          e.preventDefault();
-          e.stopPropagation();
-          const key = helpBtn.getAttribute('data-help');
-          if (!key) return;
-          const justHovered = Date.now() - openedByHoverAt < 350;
-          if (activeKey === key && isPinned) {
-            closeHelp();
-          } else if (activeKey === key && !isPinned && !justHovered) {
-            isPinned = true;
-            renderPopoverContent(key);
-            positionPopover(helpBtn);
-          } else {
-            openHelp(helpBtn, key, true);
-          }
-          return;
-        }
-
-        // Clic fuera del popover lo cierra si está abierto
-        if (!popover.contains(e.target) && popover.classList.contains('is-open')) {
-          closeHelp();
-        }
-      });
-
-      backdrop.addEventListener('click', function () {
-        closeHelp();
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && popover.classList.contains('is-open')) {
-          closeHelp();
-        }
-      });
-
-      window.addEventListener('resize', function () {
-        if (!popover.classList.contains('is-open')) return;
-        backdrop.classList.toggle('is-open', isMobileViewport());
-        if (activeKey) {
-          renderPopoverContent(activeKey);
-          positionPopover(activeBtn);
-        }
-      });
-
-      window.addEventListener('scroll', function () {
-        if (!popover.classList.contains('is-open') || isMobileViewport()) return;
-        if (activeBtn && document.body.contains(activeBtn)) {
-          const r = activeBtn.getBoundingClientRect();
-          if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
-            closeHelp();
-          } else {
-            positionPopover(activeBtn);
-          }
-        }
-      }, true);
-    })();
-  </script>
-</body>
-</html>
+            'Usalo para chequear el
